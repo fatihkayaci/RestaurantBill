@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Info, Plus, Search, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 interface EmptyStateAction {
     label: string;
@@ -47,7 +48,7 @@ export function QuickAddChips({ options, onPick, className }: QuickAddChipsProps
                     type="button"
                     disabled={busy !== null}
                     onClick={() => pick(name)}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-dashed border-rb-gold bg-rb-gold-bg px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-rb-gold/20 disabled:opacity-60"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-dashed border-rb-gold bg-rb-gold-bg px-3 text-label font-medium text-foreground transition-colors hover:bg-rb-gold/20 disabled:opacity-60"
                 >
                     <Plus className="h-3 w-3 text-rb-amber" strokeWidth={2.5} aria-hidden="true" />
                     {busy === name ? 'Ekleniyor…' : name}
@@ -92,7 +93,7 @@ export function EmptyState({ icon: Icon, title, description, action, link, hint,
                 )}
             </div>
 
-            <h2 className="mt-5 font-serif text-2xl font-bold leading-tight text-foreground">{title}</h2>
+            <h2 className="mt-5 font-serif text-heading font-bold text-foreground">{title}</h2>
             {description && (
                 <p className="mt-2 max-w-[420px] text-sm leading-relaxed text-muted-foreground">{description}</p>
             )}
@@ -104,17 +105,13 @@ export function EmptyState({ icon: Icon, title, description, action, link, hint,
             {(action || link) && (
                 <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
                     {action && (
-                        <button
-                            type="button"
-                            onClick={action.onClick}
-                            className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-rb-gold px-4 text-sm font-semibold text-rb-gold-foreground transition-opacity hover:opacity-90"
-                        >
-                            <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+                        <Button variant="primary" size="lg" onClick={action.onClick} className="px-4 font-semibold">
+                            <Plus strokeWidth={2.5} aria-hidden="true" />
                             {action.label}
-                        </button>
+                        </Button>
                     )}
                     {link && (
-                        <Link to={link.to} className="text-sm font-medium text-rb-amber hover:underline">
+                        <Link to={link.to} className="text-sm font-medium text-rb-gold hover:underline">
                             {link.label}
                         </Link>
                     )}
@@ -156,20 +153,16 @@ export function SearchEmptyState({ query, noun, onClear, clearLabel = 'Aramayı 
             )}
         >
             <Search className="h-[26px] w-[26px] text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
-            <p className="mt-2 text-[15px] font-semibold text-foreground">
+            <p className="mt-2 text-body font-semibold text-foreground">
                 {title ?? (query ? `"${query}" ile eşleşen ${noun} yok` : `Filtreyle eşleşen ${noun} yok`)}
             </p>
-            <p className="mt-1 text-[13px] text-muted-foreground">
+            <p className="mt-1 text-label text-muted-foreground">
                 {description ?? (query ? 'Yazımı kontrol et ya da aramayı temizle.' : 'Filtreyi değiştir ya da temizle.')}
             </p>
             {onClear && (
-                <button
-                    type="button"
-                    onClick={onClear}
-                    className="mt-3 h-[34px] rounded-[9px] border border-border px-3.5 text-[13px] font-medium text-foreground transition-colors hover:bg-muted"
-                >
+                <Button variant="secondary" size="sm" onClick={onClear} className="mt-3 px-3.5">
                     {clearLabel}
-                </button>
+                </Button>
             )}
         </section>
     );

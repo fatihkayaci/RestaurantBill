@@ -30,11 +30,14 @@ export function formatCurrency(value: number, decimals = 0): string {
     return `${value.toLocaleString('tr-TR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}${TL}`;
 }
 
-// Geçen süre, tek biçim: 65 dk → "1 sa 5 dk", 7 dk → "7 dk".
+// Geçen süre, tek biçim: 7 dk → "7 dk", 65 dk → "1 sa 5 dk", 1 günü aşınca "2 gün 3 sa" (dakika düşer).
+// Eskiden 13.000 dk "216 sa 40 dk" görünüyordu; uzun açık masa / geciken sipariş artık okunur.
 export function formatMinutes(totalMinutes: number): string {
     const minutes = Math.max(0, Math.floor(totalMinutes));
-    const hours = Math.floor(minutes / 60);
+    const days = Math.floor(minutes / 1440);
+    const hours = Math.floor((minutes % 1440) / 60);
     const rest = minutes % 60;
+    if (days > 0) return hours > 0 ? `${days} gün ${hours} sa` : `${days} gün`;
     return hours > 0 ? `${hours} sa ${rest} dk` : `${rest} dk`;
 }
 
@@ -52,4 +55,39 @@ export function prepCountdown(createdAt: string, prepMinutes: number | null | un
     return diffMinutes > 0
         ? { overdue: false, minutes: Math.ceil(diffMinutes) }
         : { overdue: true, minutes: Math.floor(-diffMinutes) };
+}
+
+// ---- Tarih ve saat: uygulamanın tek Türkçe biçimi (DESIGN.md "Biçimler"). Elle toLocaleDateString yazmayın.
+// Saat dilimi tarayıcınınki (restoran cihazları Türkiye saatinde). Girdi ISO metni, Date ya da zaman damgası olabilir.
+type DateInput = string | number | Date;
+const toDate = (value: DateInput) => (value instanceof Date ? value : new Date(value));
+
+const DATE = new Intl.DateTimeFormat('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const DATE_LONG = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+const DATE_SHORT = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', weekday: 'short' });
+const TIME = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit' });
+
+/** Tablo ve formlarda: "02.12.2026". */
+export function formatDate(value: DateInput): string {
+    return DATE.format(toDate(value));
+}
+
+/** Başlık ve metin içinde: "2 Aralık 2026". */
+export function formatDateLong(value: DateInput): string {
+    return DATE_LONG.format(toDate(value));
+}
+
+/** Yakın günler, rezervasyon ve vardiya listeleri: "2 Ara Çar". */
+export function formatDateShort(value: DateInput): string {
+    return DATE_SHORT.format(toDate(value));
+}
+
+/** Saat: "14:05". */
+export function formatTime(value: DateInput): string {
+    return TIME.format(toDate(value));
+}
+
+/** Tarih + saat: "02.12.2026 14:05". */
+export function formatDateTime(value: DateInput): string {
+    return `${formatDate(value)} ${formatTime(value)}`;
 }
