@@ -135,16 +135,16 @@ export default function QrHome({
             <header className="flex items-center gap-3 pb-4 pt-4">
                 <BrandMark className="h-12 w-12" />
                 <div className="min-w-0 flex-1">
-                    <h1 className={cn(displayTitle, 'truncate text-[21px]')}>{restaurant}</h1>
-                    {subtitle && <p className="m-0 mt-0.5 truncate text-[13px] text-[var(--site-sub)]">{subtitle}</p>}
+                    <h1 className={cn(displayTitle, 'truncate text-title')}>{restaurant}</h1>
+                    {subtitle && <p className="m-0 mt-0.5 truncate text-label text-[var(--site-sub)]">{subtitle}</p>}
                 </div>
                 {/* Restoranın sitesi (hakkımızda, saatler, iletişim): aynı sekmede açılır; site müşteriyi masada bilir
                     (üstte "Masa menüsüne dön" şeridi, paket sepeti kapalı). */}
                 <Link to="/" aria-label={`${restaurant} sitesine git`} title="Restoranın sitesi"
-                    className={cn('flex h-9 shrink-0 items-center gap-1 rounded-full border border-[var(--site-border-mid)] bg-[var(--site-card)] px-3 text-[13px] font-bold text-[var(--site-text)] no-underline', focusRing)}>
+                    className={cn('flex h-11 shrink-0 items-center gap-1 rounded-full border border-[var(--site-border-mid)] bg-[var(--site-card)] px-3 text-label font-bold text-[var(--site-text)] no-underline', focusRing)}>
                     <Globe className="h-4 w-4" aria-hidden="true" />Site
                 </Link>
-                <p className="m-0 flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[var(--site-accent-soft)] px-3 text-[13px] font-extrabold text-[var(--site-accent-text)]">
+                <p className="m-0 flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[var(--site-accent-soft)] px-3 text-label font-extrabold text-[var(--site-accent-text)]">
                     <Armchair className="h-4 w-4" aria-hidden="true" />
                     <span className="sr-only">Masanız: </span>{tableName}
                     {regionName && <span className="sr-only">, {regionName}</span>}
@@ -161,7 +161,7 @@ export default function QrHome({
                         onChange={e => onQuery(e.target.value)}
                         placeholder={category ? `${category.name} içinde ara…` : 'Menüde ara…'}
                         enterKeyHint="search"
-                        className="h-12 w-full rounded-2xl border border-[var(--site-border-mid)] bg-[var(--site-card)] pl-11 pr-11 text-[15px] text-[var(--site-text)] placeholder:text-[var(--site-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--site-focus)] [&::-webkit-search-cancel-button]:hidden"
+                        className="h-12 w-full rounded-2xl border border-[var(--site-border-mid)] bg-[var(--site-card)] pl-11 pr-11 text-body text-[var(--site-text)] placeholder:text-[var(--site-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--site-focus)] [&::-webkit-search-cancel-button]:hidden"
                     />
                     {query && (
                         <button type="button" onClick={() => onQuery('')} aria-label="Aramayı temizle"
@@ -175,7 +175,7 @@ export default function QrHome({
                         filterCount > 0 ? 'border-[var(--site-accent)] bg-[var(--site-accent-soft)] text-[var(--site-accent-text)]' : 'border-[var(--site-border-mid)] bg-[var(--site-card)] text-[var(--site-text)]')}>
                     <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />
                     {filterCount > 0 && (
-                        <span aria-hidden="true" className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--site-accent)] px-1 text-[11px] font-extrabold text-[var(--site-on-accent)]">{filterCount}</span>
+                        <span aria-hidden="true" className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--site-accent)] px-1 text-xs font-extrabold text-[var(--site-on-accent)]">{filterCount}</span>
                     )}
                 </button>
             </div>
@@ -203,7 +203,7 @@ export default function QrHome({
 
                     {searching ? (
                         <section aria-labelledby="arama-sonuclari" className="mt-3">
-                            <h2 id="arama-sonuclari" className="m-0 text-sm font-bold text-[var(--site-sub)]" aria-live="polite">
+                            <h2 id="arama-sonuclari" className="m-0 text-label font-bold text-[var(--site-sub)]" aria-live="polite">
                                 {results.length > 0
                                     ? `“${query.trim()}” için ${category ? `${category.name} içinde ` : ''}${results.length} sonuç`
                                     : `“${query.trim()}” için ${category ? `${category.name} içinde ` : ''}sonuç yok`}
@@ -297,8 +297,8 @@ function CategoryView({ category, filters, onClearFilters, bind, view, onView }:
         <section aria-labelledby="secili-kategori" className="mt-2">
             <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                    <h2 id="secili-kategori" className={cn(displayTitle, 'truncate text-[22px]')}>{category.name}</h2>
-                    <p className="m-0 mt-0.5 text-[13px] font-semibold text-[var(--site-sub)]" aria-live="polite">{items.length} ürün</p>
+                    <h2 id="secili-kategori" className={cn(displayTitle, 'truncate text-heading')}>{category.name}</h2>
+                    <p className="m-0 mt-0.5 text-label font-semibold text-[var(--site-sub)]" aria-live="polite">{items.length} ürün</p>
                 </div>
                 <div role="group" aria-label="Görünüm" className="flex shrink-0 items-center rounded-full border border-[var(--site-border)] bg-[var(--site-card)] p-0.5">
                     <ViewButton active={view === 'grid'} label="Izgara görünümü" onClick={() => onView('grid')}><LayoutGrid className="h-[18px] w-[18px]" /></ViewButton>
@@ -331,7 +331,7 @@ function CategoryTile({ label, icon, active = false, onClick }: { label: string;
             aria-pressed={active}
             // Görünen yazı erişilebilir ad (bazı araçlar iç içe span'daki yazıyı ad saymıyor).
             aria-label={label}
-            className={cn('flex h-[68px] min-w-[72px] max-w-[112px] flex-col items-center justify-center gap-1 rounded-2xl border px-2.5 text-[12px] font-bold leading-tight transition-colors', focusRing,
+            className={cn('flex h-[68px] min-w-[72px] max-w-[112px] flex-col items-center justify-center gap-1 rounded-2xl border px-2.5 text-xs font-bold leading-tight transition-colors', focusRing,
                 active ? 'border-[var(--site-accent)] bg-[var(--site-accent)] text-[var(--site-on-accent)]'
                     : 'border-[var(--site-border)] bg-[var(--site-card)] text-[var(--site-text)] hover:border-[var(--site-border-strong)]')}
         >
@@ -344,7 +344,7 @@ function CategoryTile({ label, icon, active = false, onClick }: { label: string;
 function ViewButton({ active, label, onClick, children }: { active: boolean; label: string; onClick: () => void; children: ReactNode }) {
     return (
         <button type="button" onClick={onClick} aria-pressed={active} aria-label={label}
-            className={cn('flex h-10 w-11 items-center justify-center rounded-full transition-colors', focusRing,
+            className={cn('flex h-11 w-11 items-center justify-center rounded-full transition-colors', focusRing,
                 active ? 'bg-[var(--site-accent)] text-[var(--site-on-accent)]' : 'text-[var(--site-sub)] hover:text-[var(--site-text)]')}>
             <span aria-hidden="true">{children}</span>
         </button>
@@ -354,9 +354,9 @@ function ViewButton({ active, label, onClick, children }: { active: boolean; lab
 function EmptyHint({ text, action }: { text: string; action: { label: string; onClick: () => void } }) {
     return (
         <div className="flex flex-col items-center py-12 text-center">
-            <p className="m-0 max-w-xs text-[15px] text-[var(--site-sub)]">{text}</p>
+            <p className="m-0 max-w-xs text-body text-[var(--site-sub)]">{text}</p>
             <button type="button" onClick={action.onClick}
-                className={cn('mt-3 min-h-11 rounded-full px-4 text-sm font-bold text-[var(--site-accent-text)] underline underline-offset-4', focusRing)}>
+                className={cn('mt-3 min-h-11 rounded-full px-4 text-body font-bold text-[var(--site-accent-text)] underline underline-offset-4', focusRing)}>
                 {action.label}
             </button>
         </div>

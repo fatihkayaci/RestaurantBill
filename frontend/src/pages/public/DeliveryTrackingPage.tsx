@@ -7,7 +7,7 @@ import { forgetOrder, rememberOrder } from '@/features/delivery/deliveryCart';
 import { isFinalStatus, trackingStepIndex, trackingSteps } from '@/features/delivery/deliveryStatus';
 import { DeliveryStatus, DoorPayment, type DeliveryTracking } from '@/features/delivery/types';
 import { getApiErrorMessage } from '@/lib/apiError';
-import { formatPrice } from '@/lib/format';
+import { formatPrice, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { customerFontsHref, customerRootStyle } from './customerTheme';
 import DeliveryIbanCard from './delivery/DeliveryIbanCard';
@@ -21,7 +21,7 @@ import { useSite } from './site/useSite';
 const POLL_MS = 15_000;
 
 function timeOfDay(iso: string): string {
-    return new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+    return formatTime(iso);
 }
 
 function minutesBetween(fromIso: string, toIso: string): number {
@@ -166,14 +166,14 @@ export default function DeliveryTrackingPage() {
     if (!order) {
         return root(
             <main className="mx-auto min-h-screen w-full max-w-xl px-4 pb-16 pt-4">
-                <Link to="/siparis" className="-ml-2 inline-flex h-11 items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-[var(--site-text)] no-underline hover:bg-[var(--site-raised)]">
+                <Link to="/siparis" className="-ml-2 inline-flex h-11 items-center gap-1.5 rounded-full px-2 text-body font-semibold text-[var(--site-text)] no-underline hover:bg-[var(--site-raised)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
                     <ArrowLeft className="h-4 w-4" aria-hidden="true" />Sipariş sayfası
                 </Link>
                 {error ? (
                     <div className="mt-10 text-center">
-                        <h1 className={cn(serif, 'm-0 text-[40px] font-extrabold leading-none')}>{notFound ? <>Sipariş <em className="font-semibold italic text-[var(--site-terracotta-text)]">bulunamadı.</em></> : <>Durum <em className="font-semibold italic text-[var(--site-terracotta-text)]">alınamadı.</em></>}</h1>
-                        <p className="mt-3 text-base text-[var(--site-sub)]">{error}</p>
-                        {!notFound && <button type="button" onClick={load} className="mt-6 h-12 rounded-full bg-[var(--site-paper)] px-6 font-extrabold text-[var(--site-on-paper)]">Tekrar dene</button>}
+                        <h1 className={cn(serif, 'm-0 text-hero font-extrabold leading-none')}>{notFound ? <>Sipariş <em className="font-semibold italic text-[var(--site-terracotta-text)]">bulunamadı.</em></> : <>Durum <em className="font-semibold italic text-[var(--site-terracotta-text)]">alınamadı.</em></>}</h1>
+                        <p className="mt-3 text-body text-[var(--site-sub)]">{error}</p>
+                        {!notFound && <button type="button" onClick={load} className="mt-6 h-12 rounded-full bg-[var(--site-paper)] px-6 font-extrabold text-[var(--site-on-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">Tekrar dene</button>}
                     </div>
                 ) : (
                     <div className="mt-4 space-y-3" aria-busy="true" aria-label="Sipariş durumu yükleniyor">
@@ -248,26 +248,26 @@ export default function DeliveryTrackingPage() {
                     <div className="relative flex flex-wrap items-end justify-between gap-7">
                         <div role="status" aria-live="polite" className="flex min-w-0 max-w-[720px] flex-col gap-3.5">
                             {!nav && (
-                                <Link to="/siparis" className="-ml-2 inline-flex h-11 items-center gap-1.5 self-start rounded-full px-2 text-sm font-bold text-current no-underline">
+                                <Link to="/siparis" className="-ml-2 inline-flex h-11 items-center gap-1.5 self-start rounded-full px-2 text-body font-bold text-current no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
                                     <ArrowLeft className="h-4 w-4" aria-hidden="true" />{brand || 'Sipariş sayfası'}
                                 </Link>
                             )}
                             <span className="text-xs font-extrabold uppercase tracking-[0.24em]">
                                 Sipariş #{order.number} · {isPickup ? 'Gel al' : order.zoneName || 'Paket servis'}
                             </span>
-                            <h1 id="takip-baslik" className={cn(serif, 'm-0 break-words text-[44px] font-extrabold leading-[0.92] tracking-[-0.025em] sm:text-[56px] md:text-[clamp(56px,6.4vw,100px)]')}>
+                            <h1 id="takip-baslik" className={cn(serif, 'm-0 break-words text-hero font-extrabold leading-[0.92] tracking-[-0.025em] md:text-[clamp(56px,6.4vw,100px)]')}>
                                 {title.lead}<br /><em className={cn('font-semibold italic', tone.em)}>{title.accent}</em>
                             </h1>
                             {reason && (
-                                <blockquote className="m-0 max-w-[520px] border-l-[3px] border-current pl-3 text-[17px] italic leading-relaxed">“{reason}”</blockquote>
+                                <blockquote className="m-0 max-w-[520px] border-l-[3px] border-current pl-3 text-title italic leading-relaxed">“{reason}”</blockquote>
                             )}
-                            <p className="m-0 max-w-[520px] text-base leading-relaxed md:text-[17px]">{desc}</p>
+                            <p className="m-0 max-w-[520px] text-body leading-relaxed md:text-title">{desc}</p>
                         </div>
                         {badge && (
                             <div className={cn('flex h-[150px] w-[150px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-full text-center md:h-[210px] md:w-[210px]', tone.badge)}>
-                                <span className="text-xs font-extrabold uppercase tracking-[0.16em] md:text-xs">{badge.label}</span>
-                                <span className={cn(serif, 'font-extrabold leading-none tabular-nums', badge.value.length > 3 ? 'text-[38px] md:text-[52px]' : 'text-[48px] md:text-[64px]')}>{badge.value}</span>
-                                <span className="text-xs font-bold md:text-[13px]">{badge.sub}</span>
+                                <span className="text-xs font-extrabold uppercase tracking-[0.16em]">{badge.label}</span>
+                                <span className={cn(serif, 'font-extrabold leading-none tabular-nums', badge.value.length > 3 ? 'text-display md:text-hero' : 'text-hero')}>{badge.value}</span>
+                                <span className="text-xs font-bold md:text-label">{badge.sub}</span>
                             </div>
                         )}
                     </div>
@@ -292,15 +292,15 @@ export default function DeliveryTrackingPage() {
                                                 <span aria-hidden="true" className={cn('mx-1 h-[3px] min-w-0 flex-1 rounded-sm sm:mx-2.5',
                                                     i === steps.length - 1 ? 'opacity-0' : done ? 'bg-[var(--trk-fg)]' : 'bg-[color-mix(in_srgb,var(--trk-fg)_25%,transparent)]')} />
                                             </div>
-                                            <span className="pr-1 text-[15px] font-extrabold leading-tight max-sm:sr-only md:text-base">
+                                            <span className="pr-1 text-body font-extrabold leading-tight max-sm:sr-only">
                                                 {label}{done && <span className="sr-only"> (tamamlandı)</span>}
                                             </span>
-                                            <span aria-hidden="true" className="min-h-[1lh] text-[13px] font-semibold tabular-nums max-sm:hidden">{stampOf(i)}</span>
+                                            <span aria-hidden="true" className="min-h-[1lh] text-label font-semibold tabular-nums max-sm:hidden">{stampOf(i)}</span>
                                         </li>
                                     );
                                 })}
                             </ol>
-                            <p className="m-0 text-sm font-bold sm:hidden">
+                            <p className="m-0 text-body font-bold sm:hidden">
                                 Adım {step + 1}/{steps.length} · {(isPickup ? PICKUP_STEP_HEADLINE[order.status] : undefined) ?? STEP_HEADLINE[order.status] ?? order.statusLabel}
                                 {stampOf(step) && stampOf(step) !== 'Şimdi' ? ` · ${stampOf(step)}` : ''}
                             </p>
@@ -311,8 +311,8 @@ export default function DeliveryTrackingPage() {
                 {ibanPayment && (
                     <section aria-labelledby="takip-iban" className="flex flex-col gap-4 rounded-[24px] bg-[var(--site-card)] p-5 sm:p-8 md:flex-row md:items-start md:gap-10 md:rounded-[36px] md:p-11">
                         <div className="flex min-w-0 flex-col gap-2 md:max-w-[360px]">
-                            <h2 id="takip-iban" className={cn(serif, 'm-0 text-[32px] leading-none md:text-[40px]')}>IBAN ile ödeme</h2>
-                            <p className="m-0 text-[15px] leading-relaxed text-[var(--site-sub)]">
+                            <h2 id="takip-iban" className={cn(serif, 'm-0 text-display leading-none md:text-hero')}>IBAN ile ödeme</h2>
+                            <p className="m-0 text-body leading-relaxed text-[var(--site-sub)]">
                                 Tutarı bu hesaba gönderin, açıklamaya sipariş numaranızı yazın. Restoran ödemeyi hesabında görünce onaylar.
                             </p>
                         </div>
@@ -324,8 +324,8 @@ export default function DeliveryTrackingPage() {
                     {/* ── Sipariş detayı ── */}
                     <section aria-labelledby="takip-siparis" className="flex min-w-0 flex-[999_1_620px] flex-col gap-5 rounded-[24px] bg-[var(--site-card)] p-5 sm:p-8 md:rounded-[36px] md:p-11">
                         <div className="flex flex-wrap items-baseline justify-between gap-3">
-                            <h2 id="takip-siparis" className={cn(serif, 'm-0 text-[32px] leading-none md:text-[40px]')}>Siparişiniz</h2>
-                            <span className="text-sm text-[var(--site-muted)]">{timeOfDay(order.createdAt)} · {paymentText(order)}</span>
+                            <h2 id="takip-siparis" className={cn(serif, 'm-0 text-display leading-none md:text-hero')}>Siparişiniz</h2>
+                            <span className="text-label text-[var(--site-muted)]">{timeOfDay(order.createdAt)} · {paymentText(order)}</span>
                         </div>
                         <ul className="m-0 flex list-none flex-col p-0">
                             {order.lines.map((line, i) => {
@@ -337,23 +337,23 @@ export default function DeliveryTrackingPage() {
                                             <ImageSlot src={image} alt="" restaurant={brand} className="h-full rounded-xl" logoTextClassName="text-xs" />
                                         </div>
                                         <span className="min-w-0 flex-1">
-                                            <span className={cn(serif, 'block break-words text-[19px] leading-tight md:text-[22px]')}>{line.name}</span>
-                                            {line.selections.length > 0 && <span className="block text-sm text-[var(--site-sub)]">{line.selections.join(', ')}</span>}
-                                            {line.note && <span className="block text-sm italic text-[var(--site-sub)]">Not: {line.note}</span>}
+                                            <span className={cn(serif, 'block break-words text-title leading-tight md:text-heading')}>{line.name}</span>
+                                            {line.selections.length > 0 && <span className="block text-label text-[var(--site-sub)]">{line.selections.join(', ')}</span>}
+                                            {line.note && <span className="block text-label italic text-[var(--site-sub)]">Not: {line.note}</span>}
                                         </span>
-                                        <span className="shrink-0 text-base font-extrabold tabular-nums">{formatPrice(line.lineTotal)} ₺</span>
+                                        <span className="shrink-0 text-body font-extrabold tabular-nums">{formatPrice(line.lineTotal)} ₺</span>
                                     </li>
                                 );
                             })}
                         </ul>
-                        <dl className="m-0 flex flex-col gap-2 text-[15px]">
+                        <dl className="m-0 flex flex-col gap-2 text-body">
                             <div className="flex justify-between gap-3"><dt className="text-[var(--site-muted)]">Ara toplam</dt><dd className="m-0 font-bold tabular-nums">{formatPrice(order.subtotal)} ₺</dd></div>
                             {isPickup
                                 ? <div className="flex justify-between gap-3"><dt className="text-[var(--site-muted)]">Gel al</dt><dd className="m-0 font-bold">Teslimat ücreti yok</dd></div>
                                 : <div className="flex justify-between gap-3"><dt className="text-[var(--site-muted)]">Teslimat{order.zoneName ? ` · ${order.zoneName}` : ''}</dt><dd className="m-0 font-bold tabular-nums">{order.deliveryFee > 0 ? `${formatPrice(order.deliveryFee)} ₺` : 'Ücretsiz'}</dd></div>}
                             <div className="flex items-baseline justify-between gap-3 border-t border-dashed border-[var(--site-border-mid)] pt-3">
                                 <dt className="font-extrabold">Toplam</dt>
-                                <dd className={cn(serif, 'm-0 text-[34px] font-extrabold leading-none tabular-nums text-[var(--site-terracotta-text)] md:text-[40px]')}>{formatPrice(order.total)} ₺</dd>
+                                <dd className={cn(serif, 'm-0 text-display font-extrabold leading-none tabular-nums text-[var(--site-terracotta-text)] md:text-hero')}>{formatPrice(order.total)} ₺</dd>
                             </div>
                         </dl>
                         <div className="flex items-start gap-3.5 rounded-[20px] bg-[var(--site-bg)] px-5 py-[18px]">
@@ -362,9 +362,9 @@ export default function DeliveryTrackingPage() {
                                 <span className="font-extrabold">{isPickup ? `Gel al · ${order.branchName}` : `Teslimat${order.zoneName ? ` · ${order.zoneName}` : ''}`}</span>
                                 {isPickup && order.pickupAddress && (
                                     <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.pickupAddress)}`} target="_blank" rel="noreferrer"
-                                        className="text-sm text-[var(--site-sub)] underline underline-offset-2">{order.pickupAddress}</a>
+                                        className="text-label text-[var(--site-sub)] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">{order.pickupAddress}</a>
                                 )}
-                                <span className="text-sm text-[var(--site-sub)]">{order.customerName} · {byIban ? 'IBAN ile havale/EFT' : order.paymentPreference == null ? 'ödeme restoranda' : `${paymentText(order).toLocaleLowerCase('tr-TR')} ödeme`}</span>
+                                <span className="text-label text-[var(--site-sub)]">{order.customerName} · {byIban ? 'IBAN ile havale/EFT' : order.paymentPreference == null ? 'ödeme restoranda' : `${paymentText(order).toLocaleLowerCase('tr-TR')} ödeme`}</span>
                             </div>
                         </div>
 
@@ -375,43 +375,51 @@ export default function DeliveryTrackingPage() {
                                         <p id="iptal-soru" className="m-0 font-bold">Siparişiniz iptal edilsin mi?</p>
                                         <div className="flex gap-2">
                                             <button type="button" onClick={() => setConfirmCancel(false)} disabled={cancelling}
-                                                className="h-12 rounded-full border border-[var(--site-border-strong)] bg-transparent px-5 font-bold disabled:opacity-50">
+                                                className="h-12 rounded-full border border-[var(--site-border-strong)] bg-transparent px-5 font-bold disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
                                                 Vazgeç
                                             </button>
                                             <button type="button" onClick={cancel} disabled={cancelling}
-                                                className="h-12 rounded-full bg-[var(--site-error)] px-5 font-extrabold text-white disabled:opacity-50">
+                                                className="h-12 rounded-full bg-[var(--site-error)] px-5 font-extrabold text-white disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
                                                 {cancelling ? 'İptal ediliyor…' : 'Evet, iptal et'}
                                             </button>
                                         </div>
                                     </div>
                                 ) : (
-                                    <p className="m-0 flex flex-wrap items-center gap-x-1.5 text-sm text-[var(--site-muted)]">
+                                    <p className="m-0 flex flex-wrap items-center gap-x-1.5 text-label text-[var(--site-muted)]">
                                         Restoran onaylayana kadar iptal edebilirsiniz.
                                         <button type="button" onClick={() => { setConfirmCancel(true); setCancelError(null); }}
-                                            className="inline-flex min-h-11 items-center bg-transparent p-0 font-extrabold text-[var(--site-terracotta-text)] underline underline-offset-4">
+                                            className="inline-flex min-h-11 items-center bg-transparent p-0 font-extrabold text-[var(--site-terracotta-text)] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
                                             Siparişi iptal et
                                         </button>
                                     </p>
                                 )}
-                                {cancelError && <p role="alert" className="m-0 mt-2 text-sm font-semibold text-[var(--site-error)]">{cancelError}</p>}
+                                {cancelError && <p role="alert" className="m-0 mt-2 text-body font-semibold text-[var(--site-error)]">{cancelError}</p>}
                             </div>
                         )}
 
                         {!final && <p className="m-0 text-xs text-[var(--site-muted)]">Bu sayfa kendiliğinden yenilenir.</p>}
-                        {error && <p className="m-0 text-xs font-semibold text-[var(--site-error)]">Son yenileme başarısız: {error}</p>}
+                        {error && (
+                            <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-[var(--site-error-line)] bg-[var(--site-error-bg)] py-1.5 pl-3 pr-1.5 text-label font-semibold text-[var(--site-error)]">
+                                <span className="min-w-0 flex-1">Son durum alınamadı; gördüğünüz bilgi eski olabilir. {error}</span>
+                                <button type="button" onClick={load}
+                                    className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 font-bold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)]">
+                                    Tekrar dene
+                                </button>
+                            </div>
+                        )}
                     </section>
 
                     {/* ── Sağ sütun: yardım / kurye, tekrar sipariş ── */}
                     <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-4">
                         <section aria-labelledby="takip-yardim" className="flex flex-col gap-4 rounded-[24px] bg-[var(--site-olive)] p-6 text-[var(--site-on-paper)] sm:p-8 md:rounded-[36px]">
                             <span className="text-xs font-extrabold uppercase tracking-[0.2em] text-[var(--site-mustard-text)]">{onTheWay ? 'Kuryeniz yolda' : 'Yardım'}</span>
-                            <h2 id="takip-yardim" className={cn(serif, 'm-0 text-[26px] leading-[1.1] md:text-[30px]')}>
+                            <h2 id="takip-yardim" className={cn(serif, 'm-0 text-heading leading-[1.1] md:text-display')}>
                                 {onTheWay
                                     ? <>{order.courierFirstName || 'Kuryemiz'} {order.zoneName ? `${order.zoneName}'ya doğru` : 'size doğru'} yolda.</>
                                     : 'Siparişinizle ilgili bir sorun mu var?'}
                             </h2>
                             {onTheWay && (
-                                <p className="m-0 text-[15px] leading-relaxed text-[var(--site-on-paper-sub)]">
+                                <p className="m-0 text-body leading-relaxed text-[var(--site-on-paper-sub)]">
                                     {order.dispatchedAt && <>{timeOfDay(order.dispatchedAt)}&apos;de yola çıktı. </>}
                                     {byIban ? 'IBAN ile ödemeyi seçtiniz' : `${paymentText(order)} ile ödeyeceksiniz`} · <span className="font-bold text-[var(--site-on-paper)]">{formatPrice(order.total)} ₺</span>
                                 </p>
@@ -419,26 +427,26 @@ export default function DeliveryTrackingPage() {
                             <div className="flex flex-wrap gap-2">
                                 {phone && (
                                     <a href={telHref(phone)} aria-label={`Restoranı ara: ${phone}`}
-                                        className="flex h-[52px] min-w-[150px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[var(--site-mustard)] px-4 font-extrabold text-[var(--site-text)] no-underline transition-opacity hover:opacity-90">
+                                        className="flex h-[52px] min-w-[150px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[var(--site-mustard)] px-4 font-extrabold text-[var(--site-text)] no-underline transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
                                         <Phone className="h-[17px] w-[17px]" aria-hidden="true" />Restoranı ara
                                     </a>
                                 )}
                                 <Link to="/siparis"
-                                    className="flex h-[52px] min-w-[150px] flex-1 items-center justify-center whitespace-nowrap rounded-full border-2 border-[var(--site-paper-line-strong)] px-4 font-extrabold text-[var(--site-on-paper)] no-underline transition-colors hover:border-[var(--site-on-paper)]">
+                                    className="flex h-[52px] min-w-[150px] flex-1 items-center justify-center whitespace-nowrap rounded-full border-2 border-[var(--site-paper-line-strong)] px-4 font-extrabold text-[var(--site-on-paper)] no-underline transition-colors hover:border-[var(--site-on-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
                                     Sipariş sayfası
                                 </Link>
                             </div>
-                            {phone && <p className="m-0 text-sm tabular-nums text-[var(--site-on-paper-sub)]">{phone}</p>}
+                            {phone && <p className="m-0 text-label tabular-nums text-[var(--site-on-paper-sub)]">{phone}</p>}
                         </section>
 
                         {reorder && (
                             <section aria-labelledby="takip-tekrar" className="flex flex-col gap-3.5 rounded-[24px] bg-[var(--site-mustard)] p-6 text-[var(--site-text)] sm:p-8 md:rounded-[36px]">
-                                <h2 id="takip-tekrar" className={cn(serif, 'm-0 text-[28px] font-extrabold leading-[1.05] md:text-[32px]')}>
+                                <h2 id="takip-tekrar" className={cn(serif, 'm-0 text-display font-extrabold leading-[1.05]')}>
                                     {delivered ? 'Afiyet olsun! Bir daha?' : 'Sepetiniz duruyor.'}
                                 </h2>
-                                <p className="m-0 text-sm font-semibold">{delivered ? 'Aynı siparişi tek dokunuşla yeniden verin.' : 'Ürünleriniz sepette; dilediğinizde yeniden gönderin.'}</p>
+                                <p className="m-0 text-body font-semibold">{delivered ? 'Aynı siparişi tek dokunuşla yeniden verin.' : 'Ürünleriniz sepette; dilediğinizde yeniden gönderin.'}</p>
                                 <Link to={reorderHref}
-                                    className="flex h-[52px] items-center justify-center gap-2 rounded-full bg-[var(--site-paper)] px-5 font-extrabold text-[var(--site-on-paper)] no-underline transition-opacity hover:opacity-90">
+                                    className="flex h-[52px] items-center justify-center gap-2 rounded-full bg-[var(--site-paper)] px-5 font-extrabold text-[var(--site-on-paper)] no-underline transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
                                     {delivered && <RotateCcw className="h-4 w-4" aria-hidden="true" />}{delivered ? 'Tekrar sipariş ver' : 'Sepete dön'}
                                 </Link>
                             </section>

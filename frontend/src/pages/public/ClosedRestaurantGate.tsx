@@ -28,8 +28,8 @@ export default function ClosedRestaurantGate({ children }: { children: ReactNode
     return (
         <main className="flex min-h-screen items-center justify-center bg-[#F6F1EA] px-6 text-center text-[#2B2520]">
             <div className="max-w-sm">
-                <h1 className="font-serif text-2xl font-bold">Bu restoran artık hizmet vermiyor</h1>
-                <p className="mt-3 text-sm text-[#6B6158]">İlginiz için teşekkür ederiz.</p>
+                <h1 className="font-serif text-heading font-bold">Bu restoran artık hizmet vermiyor</h1>
+                <p className="mt-3 text-label text-[#6B6158]">İlginiz için teşekkür ederiz.</p>
             </div>
         </main>
     );

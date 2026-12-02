@@ -34,13 +34,18 @@ export default function QrItemDetail({ item, onClose, blockedReason, onAddProduc
     const titleRef = useRef<HTMLHeadingElement>(null);
     const closeRef = useRef(onClose);
     useEffect(() => { closeRef.current = onClose; }, [onClose]);
+    // Not yazıldıysa ya da seçim yapıldıysa Escape kapatmaz (hazırlık kaybolmasın); "Geri" düğmesi her zaman kapatır.
+    const [initialSelections] = useState(selections);
+    const dirty = note.trim() !== '' || quantity !== 1 || takeaway || Object.keys(selections).some(id => selections[id] !== initialSelections[id]);
+    const dirtyRef = useRef(dirty);
+    useEffect(() => { dirtyRef.current = dirty; }, [dirty]);
 
     useEffect(() => {
         const opener = document.activeElement as HTMLElement | null;
         const previous = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
         titleRef.current?.focus({ preventScroll: true });
-        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current(); };
+        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !dirtyRef.current) closeRef.current(); };
         window.addEventListener('keydown', onKey);
         return () => {
             document.body.style.overflow = previous;
@@ -85,24 +90,24 @@ export default function QrItemDetail({ item, onClose, blockedReason, onAddProduc
 
                 <div className="relative -mt-6 flex flex-1 flex-col rounded-t-[28px] bg-[var(--site-bg)] px-5 pb-6 pt-6">
                     <div className="flex items-start justify-between gap-4">
-                        <h2 id="urun-baslik" ref={titleRef} tabIndex={-1} className={cn(displayTitle, 'min-w-0 text-[28px] outline-none')}>{item.name}</h2>
+                        <h2 id="urun-baslik" ref={titleRef} tabIndex={-1} className={cn(displayTitle, 'min-w-0 text-display outline-none')}>{item.name}</h2>
                         <p className="m-0 flex shrink-0 flex-col items-end pt-1">
                             {item.regularPrice != null && (
-                                <span className="text-sm font-semibold tabular-nums text-[var(--site-muted)] line-through"><span className="sr-only">Ayrı ayrı </span>{formatPrice(item.regularPrice)} ₺</span>
+                                <span className="text-label font-semibold tabular-nums text-[var(--site-muted)] line-through"><span className="sr-only">Ayrı ayrı </span>{formatPrice(item.regularPrice)} ₺</span>
                             )}
-                            <span className="text-[24px] font-extrabold leading-none tabular-nums text-[var(--site-accent-text)]">{formatPrice(item.price)} ₺</span>
+                            <span className="text-heading font-extrabold leading-none tabular-nums text-[var(--site-accent-text)]">{formatPrice(item.price)} ₺</span>
                         </p>
                     </div>
-                    {item.description && <p className="m-0 mt-2.5 text-[15px] leading-relaxed text-[var(--site-sub)]">{item.description}</p>}
+                    {item.description && <p className="m-0 mt-2.5 text-body leading-relaxed text-[var(--site-sub)]">{item.description}</p>}
                     {item.soldOut && (
-                        <p role="status" className="m-0 mt-3 rounded-2xl bg-[var(--site-alt)] px-4 py-3 text-sm font-bold">Bu ürün şu an tükendi.</p>
+                        <p role="status" className="m-0 mt-3 rounded-2xl bg-[var(--site-alt)] px-4 py-3 text-body font-bold">Bu ürün şu an tükendi.</p>
                     )}
 
                     {badges.length > 0 && (
                         <ul className="m-0 mt-4 grid list-none divide-x divide-[var(--site-border)] rounded-2xl bg-[var(--site-alt)] p-0 py-3"
                             style={{ gridTemplateColumns: `repeat(${badges.length}, minmax(0, 1fr))` }}>
                             {badges.map(b => (
-                                <li key={b.key} className="flex flex-col items-center gap-1 px-2 text-center text-[12px] font-semibold leading-tight">
+                                <li key={b.key} className="flex flex-col items-center gap-1 px-2 text-center text-xs font-semibold leading-tight">
                                     <span aria-hidden="true" className="text-[var(--site-accent-text)]">{b.icon}</span>{b.text}
                                 </li>
                             ))}
@@ -112,7 +117,7 @@ export default function QrItemDetail({ item, onClose, blockedReason, onAddProduc
                     {choiceSlots.map(slot => (
                         <fieldset key={slot.id} className="m-0 mt-6 border-0 p-0">
                             <legend className="flex w-full items-center justify-between gap-2 p-0">
-                                <span className="text-[17px] font-extrabold">{slot.name} <span className="text-[15px] font-semibold text-[var(--site-sub)]">· birini seçin</span></span>
+                                <span className="text-title font-extrabold">{slot.name} <span className="text-body font-semibold text-[var(--site-sub)]">· birini seçin</span></span>
                                 {selections[slot.id] ? (
                                     <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--site-ok-bg)] px-2.5 py-1 text-xs font-extrabold text-[var(--site-ok)]">
                                         <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />Seçildi
@@ -132,8 +137,8 @@ export default function QrItemDetail({ item, onClose, blockedReason, onAddProduc
                                                 !option.isAvailable && 'cursor-not-allowed opacity-50')}>
                                             <input type="radio" name={`slot-${slot.id}`} className="sr-only" checked={checked} disabled={!option.isAvailable}
                                                 onChange={() => setSelections(prev => ({ ...prev, [slot.id]: option.productId }))} />
-                                            <span className="min-w-0 flex-1 text-[15px] font-semibold">{option.productName}</span>
-                                            <span className="shrink-0 text-sm font-bold tabular-nums">
+                                            <span className="min-w-0 flex-1 text-body font-semibold">{option.productName}</span>
+                                            <span className="shrink-0 text-body font-bold tabular-nums">
                                                 {!option.isAvailable ? 'Tükendi' : option.surcharge > 0 ? `+${formatPrice(option.surcharge)} ₺` : <span className="font-semibold text-[var(--site-sub)]">Dahil</span>}
                                             </span>
                                             <span aria-hidden="true" className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2',
@@ -149,7 +154,7 @@ export default function QrItemDetail({ item, onClose, blockedReason, onAddProduc
 
                     {allSlots.length > 0 && (
                         <section aria-labelledby="menude-olanlar" className="mt-6">
-                            <h3 id="menude-olanlar" className="m-0 text-[17px] font-extrabold">Menüde olanlar</h3>
+                            <h3 id="menude-olanlar" className="m-0 text-title font-extrabold">Menüde olanlar</h3>
                             <ul className="m-0 mt-2.5 list-none overflow-hidden rounded-2xl border border-[var(--site-border)] bg-[var(--site-card)] p-0">
                                 {allSlots.map((slot, i) => {
                                     const choice = isChoiceSlot(slot);
@@ -158,11 +163,11 @@ export default function QrItemDetail({ item, onClose, blockedReason, onAddProduc
                                         <li key={slot.id} className={cn('flex min-h-12 items-center justify-between gap-3 px-4 py-2.5', i > 0 && 'border-t border-[var(--site-border)]')}>
                                             <span className="min-w-0">
                                                 {choice ? (
-                                                    <span className="block text-[15px] font-semibold">{slot.name}: <span className={picked ? '' : 'font-medium italic text-[var(--site-sub)]'}>{picked ?? 'seçiminiz'}</span></span>
+                                                    <span className="block text-body font-semibold">{slot.name}: <span className={picked ? '' : 'font-medium italic text-[var(--site-sub)]'}>{picked ?? 'seçiminiz'}</span></span>
                                                 ) : (
                                                     <>
-                                                        <span className="block text-[15px] font-semibold">{slot.options[0]?.productName ?? slot.name}</span>
-                                                        <span className="block text-[13px] text-[var(--site-sub)]">{slot.name}</span>
+                                                        <span className="block text-body font-semibold">{slot.options[0]?.productName ?? slot.name}</span>
+                                                        <span className="block text-label text-[var(--site-sub)]">{slot.name}</span>
                                                     </>
                                                 )}
                                             </span>
@@ -183,8 +188,8 @@ export default function QrItemDetail({ item, onClose, blockedReason, onAddProduc
                     {!blockedReason && !item.soldOut && (
                         <div className="mt-6">
                             <label htmlFor="urun-notu" className="flex items-baseline gap-2">
-                                <span className="text-[17px] font-extrabold">Bu ürün için not</span>
-                                <span className="text-sm font-semibold text-[var(--site-sub)]">(isteğe bağlı)</span>
+                                <span className="text-title font-extrabold">Bu ürün için not</span>
+                                <span className="text-label font-semibold text-[var(--site-sub)]">(isteğe bağlı)</span>
                             </label>
                             <div className="relative mt-2.5">
                                 <SquarePen className="pointer-events-none absolute left-3.5 top-3.5 h-[18px] w-[18px] text-[var(--site-muted)]" aria-hidden="true" />
@@ -197,7 +202,7 @@ export default function QrItemDetail({ item, onClose, blockedReason, onAddProduc
 
                 <div className="sticky bottom-0 z-10 border-t border-[var(--site-border)] bg-[color-mix(in_srgb,var(--site-bg)_96%,transparent)] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-[10px]">
                     {blockedReason ? (
-                        <p role="status" className="m-0 py-2 text-center text-sm font-semibold leading-relaxed text-[var(--site-sub)]">{blockedReason}</p>
+                        <p role="status" className="m-0 py-2 text-center text-label font-semibold leading-relaxed text-[var(--site-sub)]">{blockedReason}</p>
                     ) : (
                         <div className="flex items-center gap-3">
                             <Stepper value={quantity} name={item.name} min={1} onMinus={() => setQuantity(q => Math.max(1, q - 1))} onPlus={() => setQuantity(q => Math.min(50, q + 1))} />

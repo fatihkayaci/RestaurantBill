@@ -13,7 +13,7 @@ import { focusRing } from './qrUi';
 /** "Paket olsun" denen kalemin küçük etiketi. */
 export function PaketTag({ className }: { className?: string }) {
     return (
-        <span className={cn('ml-1.5 inline-block rounded-md border border-[var(--site-border-mid)] px-1.5 align-[1px] text-[11px] font-bold leading-[18px] text-[var(--site-sub)]', className)}>
+        <span className={cn('ml-1.5 inline-block rounded-md border border-[var(--site-border-mid)] px-1.5 align-[1px] text-xs font-bold leading-[18px] text-[var(--site-sub)]', className)}>
             Paket
         </span>
     );
@@ -32,7 +32,7 @@ const DOT: Record<StatusTone, string> = {
 
 export function StatusChip({ tone, children }: { tone: StatusTone; children: string }) {
     return (
-        <span className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[13px] font-bold leading-none',
+        <span className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-label font-bold leading-none',
             tone === 'rejected' ? 'bg-[var(--site-error-bg)] text-[var(--site-error)]'
                 : tone === 'paid' ? 'bg-[var(--site-ok-bg)] text-[var(--site-ok)]'
                     : 'bg-[var(--site-alt)] text-[var(--site-text)]')}>
@@ -64,18 +64,18 @@ export function RequestList({ requests, paidAtMs }: { requests: SentOrderRequest
                 return (
                     <li key={request.id} className="py-3">
                         <div className="flex items-center justify-between gap-3">
-                            <span className="text-[13px] font-semibold tabular-nums text-[var(--site-sub)]">{timeOf(request.sentAt)}</span>
+                            <span className="text-label font-semibold tabular-nums text-[var(--site-sub)]">{timeOf(request.sentAt)}</span>
                             <StatusChip tone={status.tone}>{status.label}</StatusChip>
                         </div>
                         <div className="mt-2 flex items-baseline justify-between gap-3">
-                            <p className={cn('m-0 min-w-0 flex-1 truncate text-[15px] font-semibold', rejected && 'text-[var(--site-sub)]')}>
+                            <p className={cn('m-0 min-w-0 flex-1 truncate text-body font-semibold', rejected && 'text-[var(--site-sub)]')}>
                                 {summary}
                             </p>
-                            <span className={cn('shrink-0 text-[15px] font-extrabold tabular-nums', rejected && 'text-[var(--site-sub)]')}>{formatPrice(request.total)} ₺</span>
+                            <span className={cn('shrink-0 text-body font-extrabold tabular-nums', rejected && 'text-[var(--site-sub)]')}>{formatPrice(request.total)} ₺</span>
                         </div>
                         {anyTakeaway && <p className="m-0 mt-1"><PaketTag className="ml-0" /></p>}
                         {rejected && request.rejectReason && (
-                            <p className="m-0 mt-2 text-sm leading-snug text-[var(--site-error)]">Garsonun notu: {request.rejectReason}</p>
+                            <p className="m-0 mt-2 text-body leading-snug text-[var(--site-error)]">Garsonun notu: {request.rejectReason}</p>
                         )}
                     </li>
                 );
@@ -95,7 +95,7 @@ export function BillLines({ items, collapsible = false }: { items: PublicTableBi
     const hidden = collapsible && !expanded ? Math.max(0, items.length - COLLAPSED_LINES) : 0;
     const shown = hidden > 0 ? items.slice(0, COLLAPSED_LINES) : items;
 
-    if (items.length === 0) return <p className="m-0 py-3 text-[15px] text-[var(--site-sub)]">Hesapta henüz ürün yok.</p>;
+    if (items.length === 0) return <p className="m-0 py-3 text-body text-[var(--site-sub)]">Hesapta henüz ürün yok.</p>;
 
     return (
         <>
@@ -105,20 +105,20 @@ export function BillLines({ items, collapsible = false }: { items: PublicTableBi
                     return (
                         <li key={`${item.name}-${i}`} className="flex items-start justify-between gap-3 py-2">
                             <span className="min-w-0 flex-1">
-                                <span className="block break-words text-[15px] font-semibold leading-snug">
+                                <span className="block break-words text-body font-semibold leading-snug">
                                     <span className="tabular-nums text-[var(--site-sub)]">{item.quantity} ×</span> {item.name}
                                     {item.isTakeaway && <PaketTag />}
                                 </span>
-                                {sub && <span className="mt-0.5 block break-words text-[13px] leading-snug text-[var(--site-sub)]">{sub}</span>}
+                                {sub && <span className="mt-0.5 block break-words text-label leading-snug text-[var(--site-sub)]">{sub}</span>}
                             </span>
-                            <span className="shrink-0 text-[15px] font-bold tabular-nums">{formatPrice(item.lineTotal)} ₺</span>
+                            <span className="shrink-0 text-body font-bold tabular-nums">{formatPrice(item.lineTotal)} ₺</span>
                         </li>
                     );
                 })}
             </ul>
             {(hidden > 0 || (collapsible && expanded && items.length > COLLAPSED_LINES)) && (
                 <button type="button" onClick={() => setExpanded(v => !v)} aria-expanded={expanded}
-                    className={cn('mt-1 inline-flex min-h-11 items-center gap-1 rounded-xl text-sm font-bold text-[var(--site-accent-text)]', focusRing)}>
+                    className={cn('mt-1 inline-flex min-h-11 items-center gap-1 rounded-xl text-body font-bold text-[var(--site-accent-text)]', focusRing)}>
                     {expanded ? 'Daha az göster' : `Tümünü göster (${items.length})`}
                     <ChevronDown className={cn('h-4 w-4 transition-transform motion-reduce:transition-none', expanded && 'rotate-180')} aria-hidden="true" />
                 </button>

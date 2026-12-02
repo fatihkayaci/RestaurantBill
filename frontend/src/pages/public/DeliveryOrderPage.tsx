@@ -15,7 +15,7 @@ import type {
     DeliveryQuote, DeliveryZone, OnlineMenuProduct, OnlineOrdering, OnlineSetMenu, SubmittedDeliveryOrder,
 } from '@/features/delivery/types';
 import { getApiErrorMessage } from '@/lib/apiError';
-import { formatPrice } from '@/lib/format';
+import { formatPrice, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import DeliveryMenu from './delivery/DeliveryMenu';
 import DeliverySetMenuSheet from './delivery/DeliverySetMenuSheet';
@@ -39,7 +39,7 @@ import { normalizeSite } from './site/useSite';
 const summaryTone = '[--site-text:#FBF4E8] [--site-sub:#D4CBB6] [--site-muted:#D4CBB6] [--site-border:rgba(243,231,211,0.15)] [--site-border-strong:rgba(243,231,211,0.3)] [--site-raised:rgba(243,231,211,0.1)] [--site-bg:rgba(243,231,211,0.1)] [--site-qty-bg:rgba(243,231,211,0.12)] [--site-qty-minus:#FBF4E8] [--site-qty-plus:var(--site-mustard)] [--site-qty-plus-text:#24180F]';
 
 function timeOfDay(iso: string): string {
-    return new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+    return formatTime(iso);
 }
 
 const MENU_ANCHOR = 'paket-menu';
@@ -226,10 +226,10 @@ export default function DeliveryOrderPage() {
                 <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--site-error-bg)] text-[var(--site-error)]">
                     <AlertCircle className="h-7 w-7" aria-hidden="true" />
                 </span>
-                <h1 className={cn(headingFont, 'mt-5 text-3xl font-bold')}>Sipariş sayfası açılamadı</h1>
-                <p className="mt-2 max-w-sm text-base text-[var(--site-sub)]">{loadError}</p>
-                <button type="button" onClick={() => { resetForLoad(); load(branchId); }} className="mt-6 h-12 rounded-full bg-[var(--site-paper)] px-6 font-semibold text-[var(--site-on-paper)] transition-opacity hover:opacity-90">Tekrar dene</button>
-                <Link to="/" className="mt-3 flex h-11 items-center text-sm font-semibold text-[var(--site-sub)] underline">Ana sayfa</Link>
+                <h1 className={cn(headingFont, 'mt-5 text-display font-bold')}>Sipariş sayfası açılamadı</h1>
+                <p className="mt-2 max-w-sm text-body text-[var(--site-sub)]">{loadError}</p>
+                <button type="button" onClick={() => { resetForLoad(); load(branchId); }} className="mt-6 h-12 rounded-full bg-[var(--site-paper)] px-6 font-semibold text-[var(--site-on-paper)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">Tekrar dene</button>
+                <Link to="/" className="mt-3 flex h-11 items-center text-label font-semibold text-[var(--site-sub)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">Ana sayfa</Link>
             </main>,
             false,
         );
@@ -248,19 +248,19 @@ export default function DeliveryOrderPage() {
                 <Hero nav={nav} restaurant={restaurant} cover={site?.cover} eyebrow={['Paket sipariş', site?.place].filter(Boolean).join(' · ')} />
                 <div className="relative mx-auto max-w-xl px-2 sm:px-4">
                     <div className="rounded-[24px] bg-[var(--site-card)] p-5 md:rounded-[32px] md:p-8">
-                        <h2 className={cn(headingFont, 'text-2xl font-bold')}>Hangi şubeden sipariş vermek istersiniz?</h2>
+                        <h2 className={cn(headingFont, 'text-heading font-bold')}>Hangi şubeden sipariş vermek istersiniz?</h2>
                         <ul className="mt-4 flex flex-col gap-2.5">
                             {data.branches.map(b => (
                                 <li key={b.id}>
                                     <button type="button" onClick={() => chooseBranch(b.id)}
                                         className={cn('flex min-h-16 w-full items-center gap-3 rounded-2xl border px-4 text-left transition-colors hover:border-[var(--site-accent)]',
-                                            b.id === data.branchId && !needsBranchChoice ? 'border-[var(--site-accent)] bg-[var(--site-raised)]' : 'border-[var(--site-border-strong)]')}>
+                                            b.id === data.branchId && !needsBranchChoice ? 'border-[var(--site-accent)] bg-[var(--site-raised)]' : 'border-[var(--site-border-strong)]', 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]')}>
                                         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--site-raised)]">
                                             <Store className="h-5 w-5 text-[var(--site-text)]" aria-hidden="true" />
                                         </span>
                                         <span className="min-w-0 flex-1">
-                                            <span className="block text-base font-semibold">{b.name}</span>
-                                            {b.district && <span className="block text-sm text-[var(--site-sub)]">{b.district}</span>}
+                                            <span className="block text-body font-semibold">{b.name}</span>
+                                            {b.district && <span className="block text-label text-[var(--site-sub)]">{b.district}</span>}
                                         </span>
                                         <ChevronRight className="h-5 w-5 shrink-0 text-[var(--site-sub)]" aria-hidden="true" />
                                     </button>
@@ -268,7 +268,7 @@ export default function DeliveryOrderPage() {
                             ))}
                         </ul>
                         {pickingBranch && (
-                            <button type="button" onClick={() => setPickingBranch(false)} className="mt-3 h-11 text-sm font-semibold text-[var(--site-sub)] underline">Vazgeç</button>
+                            <button type="button" onClick={() => setPickingBranch(false)} className="mt-3 h-11 text-label font-semibold text-[var(--site-sub)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">Vazgeç</button>
                         )}
                     </div>
                 </div>
@@ -338,7 +338,7 @@ export default function DeliveryOrderPage() {
                 status={<GlassStatusPill tone="light" open={data.state === 'open'} className="border-0">{pillText}</GlassStatusPill>}
                 action={multiBranch ? (
                     <button type="button" onClick={() => setPickingBranch(true)}
-                        className="flex h-11 items-center gap-1.5 rounded-full bg-[var(--site-card)] px-4 text-sm font-bold text-[var(--site-text)] transition-opacity hover:opacity-85">
+                        className="flex h-11 items-center gap-1.5 rounded-full bg-[var(--site-card)] px-4 text-body font-bold text-[var(--site-text)] transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
                         <Store className="h-4 w-4" aria-hidden="true" />Şube değiştir
                     </button>
                 ) : null}
@@ -353,7 +353,7 @@ export default function DeliveryOrderPage() {
                         status={<GlassStatusPill tone="glass" open={data.state === 'open'}>{pillText}</GlassStatusPill>}
                         action={multiBranch ? (
                             <button type="button" onClick={() => setPickingBranch(true)}
-                                className="flex h-11 items-center gap-1.5 rounded-full border border-white/30 px-4 text-sm font-semibold text-[var(--site-on-paper)] transition-colors hover:bg-white/10">
+                                className="flex h-11 items-center gap-1.5 rounded-full border border-white/30 px-4 text-body font-semibold text-[var(--site-on-paper)] transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-on-paper)]">
                                 <Store className="h-4 w-4" aria-hidden="true" />Şube değiştir
                             </button>
                         ) : null} />
@@ -365,11 +365,11 @@ export default function DeliveryOrderPage() {
                     {data.state !== 'disabled' && !cartInPanel && (
                         <section aria-labelledby="sepet-baslik" className={cn('p-4 md:p-6', sicak ? cn(scCard, scQtyTone, 'bg-[#FFF9F2]') : 'rounded-[20px] bg-[var(--site-bg)]')}>
                             <div className="flex items-center justify-between gap-3">
-                                <h2 id="sepet-baslik" className={cn(headingFont, 'text-[26px] leading-none md:text-[32px]')}>Sepetiniz</h2>
-                                {count > 0 && <span className={cn('px-2.5 py-1 text-sm font-extrabold tabular-nums', sicak ? 'rounded-lg bg-[var(--site-accent)] text-[var(--site-on-accent)]' : 'rounded-full bg-[var(--site-mustard)] text-[#24180F]')}>{count} ürün</span>}
+                                <h2 id="sepet-baslik" className={cn(headingFont, 'text-heading leading-none md:text-display')}>Sepetiniz</h2>
+                                {count > 0 && <span className={cn('px-2.5 py-1 text-body font-extrabold tabular-nums', sicak ? 'rounded-lg bg-[var(--site-accent)] text-[var(--site-on-accent)]' : 'rounded-full bg-[var(--site-mustard)] text-[#24180F]')}>{count} ürün</span>}
                             </div>
                             {lines.length === 0
-                                ? <p className="mt-2 text-sm text-[var(--site-sub)]">Sepetiniz boş. Aşağıdaki menüden beğendiklerinizi ekleyin.</p>
+                                ? <p className="mt-2 text-label text-[var(--site-sub)]">Sepetiniz boş. Aşağıdaki menüden beğendiklerinizi ekleyin.</p>
                                 : <div className="mt-1">{cartLines}</div>}
                         </section>
                     )}
@@ -391,7 +391,7 @@ export default function DeliveryOrderPage() {
                         {!open && <ClosedCard data={data} onBrowse={scrollToMenu} slim={cartInPanel} />}
 
                         {prunedNames.length > 0 && (
-                            <p role="status" className="rounded-2xl bg-[var(--site-raised)] px-4 py-3 text-sm">
+                            <p role="status" className="rounded-2xl bg-[var(--site-raised)] px-4 py-3 text-body">
                                 <span className="font-semibold">Sepetinizden {prunedNames.length} ürün çıkardık.</span>{' '}
                                 {listNames(prunedNames)} bugünlük tükendi ya da artık menüde yok.
                             </p>
@@ -399,12 +399,12 @@ export default function DeliveryOrderPage() {
 
                         {/* Elit: son siparişler üst menüdeki "Siparişim"de; burada yer kaplamasın. */}
                         {recent.length > 0 && !cartInPanel && (
-                            <nav aria-label="Son siparişleriniz" className="flex items-center gap-2 overflow-x-auto rounded-2xl bg-[var(--site-raised)] px-3 py-2.5 text-sm [scrollbar-width:none]">
+                            <nav aria-label="Son siparişleriniz" className="flex items-center gap-2 overflow-x-auto rounded-2xl bg-[var(--site-raised)] px-3 py-2.5 text-body [scrollbar-width:none]">
                                 <Receipt className="h-4 w-4 shrink-0 text-[var(--site-sub)]" aria-hidden="true" />
                                 <span className="shrink-0 font-medium text-[var(--site-sub)]">Siparişleriniz:</span>
                                 {recent.map(o => (
                                     <Link key={o.token} to={`/siparis/takip/${encodeURIComponent(o.token)}`}
-                                        className="flex h-9 shrink-0 items-center rounded-full border border-[var(--site-border-strong)] bg-[var(--site-card)] px-3 font-semibold text-[var(--site-text)] no-underline hover:border-[var(--site-accent)]">
+                                        className="flex h-11 shrink-0 items-center rounded-full border border-[var(--site-border-strong)] bg-[var(--site-card)] px-3 font-semibold text-[var(--site-text)] no-underline hover:border-[var(--site-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
                                         #{o.number} takip →
                                     </Link>
                                 ))}
@@ -441,8 +441,8 @@ export default function DeliveryOrderPage() {
                     <aside aria-label="Siparişiniz"
                         className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[32px] bg-[var(--site-menu-box)] p-4">
                         <div className="flex items-center justify-between gap-3 px-3 pb-4 pt-3">
-                            <h2 className={cn(headingFont, 'text-[38px] leading-none text-[var(--site-on-menu-box)]')}>Siparişiniz</h2>
-                            {count > 0 && <span className="rounded-full bg-[var(--site-mustard)] px-2.5 py-1 text-sm font-extrabold tabular-nums text-[#24180F]">{count} ürün</span>}
+                            <h2 className={cn(headingFont, 'text-hero leading-none text-[var(--site-on-menu-box)]')}>Siparişiniz</h2>
+                            {count > 0 && <span className="rounded-full bg-[var(--site-mustard)] px-2.5 py-1 text-body font-extrabold tabular-nums text-[#24180F]">{count} ürün</span>}
                         </div>
                         <div className="min-h-0 flex-1 overflow-y-auto rounded-[24px] bg-[var(--site-card)] text-[var(--site-text)]">
                             <div className="border-b border-[var(--site-border)] px-5 pb-4 pt-5">
@@ -461,8 +461,8 @@ export default function DeliveryOrderPage() {
                         : sadeDesign ? 'rounded-[32px] border border-[var(--site-border)] bg-[var(--site-card)]' : cn(summaryTone, 'rounded-[32px] bg-[var(--site-menu-box)]'),
                         'sticky top-4 mt-0 hidden max-h-[calc(100dvh-2rem)] flex-col overflow-hidden text-[var(--site-text)] lg:flex')}>
                         <div className="flex items-center justify-between gap-3 px-7 pb-3 pt-7">
-                            <h2 className={cn(headingFont, 'text-[38px] leading-none')}>Siparişiniz</h2>
-                            {count > 0 && <span className={cn('px-2.5 py-1 text-sm font-extrabold tabular-nums', sicak ? 'rounded-lg bg-[var(--site-accent)] text-[var(--site-on-accent)]' : 'rounded-full bg-[var(--site-mustard)] text-[#24180F]')}>{count} ürün</span>}
+                            <h2 className={cn(headingFont, 'text-hero leading-none')}>Siparişiniz</h2>
+                            {count > 0 && <span className={cn('px-2.5 py-1 text-body font-extrabold tabular-nums', sicak ? 'rounded-lg bg-[var(--site-accent)] text-[var(--site-on-accent)]' : 'rounded-full bg-[var(--site-mustard)] text-[#24180F]')}>{count} ürün</span>}
                         </div>
                         <div className="min-h-0 flex-1 overflow-y-auto px-7 py-2">
                             {fulfillment({ onPick: () => setZonePickerOpen(true) })}
@@ -476,14 +476,14 @@ export default function DeliveryOrderPage() {
                 <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--site-border)] bg-[color-mix(in_srgb,var(--site-bg)_95%,transparent)] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-[14px] lg:hidden">
                     <div className="mx-auto max-w-3xl">
                         {minimum && <MinimumProgress {...minimum} className="mb-2.5" />}
-                        {checkoutHint && <p className="mb-2 text-center text-[13px] font-medium text-[var(--site-muted)]">{checkoutHint}</p>}
+                        {checkoutHint && <p className="mb-2 text-center text-label font-medium text-[var(--site-muted)]">{checkoutHint}</p>}
                         <button type="button" onClick={() => setCartOpen(true)}
-                            className="flex h-14 w-full items-center justify-between gap-3 rounded-full bg-[var(--site-paper)] pl-2 pr-6 text-[var(--site-on-paper)] shadow-[0_10px_24px_-10px_rgba(0,0,0,0.45)] transition-opacity hover:opacity-90">
-                            <span className="flex items-center gap-3 text-base font-semibold">
-                                <span className="flex h-10 min-w-10 items-center justify-center rounded-full bg-[var(--site-mustard)] px-2 text-base font-extrabold tabular-nums text-[#24180F]">{count}</span>
+                            className="flex h-14 w-full items-center justify-between gap-3 rounded-full bg-[var(--site-paper)] pl-2 pr-6 text-[var(--site-on-paper)] shadow-[0_10px_24px_-10px_rgba(0,0,0,0.45)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
+                            <span className="flex items-center gap-3 text-body font-semibold">
+                                <span className="flex h-10 min-w-10 items-center justify-center rounded-full bg-[var(--site-mustard)] px-2 text-body font-extrabold tabular-nums text-[#24180F]">{count}</span>
                                 Sepete git
                             </span>
-                            <span className={cn(headingFont, 'text-lg font-bold tabular-nums')}>{formatPrice(total)} ₺</span>
+                            <span className={cn(headingFont, 'text-title font-bold tabular-nums')}>{formatPrice(total)} ₺</span>
                         </button>
                     </div>
                 </div>
@@ -545,18 +545,18 @@ function Hero({ restaurant, eyebrow, action, status, nav, sicak = false }: {
         <header className="mx-auto max-w-[1408px] px-3 pb-4 pt-5 sm:px-6 md:pb-6 md:pt-7">
             <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
                 <div className="flex min-w-0 flex-col gap-2.5">
-                    <Link to="/" className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-bold text-[var(--site-sub)] no-underline hover:text-[var(--site-text)]">
+                    <Link to="/" className="inline-flex min-h-11 items-center gap-1.5 self-start text-label font-bold text-[var(--site-sub)] no-underline hover:text-[var(--site-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
                         <ArrowLeft className="h-4 w-4" aria-hidden="true" />{nav ? 'Ana sayfa' : restaurant}
                     </Link>
                     <p className="m-0 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.22em] text-[var(--site-accent-text)]">
                         <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />{eyebrow}
                     </p>
                     {sicak ? (
-                        <h1 className={cn(headingFont, 'm-0 break-words text-[44px] leading-[1.02] tracking-[-0.02em] md:text-[clamp(52px,5.2vw,80px)]')}>
+                        <h1 className={cn(headingFont, 'm-0 break-words text-hero leading-[1.02] tracking-[-0.02em] md:text-[clamp(52px,5.2vw,80px)]')}>
                             Paket <span className="text-[var(--site-accent-text)]">sipariş</span>
                         </h1>
                     ) : (
-                        <h1 className={cn(serif, 'm-0 break-words text-[52px] font-extrabold leading-[0.9] md:text-[clamp(60px,6.4vw,100px)]')}>
+                        <h1 className={cn(serif, 'm-0 break-words text-hero font-extrabold leading-[0.9] md:text-[clamp(60px,6.4vw,100px)]')}>
                             Paket <em className="rb-accent font-semibold italic text-[var(--site-accent-text)]">sipariş</em>
                         </h1>
                     )}
@@ -572,12 +572,12 @@ function Hero({ restaurant, eyebrow, action, status, nav, sicak = false }: {
 /** Sipariş adımları (bilgi amaçlı): bu sayfa ilk adım (Sepet). */
 function OrderSteps({ sicak = false, onDark = false, className }: { sicak?: boolean; onDark?: boolean; className?: string }) {
     return (
-        <ol aria-label="Sipariş adımları" className={cn('m-0 list-none flex-wrap items-center gap-2.5 p-0 text-sm font-bold', className)}>
+        <ol aria-label="Sipariş adımları" className={cn('m-0 list-none flex-wrap items-center gap-2.5 p-0 text-body font-bold', className)}>
             {ORDER_STEPS.map((label, i) => (
                 <li key={label} className="flex items-center gap-2.5" aria-current={i === 0 ? 'step' : undefined}>
                     {i > 0 && <span aria-hidden="true" className={cn('h-px w-6', onDark ? 'bg-[var(--site-on-paper-sub)]' : 'bg-[var(--site-border-strong)]')} />}
                     <span className={cn('inline-flex items-center gap-2', i > 0 && 'text-[var(--site-muted)]')}>
-                        <span aria-hidden="true" className={cn('flex h-7 w-7 items-center justify-center rounded-full text-[13px]',
+                        <span aria-hidden="true" className={cn('flex h-7 w-7 items-center justify-center rounded-full text-label',
                             i === 0 ? (sicak ? 'bg-[var(--site-accent)] text-[var(--site-on-accent)]' : 'bg-[var(--site-accent-text)] text-[var(--site-card)]') : 'border border-[var(--site-border-strong)]')}>{i === ORDER_STEPS.length - 1 ? '✓' : i + 1}</span>
                         {label}
                     </span>
@@ -599,14 +599,14 @@ function EliteBanner({ cover, eyebrow, status, action, nav, restaurant }: {
             {cover && <img src={cover} alt="" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full object-cover" />}
             <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(30,22,16,0.92)_0%,rgba(30,22,16,0.72)_45%,rgba(30,22,16,0.25)_100%)]" />
             <div className="flex min-h-[260px] flex-col justify-between gap-6 p-6 sm:p-9 md:min-h-[300px]">
-                <Link to="/" className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-[var(--site-on-paper-sub)] no-underline hover:text-[var(--site-on-paper)]">
+                <Link to="/" className="inline-flex min-h-11 items-center gap-1.5 self-start text-label font-semibold text-[var(--site-on-paper-sub)] no-underline hover:text-[var(--site-on-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-on-paper)]">
                     <ArrowLeft className="h-4 w-4" aria-hidden="true" />{nav ? 'Ana sayfa' : restaurant}
                 </Link>
                 <div className="flex max-w-[560px] flex-col gap-3">
                     <p className="m-0 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-[var(--site-accent-on-dark)]">
                         <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />{eyebrow}
                     </p>
-                    <h1 className={cn(serif, 'm-0 break-words text-[48px] leading-[0.95] md:text-[clamp(56px,5.6vw,84px)]')}>
+                    <h1 className={cn(serif, 'm-0 break-words text-hero leading-[0.95] md:text-[clamp(56px,5.6vw,84px)]')}>
                         Paket <em className="italic text-[var(--site-accent-on-dark)]">sipariş</em>
                     </h1>
                     <div className="mt-1 flex flex-wrap items-center gap-2">{status}{action}</div>
@@ -650,7 +650,7 @@ function DeliveryInfoStrip({ zone, hasZones, onPick, pickup }: {
                         <span className="shrink-0 text-[var(--site-sub)]">{cell.icon}</span>
                         <span className="min-w-0">
                             <span className="block text-xs text-[var(--site-sub)]">{cell.label}</span>
-                            <span className="block truncate text-[15px] font-semibold tabular-nums" title={cell.value}>{cell.value}</span>
+                            <span className="block truncate text-body font-semibold tabular-nums" title={cell.value}>{cell.value}</span>
                         </span>
                     </div>
                 ))}
@@ -670,7 +670,7 @@ function DeliveryInfoStrip({ zone, hasZones, onPick, pickup }: {
                     <span className="shrink-0 text-[var(--site-sub)]">{cell.icon}</span>
                     <span className="min-w-0">
                         <span className="block text-xs text-[var(--site-sub)]">{cell.label}</span>
-                        <span className="block truncate text-[15px] font-semibold tabular-nums">{cell.value}</span>
+                        <span className="block truncate text-body font-semibold tabular-nums">{cell.value}</span>
                     </span>
                 </div>
             ))}
@@ -678,9 +678,9 @@ function DeliveryInfoStrip({ zone, hasZones, onPick, pickup }: {
                 <MapPin className="h-5 w-5 shrink-0 text-[var(--site-sub)]" aria-hidden="true" />
                 <span className="min-w-0">
                     <span className="block text-xs text-[var(--site-sub)]">Teslimat bölgesi</span>
-                    {zone ? <span className="block truncate text-[15px] font-semibold" title={zone.name}>{zone.name}</span>
-                        : hasZones ? <button type="button" onClick={onPick} className="block min-h-6 text-[15px] font-semibold text-[var(--site-accent-text)] underline">Mahalle seçin</button>
-                            : <span className="block text-[15px] font-semibold">—</span>}
+                    {zone ? <span className="block truncate text-body font-semibold" title={zone.name}>{zone.name}</span>
+                        : hasZones ? <button type="button" onClick={onPick} className="flex min-h-11 items-center text-body font-semibold text-[var(--site-accent-text)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">Mahalle seçin</button>
+                            : <span className="block text-body font-semibold">—</span>}
                 </span>
             </div>
         </section>
@@ -708,8 +708,8 @@ function FulfillmentCard({ data, pickup, onPickupChange, zone, onPick, flat = fa
                     const Icon = option.icon;
                     return (
                         <button key={option.label} type="button" role="radio" aria-checked={checked} onClick={() => onPickupChange(option.value)}
-                            className={cn('flex min-h-11 items-center justify-center gap-2 rounded-full text-sm font-semibold transition-colors',
-                                checked ? 'bg-[var(--site-paper)] text-[var(--site-on-paper)]' : 'text-[var(--site-text)] hover:bg-[var(--site-raised)]')}>
+                            className={cn('flex min-h-11 items-center justify-center gap-2 rounded-full text-body font-semibold transition-colors',
+                                checked ? 'bg-[var(--site-paper)] text-[var(--site-on-paper)]' : 'text-[var(--site-text)] hover:bg-[var(--site-raised)]', 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]')}>
                             <Icon className="h-4 w-4" aria-hidden="true" />{option.label}
                         </button>
                     );
@@ -726,20 +726,20 @@ function PickupCard({ data, compact }: { data: OnlineOrdering; compact: boolean 
     return (
         <section aria-label="Gel al">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--site-sub)]">Gel al · restorandan teslim</p>
-            <p className={cn(serif, 'm-0 mt-0.5 break-words leading-[1.05]', compact ? 'text-[24px]' : 'text-[28px] md:text-[30px]')}>{data.branchName}</p>
+            <p className={cn(serif, 'm-0 mt-0.5 break-words leading-[1.05]', compact ? 'text-heading' : 'text-display')}>{data.branchName}</p>
             {address && (
                 <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`} target="_blank" rel="noreferrer"
-                    className="mt-1.5 flex items-start gap-1.5 text-sm text-[var(--site-sub)] underline-offset-2 hover:underline">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    className="mt-0.5 flex min-h-11 items-center gap-1.5 text-label text-[var(--site-sub)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
+                    <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span className="min-w-0 break-words">{address}</span>
                 </a>
             )}
-            {data.pickupDirections && <p className="mt-1 text-sm text-[var(--site-sub)]">{data.pickupDirections}</p>}
-            <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold">
+            {data.pickupDirections && <p className="mt-1 text-label text-[var(--site-sub)]">{data.pickupDirections}</p>}
+            <p className="mt-2 flex items-center gap-1.5 text-body font-semibold">
                 <Clock className="h-4 w-4 shrink-0 text-[var(--site-sub)]" aria-hidden="true" />
                 {data.pickupEtaMinutes ? `Onaydan sonra yaklaşık ${data.pickupEtaMinutes} dk'da hazır` : 'Hazır olunca takip sayfasında görürsünüz'}
             </p>
-            <p className="mt-1 text-sm text-[var(--site-sub)]">Teslimat ücreti yok. Ödemeyi siparişi alırken restoranda yaparsınız.</p>
+            <p className="mt-1 text-label text-[var(--site-sub)]">Teslimat ücreti yok. Ödemeyi siparişi alırken restoranda yaparsınız.</p>
         </section>
     );
 }
@@ -756,8 +756,8 @@ function ZoneCard({ zones, zone, onPick, flat = false, compact = false }: {
     if (zones.length === 0) {
         return (
             <section aria-label="Teslimat mahallesi" className={zoneShell}>
-                <p className="flex items-center gap-2 text-sm font-semibold"><MapPin className="h-4 w-4 text-[var(--site-accent)]" aria-hidden="true" />Teslimat</p>
-                <p className="mt-2 text-sm text-[var(--site-sub)]">Restoran henüz teslimat bölgesi tanımlamadı.</p>
+                <p className="flex items-center gap-2 text-body font-semibold"><MapPin className="h-4 w-4 text-[var(--site-accent)]" aria-hidden="true" />Teslimat</p>
+                <p className="mt-2 text-label text-[var(--site-sub)]">Restoran henüz teslimat bölgesi tanımlamadı.</p>
             </section>
         );
     }
@@ -765,13 +765,13 @@ function ZoneCard({ zones, zone, onPick, flat = false, compact = false }: {
         return (
             <section aria-label="Teslimat mahallesi" className={zoneShell}>
                 <button type="button" onClick={onPick}
-                    className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-dashed border-[var(--site-border-strong)] px-4 py-2 text-left transition-colors hover:border-[var(--site-accent)]">
+                    className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-dashed border-[var(--site-border-strong)] px-4 py-2 text-left transition-colors hover:border-[var(--site-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--site-raised)]">
                         <MapPin className="h-5 w-5 text-[var(--site-accent)]" aria-hidden="true" />
                     </span>
                     <span className="min-w-0 flex-1">
-                        <span className="block text-base font-semibold">Nereye gelsin?</span>
-                        <span className="block text-sm text-[var(--site-sub)]">Mahallenizi seçin; ücret, süre ve en az tutarı görün.</span>
+                        <span className="block text-body font-semibold">Nereye gelsin?</span>
+                        <span className="block text-label text-[var(--site-sub)]">Mahallenizi seçin; ücret, süre ve en az tutarı görün.</span>
                     </span>
                     <ChevronRight className="h-5 w-5 shrink-0 text-[var(--site-sub)]" aria-hidden="true" />
                 </button>
@@ -784,14 +784,14 @@ function ZoneCard({ zones, zone, onPick, flat = false, compact = false }: {
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--site-sub)]">Teslimat</p>
-                    <p className={cn(serif, 'm-0 mt-0.5 break-words leading-[1.05]', compact ? 'text-[24px]' : 'text-[28px] md:text-[30px]')}>{zone.name}</p>
-                    <p className={cn('mt-1.5 text-sm text-[var(--site-sub)] md:hidden', compact && 'hidden')}>
+                    <p className={cn(serif, 'm-0 mt-0.5 break-words leading-[1.05]', compact ? 'text-heading' : 'text-display')}>{zone.name}</p>
+                    <p className={cn('mt-1.5 text-label text-[var(--site-sub)] md:hidden', compact && 'hidden')}>
                         {facts.time} · Teslimat {facts.fee}{zone.minOrderAmount > 0 ? ` · En az ${facts.minimum}` : ''}
                     </p>
                 </div>
                 {zones.length > 1 && (
                     <button type="button" onClick={onPick}
-                        className="flex h-11 shrink-0 items-center rounded-full border border-[var(--site-border-strong)] px-4 text-sm font-semibold transition-colors hover:border-[var(--site-text)]">
+                        className="flex h-11 shrink-0 items-center rounded-full border border-[var(--site-border-strong)] px-4 text-body font-semibold transition-colors hover:border-[var(--site-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
                         Değiştir
                     </button>
                 )}
@@ -804,7 +804,7 @@ function ZoneCard({ zones, zone, onPick, flat = false, compact = false }: {
                 ].map(item => (
                     <div key={item.label} className="min-w-0">
                         <dt className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--site-sub)]">{item.icon}{item.label}</dt>
-                        <dd className={cn(serif, 'm-0 mt-1 text-[24px] leading-none tabular-nums')}>{item.value}</dd>
+                        <dd className={cn(serif, 'm-0 mt-1 text-heading leading-none tabular-nums')}>{item.value}</dd>
                     </div>
                 ))}
             </dl>
@@ -822,8 +822,8 @@ function EmptyCart({ suggestions = [], restaurant = '', onAdd }: {
                 <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--site-raised)] text-[var(--site-sub)]">
                     <ShoppingBag className="h-6 w-6" aria-hidden="true" />
                 </span>
-                <p className="mt-3 text-base font-semibold">Sepetiniz boş</p>
-                <p className="mt-0.5 text-sm text-[var(--site-sub)]">Menüden beğendiklerinizi ekleyin.</p>
+                <p className="mt-3 text-body font-semibold">Sepetiniz boş</p>
+                <p className="mt-0.5 text-label text-[var(--site-sub)]">Menüden beğendiklerinizi ekleyin.</p>
             </div>
             {onAdd && suggestions.length > 0 && (
                 <div className="mt-6">
@@ -835,11 +835,11 @@ function EmptyCart({ suggestions = [], restaurant = '', onAdd }: {
                                     <ImageSlot src={product.imageUrl} alt={product.name} restaurant={restaurant} logoTextClassName="text-[min(9px,14cqw)]" className="h-full rounded-xl" />
                                 </span>
                                 <span className="min-w-0 flex-1">
-                                    <span className="block truncate text-[15px] font-semibold">{product.name}</span>
-                                    <span className="block text-sm tabular-nums text-[var(--site-sub)]">{formatPrice(product.price)} ₺</span>
+                                    <span className="block truncate text-body font-semibold">{product.name}</span>
+                                    <span className="block text-label tabular-nums text-[var(--site-sub)]">{formatPrice(product.price)} ₺</span>
                                 </span>
                                 <button type="button" onClick={() => onAdd(product)} aria-label={`${product.name} sepete ekle`}
-                                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--site-paper)] text-[var(--site-on-paper)] transition-opacity hover:opacity-90">
+                                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--site-paper)] text-[var(--site-on-paper)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
                                     <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
                                 </button>
                             </li>
@@ -891,23 +891,23 @@ function CartLines({ lines, quote, restaurant, imageOf, round = false, limit, on
                                 {image.src && image.stock && <span className="sr-only"> (temsili görsel)</span>}
                             </span>
                             <div className="min-w-0 flex-1">
-                                <p className={cn(serif, 'm-0 text-[19px] font-semibold leading-tight')}>{line.name}</p>
-                                {line.selectionNames.length > 0 && <p className="text-sm text-[var(--site-sub)]">{line.selectionNames.join(', ')}</p>}
-                                <p className="text-sm font-extrabold tabular-nums">{formatPrice(quoted?.lineTotal ?? line.unitPrice * line.quantity)} ₺</p>
+                                <p className={cn(serif, 'm-0 text-title font-semibold leading-tight')}>{line.name}</p>
+                                {line.selectionNames.length > 0 && <p className="text-label text-[var(--site-sub)]">{line.selectionNames.join(', ')}</p>}
+                                <p className="text-body font-extrabold tabular-nums">{formatPrice(quoted?.lineTotal ?? line.unitPrice * line.quantity)} ₺</p>
                                 {/* Bütün sepetlerde aynı kural: "adet × birim fiyat" (seçim farkları dahil). */}
-                                <p className="text-[13px] tabular-nums text-[var(--site-sub)]">{line.quantity} × {formatPrice(quoted?.unitPrice ?? line.unitPrice)} ₺</p>
+                                <p className="text-label tabular-nums text-[var(--site-sub)]">{line.quantity} × {formatPrice(quoted?.unitPrice ?? line.unitPrice)} ₺</p>
                             </div>
                             <div className="flex shrink-0 items-center gap-1 rounded-full bg-[var(--site-qty-bg,var(--site-bg))] p-1">
                                 <button type="button" onClick={() => onChange(line.key, -1)} aria-label={`${line.name} bir azalt`}
-                                    className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--site-qty-minus,var(--site-card))] text-[#24180F]"><Minus className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /></button>
-                                <span className="min-w-5 text-center text-base font-bold tabular-nums">{line.quantity}</span>
+                                    className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--site-qty-minus,var(--site-card))] text-[#24180F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]"><Minus className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /></button>
+                                <span className="min-w-5 text-center text-body font-bold tabular-nums">{line.quantity}</span>
                                 <button type="button" onClick={() => onChange(line.key, 1)} aria-label={`${line.name} bir artır`}
-                                    className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--site-qty-plus,var(--site-paper))] text-[var(--site-qty-plus-text,var(--site-on-paper))]"><Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /></button>
+                                    className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--site-qty-plus,var(--site-paper))] text-[var(--site-qty-plus-text,var(--site-on-paper))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]"><Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /></button>
                             </div>
                         </div>
                         {line.kind === 'product' && !line.note && !noteOpen.has(line.key) && (
                             <button type="button" onClick={() => setNoteOpen(prev => new Set(prev).add(line.key))}
-                                className="mt-1 inline-flex min-h-9 items-center gap-1 text-[13px] font-semibold text-[var(--site-sub)] underline-offset-2 hover:text-[var(--site-text)] hover:underline">
+                                className="mt-1 inline-flex min-h-11 items-center gap-1 text-label font-semibold text-[var(--site-sub)] underline-offset-2 hover:text-[var(--site-text)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
                                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />Not ekle<span className="sr-only">: {line.name}</span>
                             </button>
                         )}
@@ -919,17 +919,17 @@ function CartLines({ lines, quote, restaurant, imageOf, round = false, limit, on
                                 maxLength={300}
                                 placeholder="Not ekle (ör. acısız)"
                                 aria-label={`${line.name} için not`}
-                                className="mt-2 h-11 w-full rounded-2xl border border-[var(--site-border)] bg-[var(--site-bg)] px-3.5 text-[15px] text-[var(--site-text)] placeholder:text-[var(--site-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--site-accent)]"
+                                className="mt-2 h-11 w-full rounded-2xl border border-[var(--site-border)] bg-[var(--site-bg)] px-3.5 text-body text-[var(--site-text)] placeholder:text-[var(--site-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--site-accent)]"
                             />
                         )}
-                        {line.kind === 'setMenu' && line.note && <p className="mt-1 text-sm text-[var(--site-sub)]">Not: {line.note}</p>}
+                        {line.kind === 'setMenu' && line.note && <p className="mt-1 text-label text-[var(--site-sub)]">Not: {line.note}</p>}
                     </li>
                 );
             })}
         </ul>
         {limit && ordered.length > limit && (
             <button type="button" onClick={() => setExpanded(v => !v)} aria-expanded={expanded}
-                className="mb-3 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--site-border-strong)] text-sm font-semibold text-[var(--site-text)] transition-colors hover:border-[var(--site-text)]">
+                className="mb-3 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--site-border-strong)] text-body font-semibold text-[var(--site-text)] transition-colors hover:border-[var(--site-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
                 {expanded ? 'Daha az göster' : `Tüm siparişleri gör (${ordered.length})`}
                 <ChevronRight className={cn('h-4 w-4 transition-transform', expanded ? '-rotate-90' : 'rotate-90')} aria-hidden="true" />
             </button>
@@ -995,13 +995,13 @@ function ClosedCard({ data, onBrowse, slim = false }: { data: OnlineOrdering; on
         return (
             <section role="status" aria-label="Sipariş durumu" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-[var(--site-paper)] px-4 py-3 text-[var(--site-on-paper)]">
                 <Clock className="h-4 w-4 shrink-0 text-[var(--site-accent-on-dark)]" aria-hidden="true" />
-                <p className="m-0 min-w-0 flex-1 text-[15px]">
+                <p className="m-0 min-w-0 flex-1 text-body">
                     <span className="font-semibold">{title}</span>{' '}
                     <span className="text-[var(--site-on-paper-sub)]">{data.state !== 'disabled' ? 'Sepetinizi şimdiden hazırlayabilirsiniz.' : (!opens && data.message) || ''}</span>
                 </p>
                 {data.restaurantPhone && (
                     <a href={telHref(data.restaurantPhone)}
-                        className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/30 px-3.5 text-sm font-semibold text-[var(--site-on-paper)] no-underline transition-colors hover:bg-white/10">
+                        className="flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-white/30 px-3.5 text-body font-semibold text-[var(--site-on-paper)] no-underline transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-on-paper)]">
                         <Phone className="h-3.5 w-3.5" aria-hidden="true" />Ara
                     </a>
                 )}
@@ -1013,21 +1013,21 @@ function ClosedCard({ data, onBrowse, slim = false }: { data: OnlineOrdering; on
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--site-on-paper-sub)]">
                 <Clock className="h-3.5 w-3.5" aria-hidden="true" />{eyebrow}
             </p>
-            <p className={cn(serif, 'm-0 text-[32px] leading-[1.02] md:text-[40px]')}>{title}</p>
-            {!opens && data.message && <p className="text-[15px] text-[var(--site-on-paper-sub)]">{data.message}</p>}
+            <p className={cn(serif, 'm-0 text-display leading-[1.02] md:text-hero')}>{title}</p>
+            {!opens && data.message && <p className="text-body text-[var(--site-on-paper-sub)]">{data.message}</p>}
             {data.state !== 'disabled'
-                ? <p className="text-[15px] leading-relaxed text-[var(--site-on-paper-sub)]">Menüye göz atın, sepetiniz burada bekler. Açılınca tek dokunuşla gönderirsiniz.</p>
-                : data.restaurantPhone && <p className="text-[15px] leading-relaxed text-[var(--site-on-paper-sub)]">Telefonla sipariş verebilirsiniz.</p>}
+                ? <p className="text-body leading-relaxed text-[var(--site-on-paper-sub)]">Menüye göz atın, sepetiniz burada bekler. Açılınca tek dokunuşla gönderirsiniz.</p>
+                : data.restaurantPhone && <p className="text-body leading-relaxed text-[var(--site-on-paper-sub)]">Telefonla sipariş verebilirsiniz.</p>}
             <div className="mt-1 flex flex-wrap gap-2.5">
                 {data.state !== 'disabled' && (
                     <button type="button" onClick={onBrowse}
-                        className="flex h-11 items-center rounded-full bg-[var(--site-on-paper)] px-5 text-sm font-semibold text-[var(--site-paper)] transition-opacity hover:opacity-90">
+                        className="flex h-11 items-center rounded-full bg-[var(--site-on-paper)] px-5 text-body font-semibold text-[var(--site-paper)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-on-paper)]">
                         Menüye göz at
                     </button>
                 )}
                 {data.restaurantPhone && (
                     <a href={telHref(data.restaurantPhone)}
-                        className="flex h-11 items-center gap-2 rounded-full border border-white/30 px-5 text-sm font-semibold text-[var(--site-on-paper)] no-underline transition-colors hover:bg-white/10">
+                        className="flex h-11 items-center gap-2 rounded-full border border-white/30 px-5 text-body font-semibold text-[var(--site-on-paper)] no-underline transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-on-paper)]">
                         <Phone className="h-4 w-4" aria-hidden="true" />{data.state === 'disabled' ? data.restaurantPhone : 'Ara'}
                     </a>
                 )}
