@@ -7,6 +7,8 @@ import type { Table } from '@/features/tables/types';
 import { getApiErrorMessage } from '@/lib/apiError';
 import { formatPrice } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { SegmentedControl } from '@/components/ui/chip';
 
 type Mode = 'move' | 'merge' | 'swap';
 const MODE_VALUE: Record<Mode, 1 | 2 | 3> = { move: 1, merge: 2, swap: 3 };
@@ -59,46 +61,38 @@ export default function MoveTableView({ table, order, tables, onBack, onDone }: 
     };
 
     return (
-        <div className="flex h-full min-h-0 flex-col bg-[#F5F0E8] dark:bg-background">
+        <div className="flex h-full min-h-0 flex-col bg-background">
             <header className="flex shrink-0 flex-col gap-3 px-4 pt-3 pb-2">
                 <div className="flex items-center gap-2">
-                    <button
-                        type="button"
+                    <Button
+                        variant="ghost"
+                        size="icon-touch"
                         onClick={onBack}
                         aria-label={`Vazgeç, ${table.name} masasına dön`}
-                        className="-ml-2 flex size-12 items-center justify-center rounded-full text-foreground hover:bg-muted"
+                        className="-ml-2 rounded-full"
                     >
                         <ChevronLeft className="size-6" aria-hidden="true" />
-                    </button>
+                    </Button>
                     <div className="flex min-w-0 flex-col">
-                        <span className="truncate text-[13px] font-medium text-rb-text-sub">{table.name} · {itemCount} ürün · {formatPrice(order.totalPrice)} ₺</span>
-                        <h2 className="font-serif text-[28px] font-bold leading-none text-foreground">Masayı taşı</h2>
+                        <span className="truncate text-label font-medium text-muted-foreground">{table.name} · <span className="tabular-nums">{itemCount} ürün · {formatPrice(order.totalPrice)} ₺</span></span>
+                        <h2 className="font-serif text-display font-bold leading-none text-foreground">Masayı taşı</h2>
                     </div>
                 </div>
-                <div role="tablist" aria-label="İşlem" className="grid grid-cols-3 gap-1 rounded-2xl bg-[#EBE3D5] p-1 dark:bg-muted">
-                    {(['move', 'merge', 'swap'] as Mode[]).map(key => (
-                        <button
-                            key={key}
-                            type="button"
-                            role="tab"
-                            aria-selected={mode === key}
-                            onClick={() => { setMode(key); setTargetId(null); }}
-                            className={cn(
-                                'min-h-11 rounded-xl text-sm font-semibold',
-                                mode === key ? 'bg-card text-foreground shadow-[0_1px_3px_rgba(42,31,20,0.15)]' : 'text-rb-text-sub',
-                            )}
-                        >
-                            {MODE_LABEL[key]}
-                        </button>
-                    ))}
-                </div>
-                <p className="text-sm text-rb-text-sub">{hint}</p>
+                <SegmentedControl
+                    label="İşlem"
+                    size="touch"
+                    value={mode}
+                    onChange={key => { setMode(key); setTargetId(null); }}
+                    options={(['move', 'merge', 'swap'] as Mode[]).map(key => ({ value: key, label: MODE_LABEL[key] }))}
+                    className="grid grid-cols-3 *:px-2"
+                />
+                <p className="text-body text-muted-foreground">{hint}</p>
             </header>
 
             <main className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
                 {regions.map(region => (
                     <section key={region.id} className="mt-2">
-                        <h3 className="mb-2 text-xs font-bold tracking-widest text-rb-text-sub uppercase">{region.name}</h3>
+                        <h3 className="mb-2 text-label font-semibold text-muted-foreground">{region.name}</h3>
                         <div className="grid grid-cols-3 gap-2">
                             {region.tables.map(t => {
                                 const self = t.id === table.id;
@@ -114,15 +108,15 @@ export default function MoveTableView({ table, order, tables, onBack, onDone }: 
                                         aria-label={`${t.name}, ${sub}${can ? '' : ', seçilemez'}`}
                                         onClick={() => setTargetId(t.id)}
                                         className={cn(
-                                            'flex min-h-19 flex-col items-center justify-center gap-1 rounded-2xl px-1 text-center',
+                                            'flex min-h-19 flex-col items-center justify-center gap-1 rounded-xl px-1 text-center outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                                             self ? 'border-[1.5px] border-dashed border-rb-orange bg-rb-orange-bg text-rb-orange'
-                                                : selected ? 'border-2 border-foreground bg-foreground text-background'
+                                                : selected ? 'border-2 border-selected bg-selected text-selected-foreground'
                                                     : can ? (mode === 'move' ? 'border-[1.5px] border-rb-green bg-card text-rb-green' : 'border-[1.5px] border-rb-orange bg-card text-rb-orange')
-                                                        : 'cursor-not-allowed border border-border bg-transparent text-rb-text-muted',
+                                                        : 'cursor-not-allowed border border-border bg-transparent text-muted-foreground opacity-60',
                                         )}
                                     >
-                                        <span className="max-w-full truncate text-[15px] font-bold">{t.name}</span>
-                                        <span className="text-xs font-medium opacity-85">{sub}</span>
+                                        <span className="max-w-full truncate text-body font-bold">{t.name}</span>
+                                        <span className="text-xs font-medium tabular-nums opacity-85">{sub}</span>
                                     </button>
                                 );
                             })}
@@ -134,22 +128,17 @@ export default function MoveTableView({ table, order, tables, onBack, onDone }: 
             <div className="shrink-0 border-t border-border bg-card px-4 pt-3 pb-[max(14px,env(safe-area-inset-bottom))]">
                 {target ? (
                     <div className="flex flex-col gap-2.5">
-                        <div className="flex items-center justify-center gap-2.5 text-[15px] font-bold">
+                        <div className="flex items-center justify-center gap-2.5 text-body font-bold">
                             <span className="rounded-lg bg-rb-orange-bg px-3 py-1.5 text-rb-orange">{table.name}</span>
-                            {mode === 'swap' ? <ArrowRightLeft className="size-5 text-rb-text-sub" aria-hidden="true" /> : <ArrowRight className="size-5 text-rb-text-sub" aria-hidden="true" />}
+                            {mode === 'swap' ? <ArrowRightLeft className="size-5 text-muted-foreground" aria-hidden="true" /> : <ArrowRight className="size-5 text-muted-foreground" aria-hidden="true" />}
                             <span className={cn('rounded-lg px-3 py-1.5', target.status === 1 ? 'bg-rb-green-bg text-rb-green' : 'bg-rb-orange-bg text-rb-orange')}>{target.name}</span>
                         </div>
-                        <button
-                            type="button"
-                            onClick={confirm}
-                            disabled={submitting}
-                            className="h-15 rounded-2xl bg-foreground text-[17px] font-bold text-background disabled:opacity-60"
-                        >
-                            {submitting ? 'İşleniyor…' : `${MODE_LABEL[mode]} · ${table.name} → ${target.name}`}
-                        </button>
+                        <Button variant="primary" size="touch-lg" onClick={confirm} loading={submitting} className="h-15 font-bold">
+                            <span className="truncate">{`${MODE_LABEL[mode]} · ${table.name} → ${target.name}`}</span>
+                        </Button>
                     </div>
                 ) : (
-                    <div className="flex h-15 items-center justify-center rounded-2xl bg-muted text-base font-semibold text-rb-text-sub">Hedef masa seçin</div>
+                    <div className="flex h-15 items-center justify-center rounded-xl bg-muted text-body font-semibold text-muted-foreground">Hedef masa seçin</div>
                 )}
             </div>
         </div>

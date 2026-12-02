@@ -53,8 +53,8 @@ export default function QrCart(props: Props) {
                 <button type="button" onClick={onBack} aria-label="Menüye dön" className={cn(iconButton, 'absolute left-0 top-[max(0.75rem,env(safe-area-inset-top))]')}>
                     <ArrowLeft className="h-6 w-6" aria-hidden="true" />
                 </button>
-                <h1 className={cn(displayTitle, 'text-[28px]')}>Sepetim</h1>
-                <p className="m-0 mt-2.5 inline-flex max-w-full items-center gap-2 rounded-full border border-[var(--site-border-mid)] bg-[var(--site-card)] px-4 py-1.5 text-sm font-semibold">
+                <h1 className={cn(displayTitle, 'text-display')}>Sepetim</h1>
+                <p className="m-0 mt-2.5 inline-flex max-w-full items-center gap-2 rounded-full border border-[var(--site-border-mid)] bg-[var(--site-card)] px-4 py-1.5 text-body font-semibold">
                     <Armchair className="h-4 w-4 shrink-0 text-[var(--site-accent-text)]" aria-hidden="true" />
                     <span className="truncate">{tableLabel}</span>
                 </p>
@@ -98,8 +98,8 @@ function MyCart({ lines, total, itemsById, orderNote, onOrderNote, onChange, onR
                 <span aria-hidden="true" className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--site-alt)] text-[var(--site-sub)]">
                     <ShoppingBag className="h-7 w-7" />
                 </span>
-                <p className="m-0 mt-5 text-[18px] font-extrabold">Sepetiniz boş</p>
-                <p className="m-0 mt-1 max-w-xs text-[15px] text-[var(--site-sub)]">Menüden beğendiklerinizi ekleyin, buradan garsona gönderin.</p>
+                <p className="m-0 mt-5 text-title font-extrabold">Sepetiniz boş</p>
+                <p className="m-0 mt-1 max-w-xs text-body text-[var(--site-sub)]">Menüden beğendiklerinizi ekleyin, buradan garsona gönderin.</p>
                 {blockedReason && <BlockedNotice text={blockedReason} />}
                 <button type="button" onClick={onBack} className={cn(outlineButton, 'mt-6')}>Menüye dön</button>
             </div>
@@ -145,14 +145,14 @@ function CheckoutPanel({ count, total, orderNote, onOrderNote, onSend, sending, 
                         onKeyDown={e => { if (e.key === 'Enter') setNoteOpen(false); }}
                         className={cn(fieldClass, 'h-11 min-w-0 flex-1')} />
                     <button type="button" onClick={() => setNoteOpen(false)}
-                        className={cn('min-h-11 shrink-0 rounded-xl px-2.5 text-sm font-bold text-[var(--site-accent-text)]', focusRing)}>
+                        className={cn('min-h-11 shrink-0 rounded-xl px-2.5 text-body font-bold text-[var(--site-accent-text)]', focusRing)}>
                         Tamam
                     </button>
                 </div>
             ) : (
                 <button type="button" onClick={() => setNoteOpen(true)} aria-expanded="false"
                     aria-label={note ? `Masa için notu düzenle: ${note}` : 'Masa için not ekle, isteğe bağlı'}
-                    className={cn('flex min-h-11 w-full items-center gap-2.5 rounded-xl text-left text-[14px]', focusRing)}>
+                    className={cn('flex min-h-11 w-full items-center gap-2.5 rounded-xl text-left text-body', focusRing)}>
                     <Pencil className="h-[18px] w-[18px] shrink-0 text-[var(--site-accent-text)]" aria-hidden="true" />
                     {note ? (
                         <>
@@ -169,14 +169,14 @@ function CheckoutPanel({ count, total, orderNote, onOrderNote, onSend, sending, 
 
             <div className="mt-1 flex items-end justify-between gap-3 border-t border-dashed border-[var(--site-border-mid)] pt-3">
                 <p className="m-0 flex flex-col">
-                    <span className="text-[15px] font-bold leading-tight">Ara Toplam</span>
-                    <span className="text-[13px] tabular-nums text-[var(--site-sub)]">{count} ürün</span>
+                    <span className="text-body font-bold leading-tight">Ara Toplam</span>
+                    <span className="text-label tabular-nums text-[var(--site-sub)]">{count} ürün</span>
                 </p>
-                <p className="m-0 text-[28px] font-extrabold leading-none tabular-nums">{formatPrice(total)} ₺</p>
+                <p className="m-0 text-display font-extrabold leading-none tabular-nums">{formatPrice(total)} ₺</p>
             </div>
 
             <div aria-live="assertive">
-                {sendError && <p role="alert" className="m-0 mt-3 rounded-2xl bg-[var(--site-error-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--site-error)]">{sendError}</p>}
+                {sendError && <p role="alert" className="m-0 mt-3 rounded-2xl bg-[var(--site-error-bg)] px-4 py-2.5 text-body font-semibold text-[var(--site-error)]">{sendError}</p>}
             </div>
             {blockedReason && <div className="mt-3"><BlockedNotice text={blockedReason} /></div>}
 
@@ -184,7 +184,7 @@ function CheckoutPanel({ count, total, orderNote, onOrderNote, onSend, sending, 
                 <Send className="h-5 w-5" aria-hidden="true" />{sending ? 'Gönderiliyor…' : 'Siparişi Garsona Gönder'}
             </button>
             {!noteOpen && (
-                <p className="m-0 mt-2 flex items-center justify-center gap-1.5 text-[12px] leading-snug text-[var(--site-sub)]">
+                <p className="m-0 mt-2 flex items-center justify-center gap-1.5 text-xs leading-snug text-[var(--site-sub)]">
                     <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />Garson onaylayınca masa hesabına eklenir.
                 </p>
             )}
@@ -194,7 +194,7 @@ function CheckoutPanel({ count, total, orderNote, onOrderNote, onSend, sending, 
 
 function BlockedNotice({ text }: { text: string }) {
     return (
-        <p role="status" className="m-0 mt-0 flex items-start gap-2.5 rounded-2xl bg-[var(--site-alt)] px-4 py-3 text-left text-sm leading-snug text-[var(--site-text)]">
+        <p role="status" className="m-0 mt-0 flex items-start gap-2.5 rounded-2xl bg-[var(--site-alt)] px-4 py-3 text-left text-body leading-snug text-[var(--site-text)]">
             <Info className="mt-px h-4 w-4 shrink-0 text-[var(--site-accent-text)]" aria-hidden="true" />{text}
         </p>
     );
@@ -212,7 +212,7 @@ function CartLine({ line, item, editing, onEdit, onChange, onRemove, onNote, onT
     const panelId = `not-alani-${line.key}`;
     const extras = line.selectionNames.join(' · ');
     const note = line.note.trim();
-    const stepButton = cn('flex h-11 w-10 items-center justify-center rounded-full text-[var(--site-text)] disabled:opacity-35', focusRing);
+    const stepButton = cn('flex h-11 w-11 items-center justify-center rounded-full text-[var(--site-text)] disabled:opacity-35', focusRing);
 
     return (
         <li className={cn(card, 'p-2.5')}>
@@ -221,12 +221,12 @@ function CartLine({ line, item, editing, onEdit, onChange, onRemove, onNote, onT
                     className="h-16 w-16 shrink-0 rounded-xl" />
                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
                     <div className="min-w-[7rem] flex-1 py-0.5">
-                        <p className="m-0 break-words text-[16px] font-extrabold leading-snug">{line.name}</p>
+                        <p className="m-0 break-words text-body font-extrabold leading-snug">{line.name}</p>
                         {/* Her satırda aynı kural: satır tutarı ve altında "adet × birim fiyat" (birim fiyata menü seçim farkları dahil). */}
-                        <p className="m-0 mt-0.5 text-[15px] font-bold tabular-nums">{formatPrice(line.unitPrice * line.quantity)} ₺</p>
-                        <p className="m-0 text-[13px] tabular-nums text-[var(--site-sub)]">{line.quantity} × {formatPrice(line.unitPrice)} ₺</p>
-                        {extras && <p className="m-0 mt-0.5 break-words text-[13px] leading-snug text-[var(--site-sub)]">{extras}</p>}
-                        {note && !editing && <p className="m-0 mt-0.5 break-words text-[13px] leading-snug text-[var(--site-sub)]">Ürün notu: {note}</p>}
+                        <p className="m-0 mt-0.5 text-body font-bold tabular-nums">{formatPrice(line.unitPrice * line.quantity)} ₺</p>
+                        <p className="m-0 text-label tabular-nums text-[var(--site-sub)]">{line.quantity} × {formatPrice(line.unitPrice)} ₺</p>
+                        {extras && <p className="m-0 mt-0.5 break-words text-label leading-snug text-[var(--site-sub)]">{extras}</p>}
+                        {note && !editing && <p className="m-0 mt-0.5 break-words text-label leading-snug text-[var(--site-sub)]">Ürün notu: {note}</p>}
 
                     </div>
                     <div className="ml-auto flex shrink-0 items-center gap-1">
@@ -234,7 +234,7 @@ function CartLine({ line, item, editing, onEdit, onChange, onRemove, onNote, onT
                             <button type="button" onClick={() => onChange(-1)} disabled={line.quantity <= 1} aria-label={`${line.name} bir azalt`} className={stepButton}>
                                 <Minus className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
                             </button>
-                            <span className="min-w-6 text-center text-base font-extrabold tabular-nums" aria-live="polite">
+                            <span className="min-w-6 text-center text-body font-extrabold tabular-nums" aria-live="polite">
                                 <span className="sr-only">{line.name} adedi: </span>{line.quantity}
                             </span>
                             <button type="button" onClick={() => onChange(1)} aria-label={`${line.name} bir artır`} className={stepButton}>
@@ -242,7 +242,7 @@ function CartLine({ line, item, editing, onEdit, onChange, onRemove, onNote, onT
                             </button>
                         </div>
                         <button type="button" onClick={onRemove} aria-label={`${line.name} sepetten çıkar`}
-                            className={cn('flex h-11 w-10 items-center justify-center rounded-full text-[var(--site-error)] hover:bg-[var(--site-error-bg)]', focusRing)}>
+                            className={cn('flex h-11 w-11 items-center justify-center rounded-full text-[var(--site-error)] hover:bg-[var(--site-error-bg)]', focusRing)}>
                             <Trash2 className="h-5 w-5" aria-hidden="true" />
                         </button>
                     </div>
@@ -251,7 +251,7 @@ function CartLine({ line, item, editing, onEdit, onChange, onRemove, onNote, onT
 
             {/* Satır altı: görünür "Paket olsun" kutusu ve not düğmesi yan yana (dar ekranda alta kayar). */}
             <div className="ml-[70px] mt-0.5 flex flex-wrap items-center gap-x-2">
-                <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-1.5 text-[13px] font-bold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--site-focus)]">
+                <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-1.5 text-label font-bold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--site-focus)]">
                     <input id={`paket-${line.key}`} type="checkbox" className="peer sr-only" checked={!!line.takeaway}
                         onChange={e => onTakeaway(e.target.checked)} aria-label={`${line.name} paket olsun`} />
                     <span aria-hidden="true" className={cn('flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 transition-colors motion-reduce:transition-none',
@@ -263,7 +263,7 @@ function CartLine({ line, item, editing, onEdit, onChange, onRemove, onNote, onT
                 {!editing && (
                     <button type="button" onClick={() => onEdit(true)} aria-expanded="false" aria-controls={panelId}
                         aria-label={note ? `${line.name} için notu düzenle: ${note}` : `${line.name} için not ekle`}
-                        className={cn('inline-flex min-h-11 items-center gap-1 rounded-xl px-1.5 text-[13px] font-bold text-[var(--site-accent-text)]', focusRing)}>
+                        className={cn('inline-flex min-h-11 items-center gap-1 rounded-xl px-1.5 text-label font-bold text-[var(--site-accent-text)]', focusRing)}>
                         {note ? <><Pencil className="h-3.5 w-3.5" aria-hidden="true" />Bu ürün için notu düzenle</>
                             : <><Plus className="h-3.5 w-3.5" strokeWidth={2.75} aria-hidden="true" />Bu ürün için not</>}
                     </button>
@@ -272,14 +272,14 @@ function CartLine({ line, item, editing, onEdit, onChange, onRemove, onNote, onT
 
             {editing && (
                 <div id={panelId} className="mt-1 flex flex-col gap-1 rounded-xl bg-[var(--site-alt)] px-3 py-2.5">
-                    <label className="text-[13px] font-bold" htmlFor={`not-${line.key}`}>Bu ürün için not · {line.name}</label>
+                    <label className="text-label font-bold" htmlFor={`not-${line.key}`}>Bu ürün için not · {line.name}</label>
                     <div className="flex items-center gap-2">
                         <input id={`not-${line.key}`} value={line.note} onChange={e => onNote(e.target.value)} maxLength={300}
                             autoFocus={!line.note} placeholder="Örn. soğansız, az şekerli"
                             onKeyDown={e => { if (e.key === 'Enter') onEdit(false); }}
                             className={cn(fieldClass, 'h-11 min-w-0 flex-1')} />
                         <button type="button" onClick={() => onEdit(false)}
-                            className={cn('min-h-11 shrink-0 rounded-xl px-3 text-sm font-bold text-[var(--site-accent-text)]', focusRing)}>
+                            className={cn('min-h-11 shrink-0 rounded-xl px-3 text-body font-bold text-[var(--site-accent-text)]', focusRing)}>
                             Tamam
                         </button>
                     </div>
@@ -303,16 +303,16 @@ function SentState({ sent, onAccount, onBack, callWaiter }: Props & { sent: Sent
                         : 'bg-[var(--site-accent)] text-[var(--site-on-accent)] ring-[color-mix(in_srgb,var(--site-accent)_18%,transparent)]')}>
                     {rejected ? <X className="h-9 w-9" strokeWidth={3} /> : <Check className="h-9 w-9" strokeWidth={3} />}
                 </span>
-                <h2 className={cn(displayTitle, 'mt-7 text-[24px]')}>
+                <h2 className={cn(displayTitle, 'mt-7 text-heading')}>
                     {rejected ? 'Siparişiniz onaylanmadı' : approved ? 'Siparişiniz mutfakta' : 'Siparişiniz garsona iletildi'}
                 </h2>
                 {rejected && sent.rejectReason && (
-                    <p className="m-0 mt-4 max-w-[320px] rounded-2xl bg-[var(--site-error-bg)] px-4 py-3 text-[15px] font-semibold leading-snug text-[var(--site-error)]">
+                    <p className="m-0 mt-4 max-w-[320px] rounded-2xl bg-[var(--site-error-bg)] px-4 py-3 text-body font-semibold leading-snug text-[var(--site-error)]">
                         Garsonun notu: {sent.rejectReason}
                     </p>
                 )}
                 {rejected ? (
-                    <p className="m-0 mt-3 max-w-[300px] text-[15px] leading-relaxed text-[var(--site-sub)]">Menüden başka bir şey seçebilir ya da garsonu çağırabilirsiniz.</p>
+                    <p className="m-0 mt-3 max-w-[300px] text-body leading-relaxed text-[var(--site-sub)]">Menüden başka bir şey seçebilir ya da garsonu çağırabilirsiniz.</p>
                 ) : (
                     <div className="mt-4">
                         <StatusChip tone={approved ? 'kitchen' : 'waiting'}>{approved ? 'Onaylandı · Mutfakta' : 'Garson onayı bekleniyor'}</StatusChip>
@@ -325,7 +325,7 @@ function SentState({ sent, onAccount, onBack, callWaiter }: Props & { sent: Sent
                     <Wallet className="h-5 w-5" aria-hidden="true" />Hesabıma git
                 </button>
                 <button type="button" onClick={onBack}
-                    className={cn('min-h-11 rounded-xl text-[15px] font-bold text-[var(--site-sub)] hover:text-[var(--site-text)]', focusRing)}>
+                    className={cn('min-h-11 rounded-xl text-body font-bold text-[var(--site-sub)] hover:text-[var(--site-text)]', focusRing)}>
                     Menüye dön
                 </button>
             </div>

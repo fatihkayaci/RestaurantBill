@@ -80,4 +80,47 @@ public class CategoryTests
                 category.EnsureCanBeDeleted(products));
         }
     }
+
+    public class Image
+    {
+        [Fact]
+        public void NewCategory_HasNoImage()
+        {
+            Category category = Category.Create("Yöresel lezzetler", Guid.NewGuid());
+
+            Assert.Equal(string.Empty, category.ImageUrl);
+        }
+
+        [Fact]
+        public void UpdateImage_SetsAndReplacesKey()
+        {
+            Category category = Category.Create("Yöresel lezzetler", Guid.NewGuid());
+
+            category.UpdateImage("products/branch/a.webp");
+            category.UpdateImage("shared/stock/b.webp");
+
+            Assert.Equal("shared/stock/b.webp", category.ImageUrl);
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("   ")]
+        public void UpdateImage_WithEmptyKey_ThrowsDomainException(string key)
+        {
+            Category category = Category.Create("Yöresel lezzetler", Guid.NewGuid());
+
+            Assert.Throws<DomainException>(() => category.UpdateImage(key));
+        }
+
+        [Fact]
+        public void RemoveImage_ClearsKey()
+        {
+            Category category = Category.Create("Yöresel lezzetler", Guid.NewGuid());
+            category.UpdateImage("products/branch/a.webp");
+
+            category.RemoveImage();
+
+            Assert.Equal(string.Empty, category.ImageUrl);
+        }
+    }
 }

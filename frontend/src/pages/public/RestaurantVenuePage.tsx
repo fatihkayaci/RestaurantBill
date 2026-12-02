@@ -73,7 +73,7 @@ function VenueHero({ site, hasLocation }: { site: PublicSite; hasLocation: boole
     // Başlık: restoranın yazdığı büyük başlık; yoksa bölümlerden ("Salonda, terasta / ya da bahçede."), o da yoksa ad.
     const [main, accent] = c.headline ? splitAccent(c.headline) : regionPhrase(site.regions.map(r => r.name)) ?? splitAccent(restaurantName(site));
     const titleClass = cn(serif, 'm-0 break-words text-[52px] leading-[0.92] tracking-[-0.015em] md:text-[clamp(60px,7vw,108px)]');
-    const actionClass = 'inline-flex h-[54px] flex-1 items-center justify-center whitespace-nowrap rounded-full px-7 text-base no-underline transition-opacity hover:opacity-90 sm:flex-none';
+    const actionClass = 'inline-flex h-[54px] flex-1 items-center justify-center whitespace-nowrap rounded-full px-7 text-body no-underline transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-on-paper)] sm:flex-none';
 
     return (
         <section aria-labelledby="mk-baslik"
@@ -90,7 +90,7 @@ function VenueHero({ site, hasLocation }: { site: PublicSite; hasLocation: boole
                     <TablePlan className="absolute right-14 top-1/2 hidden -translate-y-1/2 lg:grid" />
                 )}
                 {edit && !c.venueHeroUrl && (
-                    <span className="absolute right-6 top-6 whitespace-nowrap rounded-full border border-dashed border-[var(--site-border-strong)] bg-[var(--site-card)] px-4 py-2 font-[family-name:'DM_Sans',system-ui,sans-serif] text-[15px] font-semibold text-[var(--site-text)]">
+                    <span className="absolute right-6 top-6 whitespace-nowrap rounded-full border border-dashed border-[var(--site-border-strong)] bg-[var(--site-card)] px-4 py-2 font-[family-name:'DM_Sans',system-ui,sans-serif] text-body font-semibold text-[var(--site-text)]">
                         + Mekân kapağı seç
                     </span>
                 )}
@@ -109,7 +109,7 @@ function VenueHero({ site, hasLocation }: { site: PublicSite; hasLocation: boole
                 )}
                 {(c.tagline || showEmpty) && (
                     <EditableText as="p" field="tagline" value={c.tagline} placeholder="Alt başlık"
-                        className="m-0 max-w-[500px] text-base leading-[1.65] text-[rgba(251,244,232,0.88)] md:text-lg" />
+                        className="m-0 max-w-[500px] text-body leading-[1.65] text-[rgba(251,244,232,0.88)] md:text-title" />
                 )}
                 {!edit && (canReserve || hasLocation) && (
                     <div className="flex flex-wrap gap-2.5">
@@ -141,7 +141,7 @@ function Areas({ site }: { site: PublicSite }) {
         <section aria-labelledby="mk-alanlar" data-edit-reveal={edit ? 'list:regions' : undefined} className={cn(box, 'px-5 py-9 sm:px-10 md:p-14')}>
             <div className="mb-7 flex flex-wrap items-baseline justify-between gap-3 md:mb-9">
                 <h2 id="mk-alanlar" className={cn(serif, 'm-0 text-[40px] leading-none md:text-[54px]')}>Nerede <em className="rb-accent italic">oturmak</em> istersiniz?</h2>
-                {total !== null && !edit && <span className="text-sm text-[var(--site-muted)]">Toplam {total} kişilik</span>}
+                {total !== null && !edit && <span className="text-label text-[var(--site-muted)]">Toplam {total} kişilik</span>}
             </div>
             <div className={cn('grid grid-cols-1', cols, !inRow && 'md:gap-x-8')}>
                 {regions.map((region, i) => {
@@ -161,17 +161,17 @@ function Areas({ site }: { site: PublicSite }) {
                                 </div>
                             )}
                             {!region.photoUrl && showEmpty && (
-                                <div className="mb-1.5 flex h-[200px] items-center justify-center rounded-[20px] border border-dashed border-[#CFC5B4] font-[family-name:'DM_Sans',system-ui,sans-serif] text-[15px] font-semibold text-[#8A7D6E] md:h-[220px]">
+                                <div className="mb-1.5 flex h-[200px] items-center justify-center rounded-[20px] border border-dashed border-[#CFC5B4] font-[family-name:'DM_Sans',system-ui,sans-serif] text-body font-semibold text-[#8A7D6E] md:h-[220px]">
                                     + Fotoğraf ekle
                                 </div>
                             )}
                             <div className="flex items-baseline justify-between gap-3">
                                 <h3 className={cn(serif, 'm-0 min-w-0 break-words text-[32px] font-semibold leading-none md:text-[36px]')}>{region.name}</h3>
-                                {count && !edit && <span className={cn(serif, 'shrink-0 text-2xl font-semibold italic text-[var(--site-accent-text)]')}>{count}</span>}
+                                {count && !edit && <span className={cn(serif, 'shrink-0 text-heading font-semibold italic text-[var(--site-accent-text)]')}>{count}</span>}
                             </div>
                             {(region.description || showEmpty) && (
                                 <EditableText as="p" field={`region:${region.id}`} value={region.description ?? ''} placeholder="Kısa açıklama"
-                                    className="m-0 text-[15px] leading-[1.65] text-[var(--site-sub)]" />
+                                    className="m-0 text-body leading-[1.65] text-[var(--site-sub)]" />
                             )}
                         </article>
                     );
@@ -213,7 +213,7 @@ function AmenitiesRow({ site }: { site: PublicSite }) {
     const showSpecial = events && (edit ? Boolean(whatsapp) : Boolean(whatsapp || phone));
     const maxParty = canReserveOnline(site) && site.reservation.maxPartySize > 0 ? site.reservation.maxPartySize : null;
     const waT = editTarget(edit, 'contact', 'WhatsApp');
-    const bigButton = 'flex h-[54px] items-center justify-center gap-2 rounded-full px-5 text-base font-extrabold no-underline transition-opacity hover:opacity-90 [&>svg]:h-[18px] [&>svg]:w-[18px]';
+    const bigButton = 'flex h-[54px] items-center justify-center gap-2 rounded-full px-5 text-body font-extrabold no-underline transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-on-terracotta)] [&>svg]:h-[18px] [&>svg]:w-[18px]';
 
     if (amenities.length === 0 && !showSpecial && !showEmpty) return null;
 
@@ -226,7 +226,7 @@ function AmenitiesRow({ site }: { site: PublicSite }) {
                         {amenities.map(a => (
                             <li key={a.key} className="flex min-w-0 flex-col gap-2.5 rounded-[22px] bg-[var(--site-bg)] p-4 sm:p-5">
                                 <AmenityIcon amenity={a.key} />
-                                <span className="break-words text-[15px] font-bold leading-snug">{a.label}</span>
+                                <span className="break-words text-body font-bold leading-snug">{a.label}</span>
                             </li>
                         ))}
                     </ul>
@@ -243,7 +243,7 @@ function AmenitiesRow({ site }: { site: PublicSite }) {
                             <span aria-hidden="true" className="h-0.5 w-7 shrink-0 bg-[var(--site-mustard)]" />Özel günler
                         </span>
                         <h2 id="mk-ozel" className={cn(serif, 'm-0 text-[40px] leading-none md:text-[46px]')}>Doğum günü, nişan, iş yemeği…</h2>
-                        <p className="m-0 text-base leading-[1.65]">
+                        <p className="m-0 text-body leading-[1.65]">
                             {maxParty ? `Online rezervasyon ${maxParty} kişiye kadar; daha kalabalık gruplar ve özel günler için bize yazın ya da arayın.` : 'Kalabalık gruplar ve özel günler için bize yazın ya da arayın.'}
                         </p>
                     </div>
@@ -303,7 +303,7 @@ function Location({ site }: { site: PublicSite }) {
     const showNote = Boolean(c.directionsNote) || showEmpty;
     // Kutu yalnız adres ya da yol notu varsa (sayfanın asıl bilgisi); saat ve otopark tek başına kutu açmaz.
     if (!(address || showNote || (edit && hours))) return null;
-    const text = 'text-base leading-normal';
+    const text = 'text-body leading-normal';
 
     return (
         <section id={LOCATION_ID} aria-labelledby="mk-yol" className={cn(box, 'flex scroll-mt-24 flex-wrap overflow-hidden')}>
@@ -320,12 +320,12 @@ function Location({ site }: { site: PublicSite }) {
                 {showParking && <Way icon="parking" title="Otopark"><span className={text}>{parking.charAt(0).toLocaleUpperCase('tr-TR') + parking.slice(1)} var</span></Way>}
                 {hours ? (
                     <EditableBlock target="hours" label="Çalışma saatleri" className="rounded-[20px]">
-                        <Way icon="clock" title="Çalışma saatleri"><span className={text}>{hours}{c.hoursNote && <span className="block text-sm text-[var(--site-sub)]">{c.hoursNote}</span>}</span></Way>
+                        <Way icon="clock" title="Çalışma saatleri"><span className={text}>{hours}{c.hoursNote && <span className="block text-label text-[var(--site-sub)]">{c.hoursNote}</span>}</span></Way>
                     </EditableBlock>
                 ) : <EmptySlot target="hours" title="+ Saat ekle" />}
                 {address && (
                     <a href={directionsUrl(address)} target="_blank" rel="noopener noreferrer"
-                        className="mt-auto flex h-14 items-center justify-center gap-2 rounded-full bg-[var(--site-paper)] text-base font-extrabold text-[var(--site-on-paper)] no-underline transition-opacity hover:opacity-90">
+                        className="mt-auto flex h-14 items-center justify-center gap-2 rounded-full bg-[var(--site-paper)] text-body font-extrabold text-[var(--site-on-paper)] no-underline transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-text)]">
                         <DirectionsIcon className="h-[18px] w-[18px]" />Yol tarifi al
                     </a>
                 )}

@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import {
     AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { getApiErrorMessage } from '@/lib/apiError';
 import { formatPrice } from '@/lib/format';
@@ -21,10 +22,10 @@ const hasPendingPreOrder = (r: StaffReservation) => r.preOrder?.status === ORDER
 export function PreOrderBadge({ reservation, className }: { reservation: StaffReservation; className?: string }) {
     if (!hasPendingPreOrder(reservation)) return null;
     return (
-        <span className={cn('inline-flex shrink-0 items-center gap-1 rounded-full bg-rb-gold px-2 py-0.5 text-xs font-bold text-rb-gold-foreground', className)}>
-            <ShoppingBag className="size-3.5" aria-hidden="true" />
+        <Badge size="lg" variant="brand" className={className}>
+            <ShoppingBag aria-hidden="true" />
             Ön sipariş
-        </span>
+        </Badge>
     );
 }
 
@@ -35,7 +36,7 @@ export function PreOrderPanel({ reservation }: { reservation: StaffReservation }
 
     if (preOrder.status === ORDER_REQUEST_CANCELLED || preOrder.status === ORDER_REQUEST_EXPIRED) {
         return (
-            <p className="rounded-lg bg-muted px-3 py-2 text-sm text-rb-text-sub">
+            <p className="rounded-lg bg-muted px-3 py-2 text-label text-muted-foreground">
                 {preOrder.status === ORDER_REQUEST_CANCELLED ? 'Ön sipariş iptal edildi.' : 'Ön siparişin süresi doldu; mutfağa gönderilmedi.'}
             </p>
         );
@@ -43,7 +44,7 @@ export function PreOrderPanel({ reservation }: { reservation: StaffReservation }
 
     const pending = preOrder.status === ORDER_REQUEST_PENDING;
     return (
-        <div className="flex flex-col gap-1.5 rounded-xl border border-rb-gold/50 bg-rb-gold-bg px-3 py-2.5 text-sm text-foreground">
+        <div className="flex flex-col gap-1.5 rounded-xl border border-rb-gold/50 bg-rb-gold-bg px-3 py-2.5 text-label text-foreground">
             <p className="flex items-center gap-1.5 font-semibold">
                 <ChefHat className="size-4 shrink-0" aria-hidden="true" />
                 {pending ? 'Ön sipariş · misafir gelince mutfağa gider' : 'Ön sipariş mutfağa gönderildi'}
@@ -53,7 +54,7 @@ export function PreOrderPanel({ reservation }: { reservation: StaffReservation }
                     <li key={`${item.productId}-${i}`} className="flex justify-between gap-3">
                         <span className="min-w-0">
                             <span className="font-semibold tabular-nums">{item.quantity}×</span> {item.productName}
-                            {item.note && <span className="text-rb-text-sub"> · {item.note}</span>}
+                            {item.note && <span className="text-muted-foreground"> · {item.note}</span>}
                         </span>
                         <span className="shrink-0 tabular-nums">{formatPrice(item.unitPrice * item.quantity)} ₺</span>
                     </li>
@@ -138,32 +139,30 @@ export function ReservationArrivalActions({ reservation, onChanged, disabled = f
     return (
         <>
             <div className={cn('grid grid-cols-2 gap-2', className)}>
-                <button
-                    type="button"
-                    onClick={seat}
-                    disabled={off}
-                    className="h-11 rounded-[10px] bg-rb-green text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-                >
+                <Button variant="success" size="touch" onClick={seat} disabled={off}>
                     Geldi
-                </button>
-                <button
-                    type="button"
+                </Button>
+                <Button
+                    variant="secondary"
+                    size="touch"
                     onClick={() => setConfirming('noShow')}
                     disabled={off || !started}
                     title={started ? undefined : 'Rezervasyon saatinden sonra işaretlenebilir'}
-                    className="h-11 rounded-[10px] border border-border bg-card text-sm font-semibold text-foreground transition-colors hover:border-rb-red hover:text-rb-red disabled:opacity-50"
+                    className="hover:border-rb-red hover:text-rb-red"
                 >
                     Gelmedi
-                </button>
+                </Button>
                 {pendingPreOrder && (
-                    <button
-                        type="button"
+                    <Button
+                        variant="secondary"
+                        size="touch"
                         onClick={() => setConfirming('fire')}
                         disabled={off}
-                        className="col-span-2 h-11 rounded-[10px] border border-rb-gold bg-rb-gold-bg text-sm font-semibold text-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+                        className="col-span-2 border-rb-gold bg-rb-gold-bg hover:bg-rb-gold-bg/70"
                     >
+                        <ChefHat aria-hidden="true" />
                         Mutfağa şimdi gönder
-                    </button>
+                    </Button>
                 )}
             </div>
 
@@ -176,7 +175,7 @@ export function ReservationArrivalActions({ reservation, onChanged, disabled = f
                     <AlertDialogFooter>
                         <AlertDialogCancel>Vazgeç</AlertDialogCancel>
                         <Button
-                            variant={confirming === 'noShow' ? 'destructive' : 'default'}
+                            variant={confirming === 'noShow' ? 'danger' : 'primary'}
                             onClick={() => confirming && run(confirming)}
                             disabled={busy}
                         >

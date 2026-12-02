@@ -71,7 +71,7 @@ export function VenueGallery({ site, photos, title }: { site: PublicSite; photos
                 {shot(big, 0, 'absolute inset-0', false)}
                 {ig && (
                     <a href={ig} target="_blank" rel="noopener noreferrer" {...igT}
-                        className={cn('absolute left-3 top-3 inline-flex h-11 items-center gap-2 rounded-full bg-[var(--site-card)]/90 px-4 text-sm font-bold text-[var(--site-text)] no-underline shadow-[0_4px_14px_rgba(36,24,15,0.14)] backdrop-blur-[8px] transition-opacity hover:opacity-90 md:left-4 md:top-4 [&>svg]:h-4 [&>svg]:w-4', igT.className)}>
+                        className={cn('absolute left-3 top-3 inline-flex h-11 items-center gap-2 rounded-full bg-[var(--site-card)]/90 px-4 text-body font-bold text-[var(--site-text)] no-underline shadow-[0_4px_14px_rgba(36,24,15,0.14)] backdrop-blur-[8px] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-text)] md:left-4 md:top-4 [&>svg]:h-4 [&>svg]:w-4', igT.className)}>
                         <InstagramIcon />{instagramHandle(ig)}
                     </a>
                 )}
@@ -83,7 +83,7 @@ export function VenueGallery({ site, photos, title }: { site: PublicSite; photos
                         {shot(src, i + 1, 'absolute inset-0')}
                         {more && (
                             <button type="button" onClick={() => setExpanded(true)}
-                                className="absolute inset-0 flex items-center justify-center bg-[rgba(20,16,12,0.55)] text-lg font-bold text-white">
+                                className="absolute inset-0 flex items-center justify-center bg-[rgba(20,16,12,0.55)] text-title font-bold text-white focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-white">
                                 +{hidden} fotoğraf
                             </button>
                         )}
@@ -92,7 +92,7 @@ export function VenueGallery({ site, photos, title }: { site: PublicSite; photos
             })}
             {canAdd && (
                 <div data-edit-target="gallery:add"
-                    className={cn(tile, "flex cursor-pointer items-center justify-center border border-dashed border-[#CFC5B4] bg-[var(--site-card)] font-[family-name:'DM_Sans',system-ui,sans-serif] text-[15px] font-semibold text-[#8A7D6E] hover:border-[#2B7FFF] hover:text-[#1E4FA0]", span(small.length))}>
+                    className={cn(tile, "flex cursor-pointer items-center justify-center border border-dashed border-[#CFC5B4] bg-[var(--site-card)] font-[family-name:'DM_Sans',system-ui,sans-serif] text-body font-semibold text-[#8A7D6E] hover:border-[#2B7FFF] hover:text-[#1E4FA0]", span(small.length))}>
                     + Fotoğraf ekle
                 </div>
             )}
@@ -110,7 +110,7 @@ export function MapPanel({ name, className }: { name: string; className?: string
             <span className="absolute -bottom-[10%] -top-[10%] left-[64%] w-3 rotate-[14deg] bg-[#FBF8F3]" />
             <span className="absolute right-0 top-0 h-[52%] w-[30%] rounded-bl-[140px] bg-[#CBDAD3]" />
             <div className="absolute left-[44%] top-[42%] flex max-w-[80%] -translate-x-1/2 -translate-y-full flex-col items-center">
-                <span className={cn(serif, 'max-w-full truncate font-semibold rounded-[14px] bg-[var(--site-paper)] px-4 py-2.5 text-xl text-[var(--site-on-paper)]')}>{name}</span>
+                <span className={cn(serif, 'max-w-full truncate font-semibold rounded-[14px] bg-[var(--site-paper)] px-4 py-2.5 text-title text-[var(--site-on-paper)]')}>{name}</span>
                 <span className="mt-1.5 h-[22px] w-[22px] rounded-full border-4 border-white bg-[var(--site-accent)] shadow-[0_4px_12px_rgba(0,0,0,0.25)]" />
             </div>
         </div>

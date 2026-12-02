@@ -1,4 +1,5 @@
 import { X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import type { PaymentShellProps } from '@/pages/cashier/components/PaymentDialog';
 import BottomSheet from './BottomSheet';
 
@@ -11,17 +12,12 @@ export default function PaymentSheet({ title, description, onClose, children, fo
         <BottomSheet label={title} onClose={onClose} footer={footer}>
             <div className="flex items-start justify-between gap-3 px-1 pb-2">
                 <div className="min-w-0">
-                    <h2 className="font-serif text-[24px] font-bold leading-tight text-foreground">{title}</h2>
-                    {description && <p className="mt-0.5 text-[13px] text-rb-text-sub">{description}</p>}
+                    <h2 className="font-serif text-heading font-bold text-foreground">{title}</h2>
+                    {description && <p className="mt-0.5 text-label text-muted-foreground">{description}</p>}
                 </div>
-                <button
-                    type="button"
-                    onClick={onClose}
-                    aria-label="Kapat"
-                    className="-mr-1 flex size-11 shrink-0 items-center justify-center rounded-full text-rb-text-sub hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                    <X className="size-5" aria-hidden="true" />
-                </button>
+                <Button variant="ghost" size="icon-touch" onClick={onClose} aria-label="Kapat" className="-mr-1 rounded-full text-muted-foreground">
+                    <X aria-hidden="true" />
+                </Button>
             </div>
             <div className="px-1 pb-2">{children}</div>
         </BottomSheet>

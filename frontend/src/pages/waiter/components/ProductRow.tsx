@@ -1,7 +1,9 @@
 import { Coffee, Image as ImageIcon, Minus, NotebookPen, Plus } from 'lucide-react';
 import type { Product } from '@/features/products/types';
-import { formatPrice } from '@/lib/format';
+import { formatMinutes, formatPrice } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { lineNote, type CartLine } from '../orderCart';
 import LineNotesPanel, { type LineNoteActions } from './LineNotesPanel';
 
@@ -41,7 +43,7 @@ export default function ProductRow({ product, lines, quickNotes, notesOpen, onTo
     const soldOut = !!product.isOutOfStock;
 
     return (
-        <li className={cn('flex flex-col gap-2 rounded-2xl bg-card p-2.5', inCart ? 'border-[1.5px] border-rb-gold' : 'border border-border', soldOut && !inCart && 'opacity-60')}>
+        <li className={cn('flex flex-col gap-2 rounded-xl bg-card p-2.5', inCart ? 'border-[1.5px] border-selected' : 'border border-border', soldOut && !inCart && 'opacity-60')}>
             {/* "relative" olan düğmeler (Not, −, +) satırı kaplayan ekle düğmesinin üstünde durur. */}
             <div className="relative flex items-center gap-3">
                 <button
@@ -49,13 +51,13 @@ export default function ProductRow({ product, lines, quickNotes, notesOpen, onTo
                     onClick={onAdd}
                     disabled={soldOut}
                     aria-label={soldOut ? `${product.name} tükendi` : inCart ? `${product.name} bir tane daha ekle` : `${product.name} ekle`}
-                    className="absolute inset-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-foreground/5 disabled:cursor-not-allowed disabled:active:bg-transparent"
+                    className="absolute inset-0 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-foreground/5 disabled:cursor-not-allowed disabled:active:bg-transparent"
                 />
                 <ProductImage product={product} />
                 <div className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-base font-semibold text-foreground">{product.name}</span>
-                    <div className="flex h-8 min-w-0 items-center gap-2 text-sm text-rb-text-sub">
-                        <span className="shrink-0 font-bold text-foreground">{formatPrice(product.price)} ₺</span>
+                    <span className="truncate text-body font-semibold text-foreground">{product.name}</span>
+                    <div className="flex h-8 min-w-0 items-center gap-2 text-label text-muted-foreground">
+                        <span className="shrink-0 font-bold tabular-nums text-foreground">{formatPrice(product.price)} ₺</span>
                         {inCart ? (
                             <button
                                 type="button"
@@ -64,49 +66,52 @@ export default function ProductRow({ product, lines, quickNotes, notesOpen, onTo
                                 aria-label={summary ? `${product.name} notu: ${summary}` : `${product.name} için not ekle`}
                                 className={cn(
                                     // Görünen boy 32px; before ile dokunma alanı 44px'e uzatılır.
-                                    'relative inline-flex h-8 min-w-0 items-center gap-1 rounded-full px-2.5 text-[13px] font-bold',
+                                    'relative inline-flex h-8 min-w-0 items-center gap-1 rounded-full px-2.5 text-label font-bold outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                                     'before:absolute before:inset-x-0 before:-inset-y-1.5',
-                                    summary || notesOpen ? 'bg-rb-gold text-rb-gold-foreground' : 'border border-rb-gold/50 bg-rb-gold-bg text-rb-gold',
+                                    // Not yazılmış ya da panel açık = seçili görünüm (koyu); boşken soluk altın ipucu.
+                                    summary || notesOpen ? 'border border-selected bg-selected text-selected-foreground' : 'border border-rb-gold/50 bg-rb-gold-bg text-rb-gold',
                                 )}
                             >
                                 <NotebookPen className="size-4 shrink-0" aria-hidden="true" />
                                 <span className="truncate">{summary || 'Not'}</span>
                             </button>
                         ) : outsideWindowLabel != null ? (
-                            <span className="truncate rounded-full bg-rb-amber-bg px-2 py-0.5 text-xs font-bold text-rb-amber" title="Müşteri QR'dan şu an sipariş edemez; siz ekleyebilirsiniz.">
+                            <span className="truncate rounded-full bg-rb-amber-bg px-2 py-0.5 text-xs font-semibold text-rb-amber" title="Müşteri QR'dan şu an sipariş edemez; siz ekleyebilirsiniz.">
                                 Servis saati dışı{outsideWindowLabel ? ` · ${outsideWindowLabel}` : ''}
                             </span>
                         ) : (
-                            product.prepMinutes != null && <span className="truncate">· ~{product.prepMinutes} dk</span>
+                            product.prepMinutes != null && <span className="truncate tabular-nums">· ~{formatMinutes(product.prepMinutes)}</span>
                         )}
                     </div>
                 </div>
                 {inCart ? (
                     <div className="relative flex shrink-0 items-center rounded-full bg-muted">
-                        <button
-                            type="button"
+                        <Button
+                            variant="secondary"
+                            size="icon-touch"
                             onClick={onRemove}
                             aria-label={`${product.name} azalt`}
-                            className="flex size-12 items-center justify-center rounded-full bg-card text-foreground"
+                            className="size-12 rounded-full"
                         >
-                            <Minus className="size-5" strokeWidth={2.4} aria-hidden="true" />
-                        </button>
-                        <span aria-live="polite" className="w-7 text-center text-base font-bold tabular-nums">{qty}</span>
-                        <button
-                            type="button"
+                            <Minus strokeWidth={2.4} aria-hidden="true" />
+                        </Button>
+                        <span aria-live="polite" className="w-7 text-center text-body font-bold tabular-nums">{qty}</span>
+                        <Button
+                            variant="secondary"
+                            size="icon-touch"
                             onClick={onAdd}
                             disabled={soldOut}
                             aria-label={soldOut ? `${product.name} tükendi` : `${product.name} ekle`}
-                            className="flex size-12 items-center justify-center rounded-full bg-foreground text-background disabled:opacity-40"
+                            className="size-12 rounded-full"
                         >
-                            <Plus className="size-5" strokeWidth={2.4} aria-hidden="true" />
-                        </button>
+                            <Plus strokeWidth={2.4} aria-hidden="true" />
+                        </Button>
                     </div>
                 ) : soldOut ? (
-                    <span className="shrink-0 rounded-full bg-rb-red-bg px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-rb-red">Tükendi</span>
+                    <Badge variant="danger" size="lg">Tükendi</Badge>
                 ) : (
-                    // Yalnızca görsel ipucu; dokunuş alttaki ekle düğmesine gider.
-                    <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-rb-gold text-rb-gold-foreground" aria-hidden="true">
+                    // Yalnızca görsel ipucu; dokunuş alttaki ekle düğmesine gider. Soluk altın: ekranın tek dolu altını "Mutfağa gönder".
+                    <span className="flex size-12 shrink-0 items-center justify-center rounded-full border border-rb-gold/50 bg-rb-gold-bg text-rb-gold" aria-hidden="true">
                         <Plus className="size-5.5" strokeWidth={2.4} />
                     </span>
                 )}
@@ -120,10 +125,10 @@ export default function ProductRow({ product, lines, quickNotes, notesOpen, onTo
 
 function ProductImage({ product }: { product: Product }) {
     if (product.imageUrl) {
-        return <img src={product.imageUrl} alt="" loading="lazy" className="size-13 shrink-0 rounded-[14px] object-cover" />;
+        return <img src={product.imageUrl} alt="" loading="lazy" className="size-13 shrink-0 rounded-xl object-cover" />;
     }
     return (
-        <span className="flex size-13 shrink-0 items-center justify-center rounded-[14px] bg-rb-gold-bg text-rb-gold" aria-hidden="true">
+        <span className="flex size-13 shrink-0 items-center justify-center rounded-xl bg-rb-gold-bg text-rb-gold" aria-hidden="true">
             {/içecek|kahve|çay/i.test(product.categoryName ?? '') ? <Coffee className="size-6" /> : <ImageIcon className="size-6" />}
         </span>
     );

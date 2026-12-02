@@ -1,6 +1,7 @@
 using RestaurantBill.Application.Features.Categories.Commands.CreateCategory;
 using RestaurantBill.Application.Features.Categories.Commands.DeleteCategory;
 using RestaurantBill.Application.Features.Categories.Commands.UpdateCategory;
+using RestaurantBill.Application.Tests.Fakes;
 using RestaurantBill.Application.Tests.Infrastructure;
 using RestaurantBill.Domain.Entities;
 using RestaurantBill.Domain.Exceptions;
@@ -66,7 +67,7 @@ public class CategoryCommandHandlerTests
             await DbContext.SaveChangesAsync();
             await SeedActorAsync();
 
-            var handler = new DeleteCategoryCommandHandler(Db, CurrentUser);
+            var handler = new DeleteCategoryCommandHandler(Db, CurrentUser, new FakeImageStorageService());
             var command = new DeleteCategoryCommand { Id = existing.Id };
 
             var result = await handler.Handle(command, CancellationToken.None);
@@ -83,7 +84,7 @@ public class CategoryCommandHandlerTests
             DbContext.Products.Add(Product.Create("Çay", 10m, "img.png", existing.Id));
             await DbContext.SaveChangesAsync();
 
-            var handler = new DeleteCategoryCommandHandler(Db, CurrentUser);
+            var handler = new DeleteCategoryCommandHandler(Db, CurrentUser, new FakeImageStorageService());
             var command = new DeleteCategoryCommand { Id = existing.Id };
 
             await Assert.ThrowsAsync<DomainException>(() => handler.Handle(command, CancellationToken.None));
@@ -92,7 +93,7 @@ public class CategoryCommandHandlerTests
         [Fact]
         public async Task Handle_WithNonExistingCategory_ReturnsFailureResult()
         {
-            var handler = new DeleteCategoryCommandHandler(Db, CurrentUser);
+            var handler = new DeleteCategoryCommandHandler(Db, CurrentUser, new FakeImageStorageService());
             var command = new DeleteCategoryCommand { Id = Guid.NewGuid() };
 
             var result = await handler.Handle(command, CancellationToken.None);

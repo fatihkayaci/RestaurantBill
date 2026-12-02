@@ -8,7 +8,7 @@ using RestaurantBill.Domain.Shared;
 
 namespace RestaurantBill.Application.Features.Categories.Commands.DeleteCategory
 {
-    public class DeleteCategoryCommandHandler(IAppDbContext db, ICurrentUserService currentUser) : IRequestHandler<DeleteCategoryCommand, Result>
+    public class DeleteCategoryCommandHandler(IAppDbContext db, ICurrentUserService currentUser, IImageStorageService imageStorage) : IRequestHandler<DeleteCategoryCommand, Result>
     {
         public async Task<Result> Handle(DeleteCategoryCommand command, CancellationToken cancellationToken)
         {
@@ -38,6 +38,9 @@ namespace RestaurantBill.Application.Features.Categories.Commands.DeleteCategory
             db.AuditLogs.Add(log);
 
             await db.SaveChangesAsync(cancellationToken);
+
+            // Kategorinin kendi kapak görseli silinir (en iyi çaba); hazır görsel paylaşılır, silinmez.
+            await imageStorage.DeleteReplacedImageAsync(category.ImageUrl, cancellationToken);
             return Result.Success();
         }
     }

@@ -38,7 +38,7 @@ export function TeamIntro({ site, fallback = '', as = 'p', className }: { site: 
 export function TeamEditorNote({ team, className }: { team: TeamView; className?: string }) {
     if (!team.edit) return null;
     return (
-        <span className={cn("font-[family-name:'DM_Sans',system-ui,sans-serif] text-sm text-[#7A4E0E]", className)}>
+        <span className={cn("font-[family-name:'DM_Sans',system-ui,sans-serif] text-body text-[#7A4E0E]", className)}>
             {team.empty ? 'Sitede, en az 1 üye eklenince görünür.' : `${team.members.length} / ${SITE_LIMITS.teamMember.max} üye`}
         </span>
     );
@@ -100,7 +100,7 @@ export function TeamSample({ index, className, children }: { index: number; clas
     return (
         <div aria-hidden="true" inert className={cn('pointer-events-none relative select-none', index === 0 ? 'opacity-45' : 'opacity-30', className)}>
             <SiteEditContext.Provider value={null}>{children}</SiteEditContext.Provider>
-            <span className="absolute left-2.5 top-2.5 z-[1] rounded-full bg-black/45 px-2.5 py-1 font-[family-name:'DM_Sans',system-ui,sans-serif] text-[11px] font-semibold text-white">Örnek</span>
+            <span className="absolute left-2.5 top-2.5 z-[1] rounded-full bg-black/45 px-2.5 py-1 font-[family-name:'DM_Sans',system-ui,sans-serif] text-xs font-semibold text-white">Örnek</span>
         </div>
     );
 }

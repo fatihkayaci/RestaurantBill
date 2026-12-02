@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import type { DashboardStats } from '../../types';
 import { CARD_META } from '../../dashboardCards';
 import { useLiveTables } from './useLiveTables';
@@ -13,24 +15,24 @@ export default function DashboardTables({ stats, onRefresh }: { stats: Dashboard
     const { regions, summary, now } = useLiveTables(stats, onRefresh);
 
     return (
-        <section className="flex flex-col gap-3.5 rounded-2xl border border-border bg-card p-4 sm:p-5">
+        <Card padding="md" className="gap-3.5 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                    <h2 className="text-xs font-bold uppercase tracking-[0.08em] text-rb-text-sub">{CARD_META.tables.title}</h2>
-                    <span className="text-xs font-semibold text-rb-green">● Canlı</span>
+                    <h2 className="text-body font-semibold text-foreground">{CARD_META.tables.title}</h2>
+                    <Badge variant="success"><span aria-hidden="true">●</span> Canlı</Badge>
                 </div>
-                <Link to="/admin/tables" className="text-[13px] font-semibold text-rb-amber hover:underline">Masalara git</Link>
+                <Link to="/admin/tables" className="rounded-sm text-label font-semibold text-rb-gold outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">Masalara git</Link>
             </div>
 
             <SummaryBar summary={summary} stats={stats} now={now} />
 
             {regions.length === 0 ? (
-                <p className="py-6 text-center text-sm text-rb-text-sub">
-                    Henüz masa yok. <Link to="/admin/tables" className="ml-1 font-semibold text-rb-amber hover:underline">Masa ekle</Link>
+                <p className="py-6 text-center text-body text-muted-foreground">
+                    Henüz masa yok. <Link to="/admin/tables" className="ml-1 rounded-sm font-semibold text-rb-gold outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">Masa ekle</Link>
                 </p>
             ) : (
                 <DashboardTableGrid regions={regions} now={now} />
             )}
-        </section>
+        </Card>
     );
 }

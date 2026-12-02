@@ -33,7 +33,7 @@ export default function QrFilterSheet({ filters, onChange, onClose, resultCount 
                 Tükenenleri gizle
             </Option>
             <fieldset className="m-0 mt-6 border-0 p-0">
-                <legend className="p-0 text-[17px] font-extrabold">Sıralama</legend>
+                <legend className="p-0 text-title font-extrabold">Sıralama</legend>
                 <div className="mt-2.5 flex flex-col gap-2">
                     {SORTS.map(sort => (
                         <Option key={sort.id} type="radio" name="qr-siralama" checked={filters.sort === sort.id} onChange={() => onChange({ ...filters, sort: sort.id })}>
@@ -55,7 +55,7 @@ function Option({ type, name, checked, onChange, children }: { type: 'checkbox' 
                 checked ? 'border-[var(--site-accent)] bg-[var(--site-accent)] text-[var(--site-on-accent)]' : 'border-[var(--site-border-strong)]')}>
                 {checked && <Check className="h-3.5 w-3.5" strokeWidth={3.5} />}
             </span>
-            <span className="min-w-0 flex-1 text-[15px] font-semibold">{children}</span>
+            <span className="min-w-0 flex-1 text-body font-semibold">{children}</span>
         </label>
     );
 }

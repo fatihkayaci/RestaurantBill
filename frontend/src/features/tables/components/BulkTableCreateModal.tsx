@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import axios from 'axios';
-import { Modal, ModalTitle } from '@/components/ui/modal';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
+import { Input, NativeSelect } from '@/components/ui/input';
+import { Modal, ModalBody, ModalFooter, ModalHeader, ModalPanel } from '@/components/ui/modal';
 import type { Region } from '@/features/regions/types';
-import { inputClass, labelClass } from '@/lib/formStyles';
 import { cn } from '@/lib/utils';
 import { tableService } from '../api/tableService';
 import { buildTableNames, nextTableNumber } from '../tableNames';
@@ -30,10 +31,14 @@ const DEFAULT_PREFIX = 'Masa';
 export default function BulkTableCreateModal({ tables, regions, defaultRegionId, onClose, onCreated }: Props) {
     const namesInRegion = (id: string) => tables.filter(t => t.regionId === id).map(t => t.name);
 
-    const [regionId, setRegionId] = useState(defaultRegionId ?? regions[0]?.id ?? '');
+    const [initialRegionId] = useState(defaultRegionId ?? regions[0]?.id ?? '');
+    const [regionId, setRegionId] = useState(initialRegionId);
     const [prefix, setPrefix] = useState(DEFAULT_PREFIX);
-    const [startNumber, setStartNumber] = useState(() => String(nextTableNumber(namesInRegion(regionId), DEFAULT_PREFIX)));
+    const [initialStart] = useState(() => String(nextTableNumber(namesInRegion(initialRegionId), DEFAULT_PREFIX)));
+    const [startNumber, setStartNumber] = useState(initialStart);
     const [count, setCount] = useState('10');
+    // Değiştirilmiş form dışarı tıklama / Escape ile kapanmaz.
+    const dirty = regionId !== initialRegionId || prefix !== DEFAULT_PREFIX || startNumber !== initialStart || count !== '10';
     const [saving, setSaving] = useState(false);
 
     // Bölge ya da ön ek değişince başlangıç, o bölgedeki son numaranın bir fazlasına çekilir.
@@ -48,12 +53,14 @@ export default function BulkTableCreateModal({ tables, regions, defaultRegionId,
 
     const start = Number(startNumber);
     const total = Number(count);
-    const error =
-        !regionId ? 'Bölge seçilmelidir.'
-        : prefix.trim().length > MAX_PREFIX_LENGTH ? `Ön ek en fazla ${MAX_PREFIX_LENGTH} karakter olabilir.`
-        : !Number.isInteger(start) || start < 1 || start > MAX_START_NUMBER ? `Başlangıç numarası 1 ile ${MAX_START_NUMBER} arasında olmalıdır.`
-        : !Number.isInteger(total) || total < 1 || total > MAX_COUNT ? `Tek seferde 1 ile ${MAX_COUNT} arasında masa eklenebilir.`
-        : null;
+    // Hata ilgili alanın altında yazılır (aynı sırayla: ilk hatalı alan).
+    const errors = {
+        region: !regionId ? 'Bölge seçilmelidir.' : null,
+        prefix: prefix.trim().length > MAX_PREFIX_LENGTH ? `En fazla ${MAX_PREFIX_LENGTH} karakter.` : null,
+        start: !Number.isInteger(start) || start < 1 || start > MAX_START_NUMBER ? `1 ile ${MAX_START_NUMBER} arası.` : null,
+        count: !Number.isInteger(total) || total < 1 || total > MAX_COUNT ? `Tek seferde 1 ile ${MAX_COUNT} arası.` : null,
+    };
+    const error = errors.region ?? errors.prefix ?? errors.start ?? errors.count;
 
     // Ad eşleşmesi backend'deki gibi birebirdir (aynı bölgede aynı ad).
     const existing = new Set(namesInRegion(regionId));
@@ -83,76 +90,54 @@ export default function BulkTableCreateModal({ tables, regions, defaultRegionId,
     };
 
     return (
-        <Modal onClose={onClose} closeOnOverlay={false} overlayClassName="bg-black/55 p-4">
-            <div className="flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl sm:max-h-[90vh] border border-border bg-card shadow-2xl">
-                <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border p-5">
-                    <div>
-                        <ModalTitle className="font-serif text-2xl font-bold leading-tight text-foreground">Toplu Masa Ekle</ModalTitle>
-                        <p className="mt-0.5 text-sm text-rb-text-sub">Bir bölgeye sıralı numaralı masaları tek seferde ekleyin.</p>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        aria-label="Kapat"
-                        className="-mr-1.5 -mt-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                    >
-                        <X className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                </div>
-
-                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
-                    <div>
-                        <label className={labelClass}>Bölge</label>
-                        <select className={inputClass} value={regionId} onChange={e => changeRegion(e.target.value)}>
+        <Modal onClose={onClose} closeOnOverlay={false} dirty={dirty || saving}>
+            <ModalPanel size="lg">
+                <ModalHeader
+                    title="Toplu Masa Ekle"
+                    description="Bir bölgeye sıralı numaralı masaları tek seferde ekleyin."
+                    onClose={onClose}
+                    closeDisabled={saving}
+                />
+                <ModalBody>
+                    <Field label="Bölge" error={errors.region}>
+                        <NativeSelect value={regionId} onChange={e => changeRegion(e.target.value)}>
                             <option value="">Bölge seçin</option>
                             {regions.map(r => (
                                 <option key={r.id} value={r.id}>{r.name}</option>
                             ))}
-                        </select>
-                    </div>
-                    <div className="grid grid-cols-3 gap-3">
-                        <div>
-                            <label className={labelClass}>Ön Ek</label>
-                            <input
-                                className={inputClass}
-                                value={prefix}
-                                onChange={e => changePrefix(e.target.value)}
-                                placeholder={DEFAULT_PREFIX}
-                            />
-                        </div>
-                        <div>
-                            <label className={labelClass}>Başlangıç</label>
-                            <input
-                                type="number"
-                                min={1}
-                                max={MAX_START_NUMBER}
-                                className={inputClass}
+                        </NativeSelect>
+                    </Field>
+                    <div className="grid grid-cols-3 items-start gap-3">
+                        <Field label="Ön Ek" error={errors.prefix}>
+                            <Input value={prefix} onChange={e => changePrefix(e.target.value)} placeholder={DEFAULT_PREFIX} />
+                        </Field>
+                        <Field label="Başlangıç" error={errors.start}>
+                            <Input
+                                type="text"
+                                inputMode="numeric"
                                 value={startNumber}
                                 onChange={e => setStartNumber(e.target.value)}
+                                className="tabular-nums"
                             />
-                        </div>
-                        <div>
-                            <label className={labelClass}>Adet</label>
-                            <input
-                                type="number"
-                                min={1}
-                                max={MAX_COUNT}
-                                className={inputClass}
+                        </Field>
+                        <Field label="Adet" error={errors.count}>
+                            <Input
+                                type="text"
+                                inputMode="numeric"
                                 value={count}
                                 onChange={e => setCount(e.target.value)}
+                                className="tabular-nums"
                             />
-                        </div>
+                        </Field>
                     </div>
 
-                    {error ? (
-                        <p className="text-xs text-destructive">{error}</p>
-                    ) : (
+                    {!error && (
                         <div className="space-y-2">
-                            <p className="text-sm text-rb-text-sub">
+                            <p className="text-label text-muted-foreground" aria-live="polite">
                                 {names[0]} – {names[names.length - 1]} · <span className="font-semibold text-foreground">{toCreate} masa eklenecek</span>
                                 {skipped.length > 0 && ` · ${skipped.length} tanesi zaten var, atlanacak`}
                             </p>
-                            <div className="flex max-h-48 flex-wrap gap-1.5 overflow-y-auto rounded-[10px] border border-border bg-background p-3">
+                            <div className="flex max-h-48 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-border bg-background p-3">
                                 {names.map(name => {
                                     const exists = existing.has(name);
                                     return (
@@ -171,26 +156,21 @@ export default function BulkTableCreateModal({ tables, regions, defaultRegionId,
                             </div>
                         </div>
                     )}
-                </div>
+                </ModalBody>
 
-                <div className="flex shrink-0 items-center justify-end gap-3 border-t border-border p-5">
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="px-4 py-2 text-sm rounded-lg border border-border text-foreground hover:bg-muted transition-colors"
-                    >
-                        İptal
-                    </button>
-                    <button
-                        type="button"
+                <ModalFooter>
+                    <Button variant="secondary" size="lg" onClick={onClose} disabled={saving}>İptal</Button>
+                    <Button
+                        variant="primary"
+                        size="lg"
                         onClick={handleSubmit}
-                        disabled={saving || error !== null || toCreate === 0}
-                        className="px-4 py-2 text-sm rounded-lg bg-rb-gold hover:opacity-90 text-rb-gold-foreground font-medium transition-colors disabled:opacity-60"
+                        loading={saving}
+                        disabled={error !== null || toCreate === 0}
                     >
                         {saving ? 'Ekleniyor...' : `${toCreate} Masa Ekle`}
-                    </button>
-                </div>
-            </div>
+                    </Button>
+                </ModalFooter>
+            </ModalPanel>
         </Modal>
     );
 }

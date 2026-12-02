@@ -1,5 +1,7 @@
 import { Minus, Plus } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Chip } from '@/components/ui/chip';
+import { Input } from '@/components/ui/input';
 import type { CartLine } from '../orderCart';
 
 export interface LineNoteActions {
@@ -27,66 +29,52 @@ export default function LineNotesPanel({
                 <div key={line.id} className="flex flex-col gap-2">
                     {multiple && (
                         <div className="flex items-center justify-between gap-2">
-                            <span className="text-[13px] font-semibold text-rb-text-sub">{index + 1}. satır · {line.quantity} adet</span>
-                            <div className="flex items-center gap-1">
-                                <button
-                                    type="button"
+                            <span className="text-label font-semibold text-muted-foreground">{index + 1}. satır · <span className="tabular-nums">{line.quantity}</span> adet</span>
+                            <div className="flex items-center gap-2">
+                                <Button
+                                    variant="secondary"
+                                    size="icon-touch"
                                     onClick={() => onLineQuantity(line.id, -1)}
                                     aria-label={`${productName} ${index + 1}. satırı azalt`}
-                                    className="flex size-12 items-center justify-center rounded-full bg-muted text-foreground"
+                                    className="size-12 rounded-full"
                                 >
-                                    <Minus className="size-4.5" strokeWidth={2.4} aria-hidden="true" />
-                                </button>
-                                <button
-                                    type="button"
+                                    <Minus strokeWidth={2.4} aria-hidden="true" />
+                                </Button>
+                                <Button
+                                    variant="secondary"
+                                    size="icon-touch"
                                     onClick={() => onLineQuantity(line.id, 1)}
                                     aria-label={`${productName} ${index + 1}. satırı artır`}
-                                    className="flex size-12 items-center justify-center rounded-full bg-muted text-foreground"
+                                    className="size-12 rounded-full"
                                 >
-                                    <Plus className="size-4.5" strokeWidth={2.4} aria-hidden="true" />
-                                </button>
+                                    <Plus strokeWidth={2.4} aria-hidden="true" />
+                                </Button>
                             </div>
                         </div>
                     )}
                     {quickNotes.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5">
-                            {quickNotes.map(chip => {
-                                const on = line.chips.includes(chip);
-                                return (
-                                    <button
-                                        key={chip}
-                                        type="button"
-                                        aria-pressed={on}
-                                        onClick={() => onToggleChip(line.id, chip)}
-                                        className={cn(
-                                            'min-h-11 rounded-full border px-3.5 text-sm font-semibold',
-                                            on ? 'border-rb-gold bg-rb-gold-bg text-foreground' : 'border-border bg-background text-rb-text-sub',
-                                        )}
-                                    >
-                                        {chip}
-                                    </button>
-                                );
-                            })}
+                        <div className="flex flex-wrap gap-2">
+                            {quickNotes.map(chip => (
+                                <Chip key={chip} size="touch" selected={line.chips.includes(chip)} onClick={() => onToggleChip(line.id, chip)}>
+                                    {chip}
+                                </Chip>
+                            ))}
                         </div>
                     )}
-                    <input
+                    <Input
+                        size="touch"
                         value={line.text}
                         onChange={e => onLineText(line.id, e.target.value)}
                         onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
                         maxLength={200}
                         placeholder="Not yaz (ör. az tuzlu)"
                         aria-label={multiple ? `${productName} ${index + 1}. satır notu` : `${productName} notu`}
-                        className="h-11 w-full rounded-full border border-border bg-background px-4 text-sm outline-none focus:ring-2 focus:ring-ring"
                     />
                 </div>
             ))}
-            <button
-                type="button"
-                onClick={onAddSeparate}
-                className="min-h-11 self-start rounded-full border border-dashed border-border px-4 text-sm font-semibold text-rb-text-sub"
-            >
-                + Ayrı notla 1 tane daha
-            </button>
+            <Button variant="secondary" onClick={onAddSeparate} className="h-11 self-start rounded-full border-dashed px-4 text-body font-semibold text-muted-foreground">
+                <Plus aria-hidden="true" />Ayrı notla 1 tane daha
+            </Button>
         </div>
     );
 }

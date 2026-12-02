@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using RestaurantBill.Application.Common;
 using RestaurantBill.Application.DTOs;
 using RestaurantBill.Application.Interfaces;
 using RestaurantBill.Application.Mappings;
@@ -38,9 +39,11 @@ namespace RestaurantBill.Application.Features.Restaurants.Queries.GetMyBranches
                 .Where(t => branchIds.Contains(t.Region.BranchId))
                 .Select(t => t.Region.BranchId)
                 .ToListAsync(cancellationToken);
-            List<UserBranch> staff = await _db.UserBranches
+            List<Guid> staffBranchIds = await _db.UserBranches
                 .AsNoTracking()
-                .Where(ur => branchIds.Contains(ur.BranchId) && !ur.IsDeleted)
+                .CurrentStaff()
+                .Where(ur => branchIds.Contains(ur.BranchId))
+                .Select(ur => ur.BranchId)
                 .ToListAsync(cancellationToken);
             // Ödenen kalemler siparişten düştüğü için ciro ödeme kayıtlarından hesaplanır.
             var paymentRows = await _db.Payments
@@ -50,7 +53,7 @@ namespace RestaurantBill.Application.Features.Restaurants.Queries.GetMyBranches
                 .ToListAsync(cancellationToken);
 
             Dictionary<Guid, int> tableCounts = tableBranchIds.GroupBy(id => id).ToDictionary(g => g.Key, g => g.Count());
-            Dictionary<Guid, int> staffCounts = staff.GroupBy(s => s.BranchId).ToDictionary(g => g.Key, g => g.Count());
+            Dictionary<Guid, int> staffCounts = staffBranchIds.GroupBy(id => id).ToDictionary(g => g.Key, g => g.Count());
             Dictionary<Guid, decimal> revenueByRestaurant = paymentRows.GroupBy(p => p.BranchId).ToDictionary(g => g.Key, g => g.Sum(p => p.TotalAmount));
 
             List<BranchDto> result = branches.Select(b => b.ToBranchDto(

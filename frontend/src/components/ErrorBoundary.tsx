@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
 import { reportClientError } from '@/lib/clientErrorReporter';
 
 interface State {
@@ -24,15 +25,12 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, St
         return (
             <div role="alert" className="flex min-h-screen items-center justify-center bg-background px-4">
                 <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 text-center">
-                    <h1 className="font-serif text-2xl font-bold text-foreground">Bir şeyler ters gitti</h1>
-                    <p className="mt-2 text-sm text-rb-text-sub">Sayfa beklenmedik bir hatayla karşılaştı. Sayfayı yenileyerek devam edebilirsiniz.</p>
-                    <button
-                        type="button"
-                        onClick={() => window.location.reload()}
-                        className="mt-5 h-11 w-full rounded-xl bg-rb-gold text-sm font-semibold text-rb-gold-foreground transition-colors hover:bg-rb-gold/85"
-                    >
+                    <h1 className="font-serif text-heading font-bold text-foreground">Bir şeyler ters gitti</h1>
+                    <p className="mt-2 text-body text-muted-foreground">Sayfa beklenmedik bir hatayla karşılaştı. Sayfayı yenileyerek devam edebilirsiniz.</p>
+                    {/* touch: hata garson/kasa ekranında da çıkabilir (44 px kuralı). */}
+                    <Button variant="primary" size="touch" onClick={() => window.location.reload()} className="mt-5 w-full">
                         Sayfayı yenile
-                    </button>
+                    </Button>
                 </div>
             </div>
         );

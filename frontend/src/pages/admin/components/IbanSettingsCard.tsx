@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Landmark } from 'lucide-react';
 import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { cardVariants } from '@/components/ui/card';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { QueryState } from '@/components/ui/query-state';
+import { Skeleton } from '@/components/ui/skeleton';
 import { SwitchTrack } from '@/components/ui/switch';
 import { paymentSettingsService, type BranchPaymentSettings } from '@/features/branches/api/paymentSettingsService';
 import { onlineOrderingSettingsService } from '@/features/delivery/api/deliveryService';
 import { getApiErrorMessage } from '@/lib/apiError';
 import { formatIban, isValidTrIban, normalizeIban, TR_IBAN_LENGTH } from '@/lib/iban';
-import { inputClass, labelClass } from '@/lib/formStyles';
-import { cn } from '@/lib/utils';
+import { useLoader } from '@/lib/useLoader';
 import { useSettingsDirty } from '../settings/settingsTabs';
 
 const HOLDER_MAX = 100;
@@ -44,7 +49,6 @@ function ibanProblem(value: string, touched: boolean): string | null {
 // Online paket siparişte IBAN ile ödeme de buradan açılır: Online sipariş → Genel'deki anahtarla aynı ayardır
 // (OnlineOrderSettings.AcceptIban), formun Kaydet'ine bağlı değildir, hemen kaydedilir; kayıtlı geçerli IBAN ister.
 export default function IbanSettingsCard() {
-    const [loaded, setLoaded] = useState(false);
     const [form, setForm] = useState<Form>({ iban: '', holder: '', bank: '', showOnTable: false });
     const [saved, setSaved] = useState<Form>({ iban: '', holder: '', bank: '', showOnTable: false });
     const [ibanTouched, setIbanTouched] = useState(false);
@@ -63,16 +67,13 @@ export default function IbanSettingsCard() {
 
     useEffect(() => { loadDelivery(); }, [loadDelivery]);
 
-    useEffect(() => {
-        paymentSettingsService.get()
-            .then(s => {
-                const next = fromSettings(s);
-                setForm(next);
-                setSaved(next);
-            })
-            .catch(() => toast.error('IBAN bilgisi alınamadı.'))
-            .finally(() => setLoaded(true));
-    }, []);
+    // Okunamazsa boş form gösterilmez (IBAN yokmuş gibi görünür, Kaydet kayıtlı IBAN'ı silebilirdi): hata + Tekrar dene.
+    const load = useLoader(async () => {
+        const next = fromSettings(await paymentSettingsService.get());
+        setForm(next);
+        setSaved(next);
+    });
+    const loaded = load.status === 'ready';
 
     const normalized = normalizeIban(form.iban);
     const dirty = normalized !== normalizeIban(saved.iban) || form.holder.trim() !== saved.holder
@@ -158,25 +159,40 @@ export default function IbanSettingsCard() {
     const ibanError = errors.iban ?? liveIbanProblem;
     const deliveryOn = !!delivery && delivery.acceptIban && delivery.hasIban;
 
+    const subHeading = "text-xs font-semibold tracking-widest uppercase text-muted-foreground";
+
     return (
-        <form onSubmit={handleSubmit} className="rounded-xl border border-border bg-card p-5" noValidate>
-            <div className="flex items-center gap-1.5 mb-1">
-                <Landmark className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
-                <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-widest">IBAN ile ödeme</h2>
+        <form onSubmit={handleSubmit} className={cardVariants({ padding: 'lg' })} noValidate>
+            <div>
+                <div className="mb-1 flex items-center gap-1.5">
+                    <Landmark className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                    <h2 className={subHeading}>IBAN ile ödeme</h2>
+                </div>
+                <p className="text-label text-muted-foreground">
+                    Kasiyer ödeme ekranında "IBAN"ı seçince bu hesap, tutar ve masa bilgisiyle birlikte QR kod olarak gösterilir. Havale gelince kasiyer onaylar; kasadaki nakde dokunmaz.
+                </p>
             </div>
-            <p className="text-sm text-muted-foreground mb-4">
-                Kasiyer ödeme ekranında "IBAN"ı seçince bu hesap, tutar ve masa bilgisiyle birlikte QR kod olarak gösterilir. Havale gelince kasiyer onaylar; kasadaki nakde dokunmaz.
-            </p>
-            {!loaded ? (
-                <p className="text-sm text-muted-foreground">Yükleniyor...</p>
-            ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="md:col-span-2">
-                        <label htmlFor="branch-iban" className={labelClass}>IBAN</label>
-                        <input
-                            id="branch-iban"
+            <QueryState
+                state={load}
+                errorTitle="IBAN bilgisi yüklenemedi"
+                loading={
+                    <div role="status" aria-label="Yükleniyor" className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <Skeleton className="h-16 md:col-span-2" />
+                        <Skeleton className="h-16" />
+                        <Skeleton className="h-16" />
+                    </div>
+                }
+            >
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <Field
+                        label="IBAN"
+                        className="md:col-span-2"
+                        error={ibanError ?? undefined}
+                        hint={isValidTrIban(normalized) ? 'IBAN geçerli.' : undefined}
+                    >
+                        <Input
                             ref={ibanInput}
-                            className={cn(inputClass, 'font-mono tracking-wide', ibanError && 'border-destructive')}
+                            className="font-mono tracking-wide"
                             placeholder="TR00 0000 0000 0000 0000 0000 00"
                             inputMode="text"
                             autoComplete="off"
@@ -186,43 +202,28 @@ export default function IbanSettingsCard() {
                             value={form.iban}
                             onChange={onIbanChange}
                             onBlur={() => setIbanTouched(true)}
-                            aria-invalid={!!ibanError}
-                            aria-describedby={ibanError ? 'branch-iban-error' : undefined}
                         />
-                        {ibanError ? (
-                            <p id="branch-iban-error" className="text-xs text-destructive mt-1">{ibanError}</p>
-                        ) : isValidTrIban(normalized) && (
-                            <p className="text-xs text-muted-foreground mt-1">IBAN geçerli.</p>
-                        )}
-                    </div>
-                    <div>
-                        <label htmlFor="branch-iban-holder" className={labelClass}>Hesap sahibi</label>
-                        <input
-                            id="branch-iban-holder"
-                            className={cn(inputClass, errors.holder && 'border-destructive')}
+                    </Field>
+                    <Field label="Hesap sahibi" error={errors.holder}>
+                        <Input
                             placeholder="Ad Soyad / Şirket unvanı"
                             maxLength={HOLDER_MAX}
                             value={form.holder}
                             onChange={e => { setForm(f => ({ ...f, holder: e.target.value })); setErrors(prev => ({ ...prev, holder: undefined, show: undefined })); }}
-                            aria-invalid={!!errors.holder}
                         />
-                        {errors.holder && <p className="text-xs text-destructive mt-1">{errors.holder}</p>}
-                    </div>
-                    <div>
-                        <label htmlFor="branch-iban-bank" className={labelClass}>Banka (isteğe bağlı)</label>
-                        <input
-                            id="branch-iban-bank"
-                            className={inputClass}
+                    </Field>
+                    <Field label="Banka (isteğe bağlı)">
+                        <Input
                             placeholder="Ör. Ziraat Bankası"
                             maxLength={BANK_MAX}
                             value={form.bank}
                             onChange={e => setForm(f => ({ ...f, bank: e.target.value }))}
                         />
-                    </div>
+                    </Field>
 
                     {/* Masa QR sayfası: misafire IBAN'ı gösterme anahtarı (varsayılan kapalı). */}
-                    <div className="md:col-span-2 rounded-lg border border-border p-4">
-                        <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-widest">IBAN ile ödeme (QR menü)</h3>
+                    <div className="rounded-lg border border-border p-4 md:col-span-2">
+                        <h3 className={subHeading}>IBAN ile ödeme (QR menü)</h3>
                         <button
                             type="button"
                             role="switch"
@@ -230,24 +231,24 @@ export default function IbanSettingsCard() {
                             aria-describedby="iban-qr-help"
                             disabled={!form.showOnTable && !accountReady}
                             onClick={() => { setForm(f => ({ ...f, showOnTable: !f.showOnTable })); setErrors(prev => ({ ...prev, show: undefined })); }}
-                            className="mt-2 flex min-h-11 w-full items-center justify-between gap-4 text-left disabled:opacity-60"
+                            className="mt-2 flex min-h-11 w-full items-center justify-between gap-4 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
                         >
-                            <span className="block text-sm font-semibold text-foreground">QR menüde "IBAN ile öde" göster</span>
+                            <span className="block text-body font-semibold text-foreground">QR menüde "IBAN ile öde" göster</span>
                             <SwitchTrack checked={form.showOnTable} />
                         </button>
-                        <p id="iban-qr-help" className="text-xs text-muted-foreground mt-1">
+                        <p id="iban-qr-help" className="mt-1 text-label text-muted-foreground">
                             Misafir masadaki QR'dan IBAN'ı kopyalar, ödemeyi yapar ve dekontu WhatsApp'tan size gönderir. Ödemeyi hesabınızda görünce kasadan kapatın.
                         </p>
                         {!accountReady && !form.showOnTable && (
-                            <p className="text-xs text-muted-foreground mt-1">Açmak için önce geçerli bir IBAN ve hesap sahibi girin.</p>
+                            <p className="mt-1 text-label text-muted-foreground">Açmak için önce geçerli bir IBAN ve hesap sahibi girin.</p>
                         )}
-                        {errors.show && <p className="text-xs text-destructive mt-1">{errors.show}</p>}
+                        {errors.show && <p role="alert" className="mt-1 text-label text-rb-red">{errors.show}</p>}
                     </div>
 
                     {/* Online paket sipariş: Online sipariş → Genel'deki "IBAN ile ödeme" ile aynı ayar; hemen kaydedilir. */}
                     {delivery && (
-                        <div className="md:col-span-2 rounded-lg border border-border p-4">
-                            <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-widest">IBAN ile ödeme (paket sipariş)</h3>
+                        <div className="rounded-lg border border-border p-4 md:col-span-2">
+                            <h3 className={subHeading}>IBAN ile ödeme (paket sipariş)</h3>
                             <button
                                 type="button"
                                 role="switch"
@@ -255,41 +256,36 @@ export default function IbanSettingsCard() {
                                 aria-describedby="iban-delivery-help"
                                 disabled={deliverySaving || (!deliveryOn && !delivery.hasIban)}
                                 onClick={() => toggleDelivery(!deliveryOn)}
-                                className="mt-2 flex min-h-11 w-full items-center justify-between gap-4 text-left disabled:opacity-60"
+                                className="mt-2 flex min-h-11 w-full items-center justify-between gap-4 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
                             >
-                                <span className="block text-sm font-semibold text-foreground">Paket siparişte IBAN ile ödeme</span>
+                                <span className="block text-body font-semibold text-foreground">Paket siparişte IBAN ile ödeme</span>
                                 <SwitchTrack checked={deliveryOn} />
                             </button>
-                            <p id="iban-delivery-help" className="text-xs text-muted-foreground mt-1">
+                            <p id="iban-delivery-help" className="mt-1 text-label text-muted-foreground">
                                 Online paket siparişin ödeme adımında IBAN gösterilir; müşteri havale/EFT ile öder, açıklamaya sipariş numarasını yazar. Kurye para almaz. Hemen uygulanır; Online sipariş → Genel'deki anahtarla aynıdır.
                             </p>
                             {!delivery.hasIban && (
-                                <p className="text-xs text-muted-foreground mt-1">Açmak için önce geçerli bir IBAN ve hesap sahibi girip kaydedin.</p>
+                                <p className="mt-1 text-label text-muted-foreground">Açmak için önce geçerli bir IBAN ve hesap sahibi girip kaydedin.</p>
                             )}
                         </div>
                     )}
 
-                    <div className="md:col-span-2 flex flex-wrap items-center justify-end gap-2">
+                    <div className="flex flex-wrap items-center justify-end gap-2 md:col-span-2">
                         {saved.iban && (
-                            <button
-                                type="button"
+                            <Button
+                                variant="destructive"
                                 onClick={() => { setErrors({}); save({ iban: '', holder: '', bank: '', showOnTable: false }); }}
                                 disabled={saving}
-                                className="rounded-lg border border-border px-4 py-2 text-sm text-muted-foreground hover:text-destructive hover:border-destructive/40 transition-colors disabled:opacity-50"
                             >
                                 IBAN'ı kaldır
-                            </button>
+                            </Button>
                         )}
-                        <button
-                            type="submit"
-                            disabled={saving || !dirty}
-                            className="rounded-lg bg-rb-gold px-4 py-2 text-sm font-semibold text-rb-gold-foreground hover:opacity-90 transition-opacity disabled:opacity-50"
-                        >
+                        <Button type="submit" variant="primary" disabled={!dirty} loading={saving}>
                             {saving ? 'Kaydediliyor...' : 'Kaydet'}
-                        </button>
+                        </Button>
                     </div>
                 </div>
-            )}
+            </QueryState>
         </form>
     );
 }

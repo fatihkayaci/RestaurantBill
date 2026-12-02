@@ -4,6 +4,7 @@ import { Check, LogOut, Moon, Sun, X } from 'lucide-react';
 import { authService } from '@/features/auth/api/authService';
 import type { User, WaiterPermissions } from '@/features/users/types';
 import { SwitchTrack } from '@/components/ui/switch';
+import { Button } from '@/components/ui/button';
 
 interface Props {
     user: User | null;
@@ -33,33 +34,33 @@ export default function WaiterAccount({ user, permissions, regionNames }: Props)
 
     return (
         <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
-            <section className="rounded-2xl border border-border bg-card p-4">
-                <p className="font-serif text-[26px] font-bold leading-tight text-foreground">{user?.fullName ?? '—'}</p>
-                <p className="text-sm text-rb-text-sub">Garson{user?.restaurantName ? ` · ${user.restaurantName}` : ''}{user?.userName ? ` · ${user.userName}` : ''}</p>
+            <section className="rounded-xl border border-border bg-card p-4">
+                <p className="font-serif text-heading font-bold text-foreground">{user?.fullName ?? '—'}</p>
+                <p className="text-body text-muted-foreground">Garson{user?.restaurantName ? ` · ${user.restaurantName}` : ''}{user?.userName ? ` · ${user.userName}` : ''}</p>
             </section>
 
-            <section className="rounded-2xl border border-border bg-card p-4">
-                <h2 className="mb-2 text-xs font-bold tracking-widest text-rb-text-sub uppercase">Yetkilerim</h2>
+            <section className="rounded-xl border border-border bg-card p-4">
+                <h2 className="mb-2 text-label font-semibold text-muted-foreground">Yetkilerim</h2>
                 <ul className="flex flex-col">
                     {PERMISSION_ROWS.map(row => {
                         const on = permissions[row.key];
                         return (
-                            <li key={row.key} className="flex min-h-11 items-center gap-3 text-[15px] text-foreground">
-                                <span className={`flex size-6 items-center justify-center rounded-full ${on ? 'bg-rb-green-bg text-rb-green' : 'bg-muted text-rb-text-muted'}`} aria-hidden="true">
+                            <li key={row.key} className="flex min-h-11 items-center gap-3 text-body text-foreground">
+                                <span className={`flex size-6 items-center justify-center rounded-full ${on ? 'bg-rb-green-bg text-rb-green' : 'bg-muted text-muted-foreground'}`} aria-hidden="true">
                                     {on ? <Check className="size-4" strokeWidth={3} /> : <X className="size-4" strokeWidth={3} />}
                                 </span>
-                                <span className={on ? '' : 'text-rb-text-sub'}>{row.label}</span>
+                                <span className={on ? '' : 'text-muted-foreground'}>{row.label}</span>
                                 <span className="sr-only">{on ? 'açık' : 'kapalı'}</span>
                             </li>
                         );
                     })}
                 </ul>
-                <p className="mt-2 text-[13px] text-rb-text-sub">Yetkileri yöneticiniz Personel sayfasından değiştirir.</p>
+                <p className="mt-2 text-label text-muted-foreground">Yetkileri yöneticiniz Personel sayfasından değiştirir.</p>
             </section>
 
-            <section className="rounded-2xl border border-border bg-card p-4">
-                <h2 className="mb-1.5 text-xs font-bold tracking-widest text-rb-text-sub uppercase">Bölgelerim</h2>
-                <p className="text-[15px] text-foreground">{regionNames.length ? regionNames.join(', ') : 'Tüm bölgeler'}</p>
+            <section className="rounded-xl border border-border bg-card p-4">
+                <h2 className="mb-1.5 text-label font-semibold text-muted-foreground">Bölgelerim</h2>
+                <p className="text-body text-foreground">{regionNames.length ? regionNames.join(', ') : 'Tüm bölgeler'}</p>
             </section>
 
             <button
@@ -67,20 +68,16 @@ export default function WaiterAccount({ user, permissions, regionNames }: Props)
                 role="switch"
                 aria-checked={isDark}
                 onClick={() => setTheme(isDark ? 'light' : 'dark')}
-                className="flex min-h-14 items-center gap-3 rounded-2xl border border-border bg-card px-4 text-[15px] font-semibold text-foreground"
+                className="flex min-h-14 items-center gap-3 rounded-xl border border-border bg-card px-4 text-body font-semibold text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
             >
                 {isDark ? <Moon className="size-5" aria-hidden="true" /> : <Sun className="size-5" aria-hidden="true" />}
                 <span className="flex-1 text-left">Koyu tema</span>
-                <SwitchTrack checked={isDark} onClassName="bg-rb-accent" />
+                <SwitchTrack checked={isDark} />
             </button>
 
-            <button
-                type="button"
-                onClick={logout}
-                className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-rb-red/40 bg-card text-[15px] font-bold text-rb-red"
-            >
-                <LogOut className="size-5" aria-hidden="true" />Çıkış yap
-            </button>
+            <Button variant="destructive" size="touch" onClick={logout} className="h-14">
+                <LogOut aria-hidden="true" />Çıkış yap
+            </Button>
         </div>
     );
 }

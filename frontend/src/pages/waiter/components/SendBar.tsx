@@ -1,4 +1,5 @@
-import { AlertTriangle, Loader2, RotateCw, X } from 'lucide-react';
+import { AlertTriangle, RotateCw, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { formatPrice } from '@/lib/format';
 
 interface Props {
@@ -14,71 +15,63 @@ interface Props {
     onDismissError?: () => void;
 }
 
-// Ürün ekleme ekranının alt çubuğu: "Mutfağa gönder (N) · ₺toplam". Gönderim başarısızsa üstünde, gözden kaçmasın diye
+// Ürün ekleme ekranının alt çubuğu: "Mutfağa gönder (N) · toplam ₺". Gönderim başarısızsa üstünde, gözden kaçmasın diye
 // kalıcı (kendiliğinden kaybolmayan) bir uyarı durur: sipariş mutfağa gitmedi, sepet duruyor, "Tekrar gönder".
 export default function SendBar({ count, noteCount, total, sending, error, keyboardInset, onSend, onDismissError }: Props) {
     const showError = Boolean(error) && count > 0;
     return (
         <div
-            className="shrink-0 border-t border-border bg-card px-4 pt-3 pb-[max(14px,env(safe-area-inset-bottom))]"
+            className="shrink-0 border-t border-border bg-card px-4 pt-3 pb-[max(14px,env(safe-area-inset-bottom))] shadow-sm"
             style={keyboardInset > 0 ? { marginBottom: keyboardInset } : undefined}
         >
             {showError && (
-                <div role="alert" className="mb-3 rounded-2xl border-2 border-destructive bg-rb-red-bg p-3.5">
+                <div role="alert" className="mb-3 rounded-xl border-2 border-rb-red bg-rb-red-bg p-3.5">
                     <div className="flex items-start gap-2.5">
-                        <AlertTriangle className="mt-0.5 size-6 shrink-0 text-destructive" aria-hidden="true" />
+                        <AlertTriangle className="mt-0.5 size-6 shrink-0 text-rb-red" aria-hidden="true" />
                         <div className="min-w-0 flex-1">
-                            <p className="text-base font-bold text-destructive">Sipariş mutfağa gitmedi</p>
-                            <p className="mt-0.5 text-sm text-foreground">{error}</p>
-                            <p className="mt-1 text-[13px] text-rb-text-sub">Sepetteki ürünler duruyor, hiçbiri gönderilmedi.</p>
+                            <p className="text-body font-bold text-rb-red">Sipariş mutfağa gitmedi</p>
+                            <p className="mt-0.5 text-body text-foreground">{error}</p>
+                            <p className="mt-1 text-label text-muted-foreground">Sepetteki ürünler duruyor, hiçbiri gönderilmedi.</p>
                         </div>
                         {onDismissError && (
-                            <button
-                                type="button"
+                            <Button
+                                variant="ghost"
+                                size="icon-touch"
                                 onClick={onDismissError}
                                 aria-label="Uyarıyı kapat"
-                                className="-mt-1 -mr-1 flex size-10 shrink-0 items-center justify-center rounded-full text-rb-text-sub hover:bg-muted"
+                                className="-mt-1.5 -mr-1.5 rounded-full text-muted-foreground"
                             >
-                                <X className="size-5" aria-hidden="true" />
-                            </button>
+                                <X aria-hidden="true" />
+                            </Button>
                         )}
                     </div>
-                    <button
-                        type="button"
-                        onClick={onSend}
-                        disabled={sending}
-                        className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-destructive text-base font-bold text-white disabled:opacity-70"
-                    >
-                        {sending
-                            ? <Loader2 className="size-5 animate-spin" aria-hidden="true" />
-                            : <RotateCw className="size-5" aria-hidden="true" />}
+                    {/* Ekranın ana eylemi bu durumda "Tekrar gönder"; alttaki gönder düğmesi aynı işi yapar. */}
+                    <Button variant="danger" size="touch" onClick={onSend} loading={sending} className="mt-3 w-full">
+                        {!sending && <RotateCw aria-hidden="true" />}
                         Tekrar gönder
-                    </button>
+                    </Button>
                 </div>
             )}
             {count === 0 ? (
-                <div className="flex h-14 items-center justify-center rounded-2xl bg-muted text-base font-semibold text-rb-text-sub">Ürün seçin</div>
+                <div className="flex h-14 items-center justify-center rounded-xl bg-muted text-body font-semibold text-muted-foreground">Ürün seçin</div>
             ) : (
-                <button
-                    type="button"
+                <Button
+                    variant="primary"
+                    size="touch-lg"
                     onClick={onSend}
-                    disabled={sending}
-                    aria-busy={sending}
-                    className="flex h-16 w-full items-center justify-between gap-3 rounded-2xl bg-foreground px-5 text-background disabled:opacity-70"
+                    loading={sending}
+                    className="h-16 w-full justify-between gap-3 px-5"
                 >
                     {sending ? (
-                        <span className="flex items-center gap-2 text-[17px] font-bold">
-                            <Loader2 className="size-5 animate-spin" aria-hidden="true" />
-                            Gönderiliyor…
-                        </span>
+                        <span className="text-title font-bold">Gönderiliyor…</span>
                     ) : (
                         <span className="flex flex-col items-start">
-                            <span className="text-[17px] font-bold">Mutfağa gönder ({count})</span>
-                            {noteCount > 0 && <span className="text-[13px] opacity-75">{noteCount} notlu satır</span>}
+                            <span className="text-title font-bold">Mutfağa gönder ({count})</span>
+                            {noteCount > 0 && <span className="text-label font-medium opacity-80">{noteCount} notlu satır</span>}
                         </span>
                     )}
-                    <span className="text-xl font-bold">{formatPrice(total)} ₺</span>
-                </button>
+                    <span className="ml-auto text-title font-bold tabular-nums">{formatPrice(total)} ₺</span>
+                </Button>
             )}
         </div>
     );

@@ -1,35 +1,38 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
+import { ChevronRight, ReceiptText } from 'lucide-react';
 import { orderService } from '@/features/orders/api/orderService';
 import { shiftService } from '@/features/cashier/api/shiftService';
 import { tableService } from '@/features/tables/api/tableService';
 import { userService } from '@/features/users/api/userService';
 import { ALL_CASHIER_PERMISSIONS, cashierPermissionsOf, type CashierPermissions } from '@/features/users/types';
 import type { Order } from '@/features/orders/types';
-import type { PaymentMethod, ShiftSummary, ShiftTransaction } from '@/features/cashier/types';
+import type { ShiftSummary, ShiftTransaction } from '@/features/cashier/types';
 import type { Table } from '@/features/tables/types';
 import PaymentPanel from './components/PaymentPanel';
 import TransactionDetailPanel from './components/TransactionDetailPanel';
+import PaymentMethodBadge from './components/PaymentMethodBadge';
 import OnlineOrdersBoard from '@/features/delivery/components/OnlineOrdersBoard';
 import { useNewOnlineOrderCounts } from '@/features/delivery/onlineOrdersHub';
 import TableTransferModal from '@/features/tables/components/TableTransferModal';
 import HeaderStatCounter from '@/components/layout/HeaderStatCounter';
 import { createHubConnection } from '@/lib/signalrConnection';
 import { useActiveShift } from '@/features/cashier/context/activeShiftStore';
-import { formatAmount, formatElapsed } from '@/lib/format';
+import { formatAmount, formatElapsed, formatTime } from '@/lib/format';
+import { useLoader } from '@/lib/useLoader';
 import { cn } from '@/lib/utils';
 import BillHintBadge from '@/features/tables/components/BillHintBadge';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Modal, ModalPanel, ModalTitle } from '@/components/ui/modal';
+import { InlineError } from '@/components/ui/page-state';
+import { QueryState } from '@/components/ui/query-state';
+import { Skeleton, SkeletonCards } from '@/components/ui/skeleton';
 
 const OrderStatus = { Served: 5 } as const;
-
-const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = { 1: 'KART', 2: 'NAKİT', 3: 'QR', 4: 'IBAN' };
-const PAYMENT_METHOD_COLORS: Record<PaymentMethod, string> = {
-    1: 'bg-rb-accent-bg text-rb-accent',
-    2: 'bg-rb-green-bg text-rb-green',
-    3: 'bg-rb-amber-bg text-rb-amber',
-    4: 'bg-rb-purple-bg text-rb-purple',
-};
 
 function formatShortName(fullName: string): string {
     const parts = fullName.trim().split(' ').filter(Boolean);
@@ -40,6 +43,27 @@ function formatShortName(fullName: string): string {
 /** Kasiyer ekranının ikinci sekmesi (?sekme=paket): online paket siparişler; kurye kasası panonun içinde. */
 const DELIVERY_TAB = 'paket';
 
+// Sağdan açılan paneller (ödeme, işlem ayrıntısı): Modal variant="sheet"; kasada en üstte ve biraz daha koyu karartma.
+const SHEET_OVERLAY = 'z-80 bg-black/60';
+
+/** Koyu özet çubuğunda bir değer: veri gelmeden "0 ₺" yerine iskelet, hata varsa "—". */
+function ShiftStat({ label, value, ready, failed, valueClassName }: {
+    label: string; value: string; ready: boolean; failed: boolean; valueClassName?: string;
+}) {
+    return (
+        <div>
+            {ready ? (
+                <p className={cn('font-serif text-title font-bold tabular-nums text-sidebar-foreground', valueClassName)}>{value}</p>
+            ) : failed ? (
+                <p className="font-serif text-title font-bold text-sidebar-foreground/60">—</p>
+            ) : (
+                <Skeleton className="my-0.5 h-5 w-20 bg-sidebar-foreground/15" />
+            )}
+            <p className="mt-0.5 text-xs text-sidebar-foreground/70">{label}</p>
+        </div>
+    );
+}
+
 export default function CashierDashboardPage() {
     const { shift } = useActiveShift();
     const [params, setParams] = useSearchParams();
@@ -49,14 +73,31 @@ export default function CashierDashboardPage() {
     const [shiftTransactions, setShiftTransactions] = useState<ShiftTransaction[]>([]);
     const [shiftSummary, setShiftSummary] = useState<ShiftSummary | null>(null);
     const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+    // Ödeme panelinde kaybedilecek hazırlık (bölme, indirim, yazılan nakit) varken dışarı dokunma paneli kapatmaz.
+    const [paymentDirty, setPaymentDirty] = useState(false);
     const [selectedTransaction, setSelectedTransaction] = useState<ShiftTransaction | null>(null);
     const [transferSourceOrder, setTransferSourceOrder] = useState<Order | null>(null);
     const [now, setNow] = useState(() => Date.now());
-    const [loadFailed, setLoadFailed] = useState(false);
     // Yöneticinin verdiği kasiyer yetkileri; yetkisiz işlemin düğmesi gizlenir, sunucu da aynı kuralı uygular.
     const [permissions, setPermissions] = useState<CashierPermissions>(ALL_CASHIER_PERMISSIONS);
     // Paket yetkisi olmayan kasiyerde "Paket siparişler" sekmesi yoktur; adres ?sekme=paket olsa da masalar açılır.
     const deliveryTab = permissions.canViewDelivery && params.get('sekme') === DELIVERY_TAB;
+
+    // Ödeme bekleyen masalar: yükleniyor / hata / boş / veri ayrı (açılışta "Açık masa yok" görünmez).
+    const ordersLoad = useLoader(async () => {
+        setServedOrders(await orderService.getAllOrdersToCashier());
+    }, shift?.id ?? '');
+
+    // Vardiya özeti + son işlemler: üstteki çubuk ve sağ sütun. Hata bu bölümde InlineError ile gösterilir.
+    const shiftLoad = useLoader(async () => {
+        if (!shift) return;
+        const [transactions, summary] = await Promise.all([
+            shiftService.getShiftTransactions(shift.id),
+            shiftService.getShiftSummary(shift.id),
+        ]);
+        setShiftTransactions(transactions.slice(0, 10));
+        setShiftSummary(summary);
+    }, shift?.id ?? '');
 
     useEffect(() => {
         userService.getCurrentUser()
@@ -69,29 +110,11 @@ export default function CashierDashboardPage() {
         return () => clearInterval(interval);
     }, []);
 
-    const refreshTransactions = () => {
-        if (!shift) return;
-        shiftService.getShiftTransactions(shift.id)
-            .then(data => setShiftTransactions(data.slice(0, 10)))
-            .catch(() => {});
-        shiftService.getShiftSummary(shift.id)
-            .then(setShiftSummary)
-            .catch(() => {});
-    };
-
-    const loadOrders = () => {
-        orderService.getAllOrdersToCashier()
-            .then(orders => { setServedOrders(orders); setLoadFailed(false); })
-            .catch(() => setLoadFailed(true));
-    };
-
+    // Masa listesi yalnız "Masayı Taşı" penceresi için.
     useEffect(() => {
-        loadOrders();
         tableService.getTables()
             .then(setTables)
             .catch(() => {});
-        refreshTransactions();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [shift]);
 
     useEffect(() => {
@@ -112,16 +135,14 @@ export default function CashierDashboardPage() {
         });
     }, [shiftTransactions]);
 
-    // Effect Event: hub bağlantısı bir kez kurulur ama handler her çağrıda güncel vardiyayı (shift) görür.
-    // Düz closure'da mount anındaki shift (çoğunlukla henüz null) kalıyor, işlemler yenilenmiyordu.
+    // Effect Event: hub bağlantısı bir kez kurulur ama handler her çağrıda güncel yükleyicileri görür.
+    // Yenileme başarısız olursa ekrandaki veri kalır, üstte "Son veriler alınamadı" şeridi çıkar.
     const handleOrdersChanged = useEffectEvent(() => {
-        orderService.getAllOrdersToCashier()
-            .then(setServedOrders)
-            .catch(() => {});
+        void ordersLoad.reload();
         tableService.getTables()
             .then(setTables)
             .catch(() => {});
-        refreshTransactions();
+        void shiftLoad.reload();
     });
 
     useEffect(() => {
@@ -134,12 +155,20 @@ export default function CashierDashboardPage() {
         return () => { cancelled = true; stop(); };
     }, []);
 
-    const handlePaymentComplete = (orderId: number) => {
-        setServedOrders(prev => prev.filter(o => o.id !== orderId));
+    const closePayment = () => {
         setSelectedOrder(null);
-        refreshTransactions();
+        setPaymentDirty(false);
     };
 
+    const handlePaymentComplete = (orderId: number) => {
+        setServedOrders(prev => prev.filter(o => o.id !== orderId));
+        closePayment();
+        void shiftLoad.reload();
+    };
+
+    const ordersReady = ordersLoad.status === 'ready';
+    const shiftReady = shiftLoad.status === 'ready';
+    const shiftFailed = shiftLoad.status === 'error';
     const shiftRevenue = shiftSummary?.total ?? 0;
     const shiftTransactionCount = shiftSummary?.transactionCount ?? 0;
     const shiftAvgTicket = shiftTransactionCount > 0 ? shiftRevenue / shiftTransactionCount : 0;
@@ -150,40 +179,34 @@ export default function CashierDashboardPage() {
 
     return (
         <>
-            {/* Header stats portal */}
+            {/* Üst çubuktaki sayaçlar: veri gelmeden "0" gösterilmez. */}
             {statsSlot && createPortal(
                 <>
-                    <HeaderStatCounter label="Açık Masa" count={servedOrders.length} color="text-rb-amber" />
-                    <HeaderStatCounter label="Bekleyen Ödeme" count={servedOrders.filter(o => o.status === OrderStatus.Served).length} color="text-rb-accent" />
-                    <HeaderStatCounter label="Tamamlanan" count={shiftSummary?.transactionCount ?? 0} color="text-rb-green" />
+                    {ordersReady && (
+                        <>
+                            <HeaderStatCounter label="Açık Masa" count={servedOrders.length} color="text-rb-amber" />
+                            <HeaderStatCounter label="Bekleyen Ödeme" count={servedOrders.filter(o => o.status === OrderStatus.Served).length} color="text-rb-info" />
+                        </>
+                    )}
+                    {shiftReady && (
+                        <HeaderStatCounter label="Tamamlanan" count={shiftTransactionCount} color="text-rb-green" />
+                    )}
                 </>,
                 statsSlot
             )}
 
-            {/* Dark stats bar */}
-            <div className="bg-sidebar px-4 sm:px-6 py-3 sm:py-4 grid grid-cols-2 gap-y-3 gap-x-6 sm:flex sm:items-center sm:gap-8 shrink-0">
-                <div>
-                    <p className="text-lg font-serif font-bold text-sidebar-foreground">{formatAmount(shiftRevenue)} ₺</p>
-                    <p className="text-xs text-sidebar-foreground/60 mt-0.5">Vardiya Cirosu</p>
-                </div>
-                <div className="hidden sm:block w-px h-8 bg-white/15" />
-                <div>
-                    <p className="text-lg font-serif font-bold text-sidebar-foreground">{shiftTransactionCount}</p>
-                    <p className="text-xs text-sidebar-foreground/60 mt-0.5">İşlem</p>
-                </div>
-                <div className="hidden sm:block w-px h-8 bg-white/15" />
-                <div>
-                    <p className="text-lg font-serif font-bold text-sidebar-foreground">{formatAmount(shiftAvgTicket)} ₺</p>
-                    <p className="text-xs text-sidebar-foreground/60 mt-0.5">Ortalama</p>
-                </div>
-                <div className="hidden sm:block w-px h-8 bg-white/15" />
-                <div>
-                    <p className="text-lg font-serif font-bold text-rb-green">{formatAmount(cashCollected)} ₺</p>
-                    <p className="text-xs text-sidebar-foreground/60 mt-0.5">Nakit Tahsilat</p>
-                </div>
+            {/* Koyu özet çubuğu */}
+            <div className="grid shrink-0 grid-cols-2 gap-x-6 gap-y-3 bg-sidebar px-4 py-3 sm:flex sm:items-center sm:gap-8 sm:px-6 sm:py-4">
+                <ShiftStat label="Vardiya cirosu" value={`${formatAmount(shiftRevenue)} ₺`} ready={shiftReady} failed={shiftFailed} />
+                <div className="hidden h-8 w-px bg-sidebar-foreground/15 sm:block" aria-hidden="true" />
+                <ShiftStat label="İşlem" value={String(shiftTransactionCount)} ready={shiftReady} failed={shiftFailed} />
+                <div className="hidden h-8 w-px bg-sidebar-foreground/15 sm:block" aria-hidden="true" />
+                <ShiftStat label="Ortalama" value={`${formatAmount(shiftAvgTicket)} ₺`} ready={shiftReady} failed={shiftFailed} />
+                <div className="hidden h-8 w-px bg-sidebar-foreground/15 sm:block" aria-hidden="true" />
+                <ShiftStat label="Nakit tahsilat" value={`${formatAmount(cashCollected)} ₺`} ready={shiftReady} failed={shiftFailed} valueClassName="text-rb-green" />
             </div>
 
-            {/* Sekmeler: masalar / online paket siparişler */}
+            {/* Sekmeler: masalar / online paket siparişler (koyu yazı + koyu alt çizgi, DESIGN.md "Seçili durum") */}
             <div className="flex shrink-0 gap-1 border-b border-border px-4 pt-2 sm:px-6" role="tablist" aria-label="Kasa ekranı">
                 {([[false, 'Masalar'], [true, 'Paket siparişler']] as const).filter(([isDelivery]) => !isDelivery || permissions.canViewDelivery).map(([isDelivery, label]) => (
                     <button
@@ -193,13 +216,13 @@ export default function CashierDashboardPage() {
                         aria-selected={deliveryTab === isDelivery}
                         onClick={() => setParams(isDelivery ? { sekme: DELIVERY_TAB } : {})}
                         className={cn(
-                            '-mb-px flex min-h-11 items-center gap-1.5 border-b-2 px-3 text-sm font-semibold transition-colors',
-                            deliveryTab === isDelivery ? 'border-rb-gold text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
+                            '-mb-px flex min-h-11 items-center gap-1.5 rounded-t-lg border-b-2 px-3 text-body font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50',
+                            deliveryTab === isDelivery ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
                         )}
                     >
                         {label}
                         {isDelivery && newDeliveryCount > 0 && (
-                            <span className="rounded-full bg-rb-accent px-1.5 text-xs font-bold tabular-nums text-rb-accent-foreground">{newDeliveryCount}</span>
+                            <Badge variant="solid" className="tabular-nums">{newDeliveryCount}</Badge>
                         )}
                     </button>
                 ))}
@@ -207,181 +230,177 @@ export default function CashierDashboardPage() {
 
             {/* İçerik */}
             {deliveryTab ? <OnlineOrdersBoard canBlockPhone={false} /> : (
-            <div className="flex flex-col lg:flex-row flex-1 overflow-y-auto lg:overflow-hidden">
+            <div className="flex flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
                 {/* Sol: Ödeme bekleyen masalar */}
-                <div className="lg:flex-1 lg:overflow-y-auto p-4 sm:p-6">
-                    <div className="flex items-center gap-2 mb-5">
-                        <h2 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">
-                            Ödeme Bekleyen Masalar
-                        </h2>
-                        {servedOrders.length > 0 && (
-                            <span className="bg-rb-amber-bg text-rb-amber text-xs font-bold px-1.5 py-0.5 rounded">
-                                {servedOrders.length}
-                            </span>
+                <section aria-labelledby="cashier-tables-title" className="p-4 sm:p-6 lg:flex-1 lg:overflow-y-auto">
+                    <div className="mb-4 flex items-center gap-2">
+                        <h2 id="cashier-tables-title" className="text-title font-semibold text-foreground">Ödeme bekleyen masalar</h2>
+                        {ordersReady && servedOrders.length > 0 && (
+                            <Badge variant="warning" className="tabular-nums">{servedOrders.length}</Badge>
                         )}
                     </div>
 
-                    {loadFailed && servedOrders.length === 0 ? (
-                        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-rb-red/30 bg-rb-red-bg px-4 py-3">
-                            <p className="text-sm text-foreground">Masalar yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.</p>
-                            <button
-                                type="button"
-                                onClick={loadOrders}
-                                className="h-11 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
-                            >
-                                Tekrar dene
-                            </button>
-                        </div>
-                    ) : servedOrders.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">Açık masa yok.</p>
-                    ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                            {/* Garsonun "Hesap iste" dediği masalar önce, en eski istek en üstte. */}
-                            {[...servedOrders].sort((a, b) =>
-                                (a.billRequestedAt ? 0 : 1) - (b.billRequestedAt ? 0 : 1)
-                                || (a.billRequestedAt ?? '').localeCompare(b.billRequestedAt ?? '')
-                            ).map(order => (
-                                <div
-                                    key={order.id}
-                                    className={`bg-card border rounded-2xl p-4 flex flex-col gap-3 hover:shadow-md transition-shadow ${order.billRequestedAt ? 'border-rb-accent/60 ring-1 ring-rb-accent/30' : ''}`}
-                                >
-                                    <div className="flex items-start justify-between gap-2">
-                                        <span className="font-serif font-bold text-lg text-foreground">
-                                            {order.tableName}
-                                        </span>
-                                        {order.billRequestedAt && (
-                                            <span className="shrink-0 rounded-full bg-rb-accent-bg px-2 py-0.5 text-xs font-bold text-rb-accent">
-                                                Hesap istendi · {formatElapsed(order.billRequestedAt, now)}
-                                            </span>
-                                        )}
-                                    </div>
-
-                                    {order.billRequestedAt && (
-                                        <BillHintBadge paymentHint={order.billPaymentHint} splitCount={order.billSplitCount} className="-mt-1 self-start" />
-                                    )}
-                                    <p className="text-2xl font-serif font-bold text-foreground">
-                                        {formatAmount(order.totalPrice)} ₺
-                                    </p>
-                                    {(order.paidAmount ?? 0) > 0 && (
-                                        <p className="-mt-2 text-sm font-semibold tabular-nums">
-                                            <span className="text-rb-green">Ödenen {formatAmount(order.paidAmount ?? 0)} ₺</span>
-                                            <span className="text-muted-foreground"> · </span>
-                                            <span className="text-foreground">Kalan {formatAmount(order.remainingAmount ?? order.totalPrice)} ₺</span>
-                                        </p>
-                                    )}
-
-                                    <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                        <span>{order.createdByUserName} · {formatElapsed(order.createdAt, now)}</span>
-                                        <span>{order.orderItems.length} ürün</span>
-                                    </div>
-
-                                    {/* Masayı Taşı · Ödeme Al — admin masa paneliyle aynı sıra.
-                                        "Siparişi İptal Et" kasiyer rolüne kapalı (/order/cancel); "Masayı Taşı" yetkiye bağlı. */}
-                                    <div className="flex gap-2 mt-auto">
-                                        {permissions.canTransferTables && (
-                                            <button
-                                                onClick={() => setTransferSourceOrder(order)}
-                                                className="flex-1 basis-0 min-w-0 min-h-12 px-2 border border-border hover:bg-muted text-foreground text-sm font-semibold leading-tight rounded-xl transition-colors"
-                                            >
-                                                Masayı Taşı
-                                            </button>
-                                        )}
-                                        <button
-                                            onClick={() => setSelectedOrder(order)}
-                                            className="flex-1 basis-0 min-w-0 min-h-12 px-2 bg-rb-gold hover:opacity-90 text-rb-gold-foreground text-sm font-semibold leading-tight rounded-xl transition-colors"
-                                        >
-                                            Ödeme Al
-                                        </button>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-
-                {/* Sağ: Vardiya işlemleri */}
-                <div className="lg:w-72 xl:w-80 border-t lg:border-t-0 lg:border-l shrink-0 lg:overflow-y-auto p-4 sm:p-6">
-                    <h2 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-5">
-                        Vardiya İşlemleri
-                    </h2>
-
-                    {shiftTransactions.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">Bu vardiyada henüz işlem yok.</p>
-                    ) : (
-                        <div className="divide-y divide-border">
-                            {shiftTransactions.map(txn => {
-                                const time = new Date(txn.createdAt)
-                                    .toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-                                return (
-                                    <div key={txn.id} className="py-3.5 first:pt-0 last:pb-0">
-                                        <div className="flex items-center gap-3">
-                                            <span className="text-xs font-medium text-muted-foreground bg-muted rounded-md px-2 py-1.5 shrink-0 tabular-nums">
-                                                {time}
-                                            </span>
-                                            <div className="flex-1 min-w-0">
-                                                <p className="text-sm font-bold text-foreground truncate">
-                                                    {txn.tableName || 'Masa —'}
-                                                </p>
-                                                <p className="text-xs text-muted-foreground truncate">
-                                                    {[formatShortName(txn.createdByUserName), `${txn.itemCount} ürün`].filter(Boolean).join(' · ')}
-                                                </p>
-                                            </div>
-                                            <div className="flex flex-col items-end gap-1 shrink-0">
-                                                <span className={`text-xs font-bold px-2 py-0.5 rounded ${PAYMENT_METHOD_COLORS[txn.method]}`}>
-                                                    {PAYMENT_METHOD_LABELS[txn.method]}
-                                                </span>
-                                                <span className="text-base font-serif font-bold text-foreground">{formatAmount(txn.amount)} ₺</span>
-                                            </div>
+                    <QueryState size="touch"
+                        state={ordersLoad}
+                        errorTitle="Masalar yüklenemedi"
+                        isEmpty={servedOrders.length === 0}
+                        empty={(
+                            <EmptyState
+                                icon={ReceiptText}
+                                title="Açık masa yok"
+                                description="Garson siparişi açtığında masa burada görünür; hesap istenen masalar en üstte."
+                            />
+                        )}
+                        loading={<SkeletonCards count={4} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" cardClassName="h-56" />}
+                    >
+                        {() => (
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                                {/* Garsonun "Hesap iste" dediği masalar önce, en eski istek en üstte. */}
+                                {[...servedOrders].sort((a, b) =>
+                                    (a.billRequestedAt ? 0 : 1) - (b.billRequestedAt ? 0 : 1)
+                                    || (a.billRequestedAt ?? '').localeCompare(b.billRequestedAt ?? '')
+                                ).map(order => (
+                                    <Card key={order.id} className="gap-3">
+                                        <div className="flex items-start justify-between gap-2">
+                                            <h3 className="font-serif text-title font-bold text-foreground">{order.tableName}</h3>
+                                            {order.billRequestedAt && (
+                                                <Badge variant="info" size="lg" className="tabular-nums">
+                                                    Hesap istendi · {formatElapsed(order.billRequestedAt, now)}
+                                                </Badge>
+                                            )}
                                         </div>
 
-                                        <button
-                                            onClick={() => setSelectedTransaction(txn)}
-                                            className="mt-1 ml-13 min-h-9 text-xs font-medium text-rb-accent hover:underline"
-                                        >
-                                            Detayı gör
-                                        </button>
-                                    </div>
-                                );
-                            })}
-                        </div>
+                                        {order.billRequestedAt && (
+                                            <BillHintBadge paymentHint={order.billPaymentHint} splitCount={order.billSplitCount} className="-mt-1 self-start" />
+                                        )}
+                                        <p className="font-serif text-heading font-bold tabular-nums text-foreground">
+                                            {formatAmount(order.totalPrice)} ₺
+                                        </p>
+                                        {(order.paidAmount ?? 0) > 0 && (
+                                            <p className="-mt-2 text-label font-semibold tabular-nums">
+                                                <span className="text-rb-green">Ödenen {formatAmount(order.paidAmount ?? 0)} ₺</span>
+                                                <span className="text-muted-foreground"> · </span>
+                                                <span className="text-foreground">Kalan {formatAmount(order.remainingAmount ?? order.totalPrice)} ₺</span>
+                                            </p>
+                                        )}
+
+                                        <div className="flex items-center justify-between text-xs text-muted-foreground">
+                                            <span>{order.createdByUserName} · {formatElapsed(order.createdAt, now)}</span>
+                                            <span>{order.orderItems.length} ürün</span>
+                                        </div>
+
+                                        {/* Masayı Taşı · Ödeme Al — admin masa paneliyle aynı sıra.
+                                            "Siparişi İptal Et" kasiyer rolüne kapalı (/order/cancel); "Masayı Taşı" yetkiye bağlı. */}
+                                        <div className="mt-auto flex gap-2">
+                                            {permissions.canTransferTables && (
+                                                <Button
+                                                    variant="secondary"
+                                                    size="touch"
+                                                    onClick={() => setTransferSourceOrder(order)}
+                                                    className="min-w-0 flex-1 basis-0 px-2"
+                                                >
+                                                    Masayı taşı
+                                                </Button>
+                                            )}
+                                            <Button
+                                                variant="primary"
+                                                size="touch"
+                                                onClick={() => setSelectedOrder(order)}
+                                                className="min-w-0 flex-1 basis-0 px-2"
+                                            >
+                                                Ödeme al
+                                            </Button>
+                                        </div>
+                                    </Card>
+                                ))}
+                            </div>
+                        )}
+                    </QueryState>
+                </section>
+
+                {/* Sağ: Vardiya işlemleri */}
+                <section aria-labelledby="cashier-txn-title" className="shrink-0 border-t border-border p-4 sm:p-6 lg:w-72 lg:overflow-y-auto lg:border-t-0 lg:border-l xl:w-80">
+                    <h2 id="cashier-txn-title" className="mb-4 text-title font-semibold text-foreground">Vardiya işlemleri</h2>
+
+                    {shiftLoad.error != null && (
+                        <InlineError size="touch"
+                            message="Vardiya özeti yüklenemedi."
+                            onRetry={() => void shiftLoad.reload()}
+                            retrying={shiftLoad.refreshing || shiftLoad.status === 'loading'}
+                            className="mb-4"
+                        />
                     )}
-                </div>
+
+                    {shiftLoad.status === 'loading' ? (
+                        <div role="status" aria-label="Yükleniyor" className="space-y-3">
+                            {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-14 rounded-xl" />)}
+                        </div>
+                    ) : shiftFailed ? null : shiftTransactions.length === 0 ? (
+                        <p className="text-body text-muted-foreground">Bu vardiyada henüz işlem yok.</p>
+                    ) : (
+                        <ul className="-mx-2 divide-y divide-border">
+                            {shiftTransactions.map(txn => (
+                                <li key={txn.id}>
+                                    <button
+                                        type="button"
+                                        onClick={() => setSelectedTransaction(txn)}
+                                        aria-label={`${txn.tableName || 'Masa'} işleminin detayı`}
+                                        className="flex min-h-14 w-full items-center gap-3 rounded-lg px-2 py-3 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+                                    >
+                                        <span className="shrink-0 rounded-md bg-muted px-2 py-1.5 text-xs font-medium tabular-nums text-muted-foreground">
+                                            {formatTime(txn.createdAt)}
+                                        </span>
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block truncate text-body font-semibold text-foreground">
+                                                {txn.tableName || 'Masa —'}
+                                            </span>
+                                            <span className="block truncate text-xs text-muted-foreground">
+                                                {[formatShortName(txn.createdByUserName), `${txn.itemCount} ürün`].filter(Boolean).join(' · ')}
+                                            </span>
+                                        </span>
+                                        <span className="flex shrink-0 flex-col items-end gap-1">
+                                            <PaymentMethodBadge method={txn.method} />
+                                            <span className="font-serif text-body font-bold tabular-nums text-foreground">{formatAmount(txn.amount)} ₺</span>
+                                        </span>
+                                        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
             </div>
             )}
 
-            {/* Ödeme paneli overlay */}
+            {/* Ödeme paneli: hazırlık (bölme, indirim, nakit) varken dışarı dokunma ve Escape kapatmaz. */}
             {selectedOrder && (
-                <>
-                    <div
-                        className="fixed inset-0 z-30 bg-black/60 backdrop-blur-[3px] animate-in fade-in duration-200"
-                        onClick={() => setSelectedOrder(null)}
-                    />
-                    <div className="fixed top-0 right-0 bottom-0 z-30 w-full max-w-full sm:w-190 lg:w-240 bg-[#FFFDF8] dark:bg-[#1C1712] border-l border-border shadow-[0_24px_64px_rgba(0,0,0,0.35)] animate-in slide-in-from-right duration-300">
+                <Modal variant="sheet" onClose={closePayment} dirty={paymentDirty} overlayClassName={SHEET_OVERLAY}>
+                    <ModalPanel variant="sheet" className="w-full sm:w-190 lg:w-240">
+                        <ModalTitle className="sr-only">
+                            {selectedOrder.tableName ? `${selectedOrder.tableName} · Ödeme` : 'Ödeme'}
+                        </ModalTitle>
                         <PaymentPanel
                             order={selectedOrder}
-                            onClose={() => setSelectedOrder(null)}
+                            onClose={closePayment}
                             onComplete={handlePaymentComplete}
                             canDiscount={permissions.canApplyDiscount}
                             maxDiscountPercent={permissions.maxDiscountPercent}
+                            onDirtyChange={setPaymentDirty}
                         />
-                    </div>
-                </>
+                    </ModalPanel>
+                </Modal>
             )}
 
-            {/* İşlem detay paneli overlay */}
+            {/* İşlem detay paneli */}
             {selectedTransaction && (
-                <>
-                    <div
-                        className="fixed inset-0 z-30 bg-black/60 backdrop-blur-[3px] animate-in fade-in duration-200"
-                        onClick={() => setSelectedTransaction(null)}
-                    />
-                    <div className="fixed top-0 right-0 bottom-0 z-30 w-full max-w-full sm:w-110 bg-[#FFFDF8] dark:bg-[#1C1712] border-l border-border shadow-[0_24px_64px_rgba(0,0,0,0.35)] animate-in slide-in-from-right duration-300">
+                <Modal variant="sheet" onClose={() => setSelectedTransaction(null)} overlayClassName={SHEET_OVERLAY}>
+                    <ModalPanel variant="sheet" className="w-full sm:w-110">
                         <TransactionDetailPanel
                             transaction={selectedTransaction}
                             onClose={() => setSelectedTransaction(null)}
                         />
-                    </div>
-                </>
+                    </ModalPanel>
+                </Modal>
             )}
 
             {/* Masayı Taşı modalı */}
@@ -395,7 +414,7 @@ export default function CashierDashboardPage() {
                         onClose={() => setTransferSourceOrder(null)}
                         onDone={async () => {
                             setTransferSourceOrder(null);
-                            await orderService.getAllOrdersToCashier().then(setServedOrders).catch(() => {});
+                            await ordersLoad.reload();
                             await tableService.getTables().then(setTables).catch(() => {});
                         }}
                     />

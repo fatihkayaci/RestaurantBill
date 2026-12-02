@@ -25,7 +25,7 @@ function WaiterSoundToggle() {
             aria-label="Uyarı sesi (QR sipariş, garson çağrısı, hesap isteği, ürün hazır)"
             title={state === 'locked' ? 'Tarayıcı sesi bekletiyor; açmak için dokunun' : on ? 'Sesi kapat' : 'Sesi aç'}
             className={cn(
-                'flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-sm font-semibold transition-colors sm:px-3',
+                'flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-label font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:px-3',
                 on
                     ? 'border-white/10 bg-white/[0.03] text-sidebar-foreground/75 hover:bg-white/[0.06]'
                     : 'border-rb-gold/45 bg-rb-gold/15 text-rb-gold hover:bg-rb-gold/25'
@@ -44,7 +44,7 @@ export default function WaiterLayout() {
             roleLabel="Garson"
             large
             actions={<WaiterSoundToggle />}
-            className="h-dvh min-h-0 bg-[#F1ECE4] dark:bg-background"
+            className="h-dvh min-h-0 bg-background"
             bodyClassName="flex min-h-0 flex-col overflow-hidden"
         >
             <ItemReadyAlerts />

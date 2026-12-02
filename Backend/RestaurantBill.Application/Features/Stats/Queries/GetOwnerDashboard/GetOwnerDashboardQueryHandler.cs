@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using RestaurantBill.Application.Common;
 using RestaurantBill.Application.DTOs.Stats;
 using RestaurantBill.Application.Interfaces;
 using RestaurantBill.Domain.Entities;
@@ -71,9 +72,11 @@ namespace RestaurantBill.Application.Features.Stats.Queries.GetOwnerDashboard
                 .Select(t => new TableRow(t.Region.BranchId, t.Status))
                 .ToListAsync(cancellationToken);
 
-            List<UserBranch> staff = await _db.UserBranches
+            List<Guid> staffBranchIds = await _db.UserBranches
                 .AsNoTracking()
-                .Where(s => branchIds.Contains(s.BranchId) && s.IsActive)
+                .CurrentStaff()
+                .Where(s => branchIds.Contains(s.BranchId))
+                .Select(s => s.BranchId)
                 .ToListAsync(cancellationToken);
 
             List<Guid> pendingOrderBranchIds = await _db.Orders
@@ -158,7 +161,7 @@ namespace RestaurantBill.Application.Features.Stats.Queries.GetOwnerDashboard
                     TodayOrders = orders,
                     TodayOrdersChangePercent = PercentChange(orders, ordersLastWeek),
                     AvgBasket = orders > 0 ? revenue / orders : 0,
-                    StaffCount = staff.Count(s => s.BranchId == b.Id),
+                    StaffCount = staffBranchIds.Count(id => id == b.Id),
                     OpenTables = openTables,
                     TotalTables = totalTables,
                     PendingOrders = pendingOrderBranchIds.Count(id => id == b.Id),

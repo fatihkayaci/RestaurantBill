@@ -29,7 +29,7 @@ export function Price({ value, className, from = false }: { value: number; class
 /** "Öneri" etiketi: restoranın öne çıkardığı kalem. Yıldız hiçbir yerde yazısız durmaz. */
 export function RecommendTag({ className }: { className?: string }) {
     return (
-        <span className={cn('inline-flex items-center gap-1 rounded-full bg-[var(--site-accent-soft)] px-2 py-0.5 align-middle text-[11px] font-extrabold text-[var(--site-accent-text)]', className)}>
+        <span className={cn('inline-flex items-center gap-1 rounded-full bg-[var(--site-accent-soft)] px-2 py-0.5 align-middle text-xs font-extrabold text-[var(--site-accent-text)]', className)}>
             <Star className="h-3 w-3 fill-current" aria-hidden="true" />Öneri
         </span>
     );
@@ -39,7 +39,7 @@ export function RecommendTag({ className }: { className?: string }) {
 export function RegularPrice({ item }: { item: QrItem }) {
     if (item.regularPrice == null) return null;
     return (
-        <span className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-[var(--site-muted)] line-through">
+        <span className="whitespace-nowrap text-label font-semibold tabular-nums text-[var(--site-muted)] line-through">
             <span className="sr-only">Ayrı ayrı </span>{formatPrice(item.regularPrice)} ₺
         </span>
     );
@@ -55,7 +55,7 @@ export function BrandMark({ className }: { className?: string }) {
     return (
         <span aria-hidden="true" className={cn('flex shrink-0 items-center justify-center overflow-hidden rounded-full',
             showLogo ? 'border border-[var(--site-border)] bg-[var(--site-card)] p-1.5'
-                : 'bg-[var(--site-accent-soft)] font-[family-name:var(--site-serif,Fraunces,Georgia,serif)] text-[17px] font-bold text-[var(--site-accent-text)]',
+                : 'bg-[var(--site-accent-soft)] font-[family-name:var(--site-serif,Fraunces,Georgia,serif)] text-title font-bold text-[var(--site-accent-text)]',
             className)}>
             {showLogo ? <img src={logoUrl} alt="" className="h-full w-full object-contain" onError={() => setFailedUrl(logoUrl)} /> : initials(name)}
         </span>
@@ -126,7 +126,7 @@ export function Stepper({ value, name, onMinus, onPlus, min = 0, compact = false
                 className={cn('flex h-11 w-11 items-center justify-center rounded-full text-[var(--site-text)] disabled:opacity-35', focusRing)}>
                 <Minus className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
             </button>
-            <span className="min-w-6 text-center text-base font-extrabold tabular-nums" aria-live="polite">
+            <span className="min-w-6 text-center text-body font-extrabold tabular-nums" aria-live="polite">
                 <span className="sr-only">{name} adedi: </span>{value}
             </span>
             <button type="button" onClick={onPlus} aria-label={`${name} bir artır`}
@@ -195,7 +195,7 @@ function CardQuantityControl({ name, quantity, onAdd, onRemove, size = 'md', cho
                         <Minus className={size === 'sm' ? 'h-4 w-4' : 'h-[18px] w-[18px]'} strokeWidth={2.75} />
                     </span>
                 </button>
-                <span aria-live="polite" className="min-w-5 text-center text-[15px] font-extrabold tabular-nums text-[var(--site-accent-text)]">
+                <span aria-live="polite" className="min-w-5 text-center text-body font-extrabold tabular-nums text-[var(--site-accent-text)]">
                     <span className="sr-only">Sepette </span>{quantity}<span className="sr-only"> adet</span>
                 </span>
                 {onAdd ? <AddButton label={`${name} bir adet ekle`} onClick={onAdd} size={size} /> : <span className="w-3" aria-hidden="true" />}
@@ -227,17 +227,17 @@ export function ItemCard({ item, quantity, onOpen, onAdd, onRemove, wide = false
                 {item.hasChoices && quantity > 0 && <span className="absolute right-2 top-2"><InCartTag quantity={quantity} /></span>}
             </div>
             <div className="flex flex-1 flex-col gap-1 px-3 pb-2.5 pt-2.5">
-                <h3 className={cn('m-0 line-clamp-2 font-extrabold leading-snug', wide ? 'text-[17px]' : 'text-[15px]')}>
+                <h3 className={cn('m-0 line-clamp-2 font-extrabold leading-snug', wide ? 'text-title' : 'text-body')}>
                     {/* Kartın tamamı ayrıntıyı açar; "+" bunun üstünde kendi düğmesi. */}
                     <button type="button" onClick={onOpen} className={cn('text-left after:absolute after:inset-0 after:content-[""]', focusRing, 'focus-visible:ring-offset-0')}>
                         {item.name}
                     </button>
                 </h3>
-                {item.description && <p className="m-0 line-clamp-2 text-[13px] leading-snug text-[var(--site-sub)]">{item.description}</p>}
+                {item.description && <p className="m-0 line-clamp-2 text-label leading-snug text-[var(--site-sub)]">{item.description}</p>}
                 <div className="mt-auto flex items-end justify-between gap-2 pt-1">
                     <span className="flex min-w-0 flex-col">
                         <RegularPrice item={item} />
-                        <Price value={item.price} from={item.priceFrom} className="text-[16px]" />
+                        <Price value={item.price} from={item.priceFrom} className="text-body" />
                     </span>
                     <CardQuantityControl name={item.name} quantity={quantity} onAdd={onAdd} onRemove={onRemove} choices={item.hasChoices} showInCart={false} />
                 </div>
@@ -255,22 +255,22 @@ export function ItemRow({ item, quantity, onOpen, onAdd, onRemove }: ItemProps) 
             <div className="relative shrink-0">
                 <QrImage src={item.imageUrl} alt="" category={itemCategory(item)} className="h-[68px] w-[76px] rounded-xl" />
                 {item.soldOut && (
-                    <span className="absolute inset-x-1 bottom-1 rounded-md bg-[var(--site-text)] py-0.5 text-center text-[11px] font-bold text-[var(--site-bg)]">Tükendi</span>
+                    <span className="absolute inset-x-1 bottom-1 rounded-md bg-[var(--site-text)] py-0.5 text-center text-xs font-bold text-[var(--site-bg)]">Tükendi</span>
                 )}
             </div>
             <div className="flex min-w-0 flex-1 flex-col">
-                <h3 className="m-0 text-[15px] font-extrabold leading-snug">
+                <h3 className="m-0 text-body font-extrabold leading-snug">
                     <button type="button" onClick={onOpen} className={cn('text-left after:absolute after:inset-0 after:content-[""]', focusRing, 'focus-visible:ring-offset-0')}>
                         {item.name}
                     </button>
                     {item.featured && !item.soldOut && <RecommendTag className="mb-0.5 ml-1.5" />}
                 </h3>
-                {item.description && <p className="m-0 mt-0.5 line-clamp-2 text-[13px] leading-snug text-[var(--site-sub)]">{item.description}</p>}
+                {item.description && <p className="m-0 mt-0.5 line-clamp-2 text-label leading-snug text-[var(--site-sub)]">{item.description}</p>}
                 {/* Kartla aynı yer: fiyat solda altta, ekleme/adet sağda altta. */}
                 <div className="mt-auto flex items-end justify-between gap-2 pt-1">
                     <span className="flex min-w-0 flex-col">
                         <RegularPrice item={item} />
-                        <Price value={item.price} from={item.priceFrom} className="text-[15px]" />
+                        <Price value={item.price} from={item.priceFrom} className="text-body" />
                     </span>
                     <CardQuantityControl name={item.name} quantity={quantity} onAdd={onAdd} onRemove={onRemove} size="sm" choices={item.hasChoices} />
                 </div>
@@ -309,7 +309,7 @@ export function SectionHeader({ id, icon, title, onSeeAll, seeAllLabel = 'Tümü
             </h2>
             {onSeeAll && (
                 <button type="button" onClick={onSeeAll}
-                    className={cn('-mr-2 flex min-h-11 shrink-0 items-center gap-1 rounded-full px-2 text-[13px] font-bold text-[var(--site-accent-text)]', focusRing)}>
+                    className={cn('-mr-2 flex min-h-11 shrink-0 items-center gap-1 rounded-full px-2 text-label font-bold text-[var(--site-accent-text)]', focusRing)}>
                     {seeAllLabel}<ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
             )}
@@ -338,8 +338,8 @@ export function TakeawayToggle({ checked, onChange }: { checked: boolean; onChan
                 <Package className="h-5 w-5" />
             </span>
             <span className="min-w-0 flex-1">
-                <span className="block text-[16px] font-extrabold leading-tight">Paket olsun</span>
-                <span className="mt-0.5 block text-[13px] leading-snug text-[var(--site-sub)]">Masaya servis edilmez, paketlenip size verilir.</span>
+                <span className="block text-body font-extrabold leading-tight">Paket olsun</span>
+                <span className="mt-0.5 block text-label leading-snug text-[var(--site-sub)]">Masaya servis edilmez, paketlenip size verilir.</span>
             </span>
             {track}
         </label>

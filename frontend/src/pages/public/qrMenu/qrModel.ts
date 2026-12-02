@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import type { PublicProduct, PublicSite } from '@/features/customerSite/types';
 import type { OnlineSetMenu } from '@/features/delivery/types';
+import { formatTime } from '@/lib/format';
 
 // Masa QR menüsünün (qrMenu/) veri katmanı: ürünler ve hazır menüler (set) tek bir "kalem" listesine çevrilir; arama,
 // süzgeç, sıralama, öne çıkanlar / popüler bölümleri ve kategori simgeleri burada. React yok.
@@ -188,7 +189,7 @@ export function applyFilters(items: QrItem[], filters: QrFilters): QrItem[] {
 
 /** Hesabın ödenme anı (ISO) → ms; yoksa ya da okunamazsa null. */
 /** Saat:dakika (tr-TR). */
-export const timeOf = (ms: number) => new Date(ms).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+export const timeOf = (ms: number) => formatTime(ms);
 
 export function parsePaidAt(paidAt: string | null | undefined): number | null {
     if (!paidAt) return null;

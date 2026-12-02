@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { getApiErrorMessage } from '@/lib/apiError';
-import { inputClass, labelClass } from '@/lib/formStyles';
+import { DateInput } from '@/components/ui/date-input';
+import { Field } from '@/components/ui/field';
 import { dataManagementService } from '@/features/dataManagement/api/dataManagementService';
 import { HISTORY_GROUPS, type DataOverview, type DataSelection, type DeletionPreview } from '@/features/dataManagement/types';
 import {
-    BranchPicker, ConfirmStep, DoneStep, ExportButton, Notice, OptionList, PrimaryButton, PreviewList, SecondaryButton, StepLabel,
+    BranchPicker, ConfirmStep, DoneStep, ExportButton, Notice, OptionList, PrimaryButton, PreviewList, SecondaryButton, StepLabel, FlowError, groupLabelClass,
 } from './DataFlowParts';
 
 type Step = 'select' | 'preview' | 'confirm' | 'done';
@@ -59,30 +60,32 @@ export default function SelectiveDeleteFlow({ overview, onClose }: { overview: D
                 <StepLabel step={1} total={total} title="Ne silinsin?" />
                 <BranchPicker branches={overview.branches} selected={branchIds} onChange={setBranchIds} />
                 <div className="space-y-2">
-                    {!singleBranch && <p className={labelClass}>Veriler</p>}
+                    {!singleBranch && <p className={groupLabelClass}>Veriler</p>}
                     <OptionList options={overview.groups} selected={groups} onChange={setGroups} />
                 </div>
 
                 {hasHistory && (
                     <div className="space-y-2">
-                        <p className={labelClass}>Geçmiş kayıtlar</p>
+                        <p className={groupLabelClass}>Geçmiş kayıtlar</p>
                         <div className="flex flex-wrap gap-2">
-                            <label className="flex items-center gap-2 text-sm">
-                                <input type="radio" name="history-range" checked={!olderOnly} onChange={() => setOlderOnly(false)} className="accent-[var(--rb-gold)]" />
+                            <label className="flex min-h-9 cursor-pointer items-center gap-2 text-body">
+                                <input type="radio" name="history-range" checked={!olderOnly} onChange={() => setOlderOnly(false)} className="size-4 accent-rb-gold" />
                                 Hepsi
                             </label>
-                            <label className="flex items-center gap-2 text-sm">
-                                <input type="radio" name="history-range" checked={olderOnly} onChange={() => setOlderOnly(true)} className="accent-[var(--rb-gold)]" />
+                            <label className="flex min-h-9 cursor-pointer items-center gap-2 text-body">
+                                <input type="radio" name="history-range" checked={olderOnly} onChange={() => setOlderOnly(true)} className="size-4 accent-rb-gold" />
                                 Şu tarihten eski olanlar
                             </label>
                         </div>
                         {olderOnly && (
-                            <input type="date" className={`${inputClass} max-w-xs`} value={olderThan} onChange={e => setOlderThan(e.target.value)} aria-label="Bu tarihten eski kayıtlar" />
+                            <Field label="Bu tarihten eski kayıtlar" className="max-w-xs">
+                                <DateInput size="sm" value={olderThan} onChange={setOlderThan} />
+                            </Field>
                         )}
                     </div>
                 )}
 
-                {error && <p role="alert" className="text-sm text-rb-red">{error}</p>}
+                {error && <FlowError>{error}</FlowError>}
                 <div className="flex flex-wrap justify-between gap-2">
                     <SecondaryButton onClick={onClose}>Vazgeç</SecondaryButton>
                     <PrimaryButton onClick={loadPreview} disabled={!canContinue || busy}>{busy ? 'Hesaplanıyor...' : 'Devam'}</PrimaryButton>
@@ -126,7 +129,7 @@ export default function SelectiveDeleteFlow({ overview, onClose }: { overview: D
         return (
             <div className="space-y-4">
                 <StepLabel step={3} total={total} title="Onay" />
-                <p className="text-sm text-muted-foreground">{preview.totalCount} kayıt kalıcı olarak silinecek. Bu geri alınamaz.</p>
+                <p className="text-body text-muted-foreground">{preview.totalCount} kayıt kalıcı olarak silinecek. Bu geri alınamaz.</p>
                 <ConfirmStep
                     companyName={overview.companyName}
                     actionLabel="Kalıcı olarak sil"

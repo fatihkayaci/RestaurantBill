@@ -1,11 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
-import { Check, Download, Printer, X } from 'lucide-react';
+import { Check, Download, Printer } from 'lucide-react';
 import { toast } from 'sonner';
-import { Modal, ModalTitle } from '@/components/ui/modal';
+import { Button } from '@/components/ui/button';
+import { Modal, ModalBody, ModalFooter, ModalHeader, ModalPanel } from '@/components/ui/modal';
+import { QueryState } from '@/components/ui/query-state';
+import { SkeletonCards } from '@/components/ui/skeleton';
 import { branchService } from '@/features/branches/api/branchService';
 import type { Region } from '@/features/regions/types';
 import { ROOT_DOMAIN } from '@/lib/tenant';
+import { useLoader } from '@/lib/useLoader';
 import { cn } from '@/lib/utils';
 import type { Table } from '../types';
 
@@ -24,6 +28,7 @@ function fileSafe(name: string) {
 }
 
 // QR'ı masa adı ve bölgesiyle birlikte tek bir beyaz karta çizer: masaya yapıştırılacak hâli.
+// Renkler baskı çıktısının (PNG) renkleridir, ekran teması değil: sabit kalır.
 function drawCard(qr: HTMLCanvasElement, table: Table): HTMLCanvasElement {
     const card = document.createElement('canvas');
     card.width = CARD_W;
@@ -46,19 +51,15 @@ function drawCard(qr: HTMLCanvasElement, table: Table): HTMLCanvasElement {
 // Masalar sayfasından açılır: masaları seç, etiketli QR'ları ZIP olarak indir ya da yazdır.
 export default function BulkTableQrModal({ tables, regions, onClose }: Props) {
     const [slug, setSlug] = useState<string | null>(null);
-    const [loaded, setLoaded] = useState(false);
     const [selected, setSelected] = useState<Set<string>>(() => new Set(tables.map(t => t.id)));
     const [busy, setBusy] = useState(false);
     const canvasRefs = useRef(new Map<string, HTMLCanvasElement>());
 
-    useEffect(() => {
-        let cancelled = false;
-        branchService.getMyBranch()
-            .then(branch => { if (!cancelled) setSlug(branch.slug || null); })
-            .catch(() => { /* adres yoksa aşağıda uyarı gösterilir */ })
-            .finally(() => { if (!cancelled) setLoaded(true); });
-        return () => { cancelled = true; };
-    }, []);
+    // Şube adresi alınamazsa "adres belirlenmemiş" denmez; hata + Tekrar dene çıkar.
+    const load = useLoader(async () => {
+        const branch = await branchService.getMyBranch();
+        setSlug(branch.slug || null);
+    });
 
     // Bölge sırasıyla gruplanmış masalar; bölgesi silinmiş masa varsa "Diğer" altında.
     const groups = useMemo(() => {
@@ -138,128 +139,104 @@ export default function BulkTableQrModal({ tables, regions, onClose }: Props) {
         win.document.close();
     };
 
+    const ready = load.status === 'ready' && !!slug && tables.length > 0;
+
     return (
-        <Modal onClose={onClose} overlayClassName="bg-black/55 p-4">
-            <div className="flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl sm:max-h-[90vh] border border-border bg-card shadow-2xl">
-                <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border p-5">
-                    <div>
-                        <ModalTitle className="font-serif text-2xl font-bold leading-tight text-foreground">Toplu QR</ModalTitle>
-                        <p className="mt-0.5 text-sm text-rb-text-sub">İndirmek ya da yazdırmak istediğiniz masaları seçin.</p>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        aria-label="Kapat"
-                        className="-mr-1.5 -mt-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        <Modal onClose={onClose}>
+            <ModalPanel size="lg">
+                <ModalHeader title="Toplu QR" description="İndirmek ya da yazdırmak istediğiniz masaları seçin." onClose={onClose} />
+                <ModalBody>
+                    <QueryState
+                        state={load}
+                        errorTitle="QR kodları hazırlanamadı"
+                        isEmpty={!slug || tables.length === 0}
+                        empty={
+                            <p className="rounded-xl border border-dashed border-border px-3 py-6 text-center text-body text-muted-foreground">
+                                {!slug ? 'Restoran adresi henüz belirlenmemiş; QR kod için önce adresi ayarlayın.' : 'Henüz masa yok.'}
+                            </p>
+                        }
+                        loading={<SkeletonCards count={6} className="grid grid-cols-2 gap-2 sm:grid-cols-3" cardClassName="h-11" />}
                     >
-                        <X className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                </div>
+                        {() => (
+                            <>
+                                <div className="flex items-center justify-between gap-3">
+                                    <span className="text-label text-muted-foreground tabular-nums">{selected.size} / {tables.length} masa seçili</span>
+                                    <Button variant="link" onClick={() => toggle(tables.map(t => t.id), !allSelected)}>
+                                        {allSelected ? 'Seçimi temizle' : 'Tümünü seç'}
+                                    </Button>
+                                </div>
 
-                {!slug ? (
-                    <p className="m-5 rounded-[10px] border border-dashed border-border px-3 py-6 text-center text-sm text-rb-text-sub">
-                        {loaded ? 'Restoran adresi henüz belirlenmemiş; QR kod için önce adresi ayarlayın.' : 'Yükleniyor…'}
-                    </p>
-                ) : tables.length === 0 ? (
-                    <p className="m-5 rounded-[10px] border border-dashed border-border px-3 py-6 text-center text-sm text-rb-text-sub">
-                        Henüz masa yok.
-                    </p>
-                ) : (
-                    <>
-                        <div className="flex shrink-0 items-center justify-between gap-3 px-5 pt-4">
-                            <span className="text-sm text-rb-text-sub">{selected.size} / {tables.length} masa seçili</span>
-                            <button
-                                type="button"
-                                onClick={() => toggle(tables.map(t => t.id), !allSelected)}
-                                className="text-sm font-semibold text-rb-amber hover:underline"
-                            >
-                                {allSelected ? 'Seçimi temizle' : 'Tümünü seç'}
-                            </button>
-                        </div>
+                                {groups.map(group => {
+                                    const ids = group.tables.map(t => t.id);
+                                    const groupAll = ids.every(id => selected.has(id));
+                                    return (
+                                        <section key={group.key} className="space-y-2">
+                                            <div className="flex items-center justify-between">
+                                                <h3 className="text-label font-semibold text-muted-foreground">{group.name}</h3>
+                                                <Button variant="ghost" size="sm" onClick={() => toggle(ids, !groupAll)} className="text-muted-foreground">
+                                                    {groupAll ? 'Bölgeyi kaldır' : 'Bölgeyi seç'}
+                                                </Button>
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                                                {group.tables.map(table => {
+                                                    const on = selected.has(table.id);
+                                                    return (
+                                                        // Seçim kutusu görünümlü satır: tıklanabilir yüzey (elle düğme, odak halkalı).
+                                                        <button
+                                                            key={table.id}
+                                                            type="button"
+                                                            role="checkbox"
+                                                            aria-checked={on}
+                                                            onClick={() => toggle([table.id], !on)}
+                                                            className={cn(
+                                                                'flex h-11 items-center gap-2 rounded-lg border px-3 text-left text-body font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                                                                on ? 'border-selected bg-card text-foreground' : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                                                            )}
+                                                        >
+                                                            <span className={cn(
+                                                                'flex size-4 shrink-0 items-center justify-center rounded border',
+                                                                on ? 'border-selected bg-selected text-selected-foreground' : 'border-muted-foreground/50'
+                                                            )}>
+                                                                {on && <Check className="size-3" strokeWidth={3} aria-hidden="true" />}
+                                                            </span>
+                                                            <span className="truncate">{table.name}</span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </section>
+                                    );
+                                })}
 
-                        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
-                            {groups.map(group => {
-                                const ids = group.tables.map(t => t.id);
-                                const groupAll = ids.every(id => selected.has(id));
-                                return (
-                                    <section key={group.key} className="space-y-2">
-                                        <div className="flex items-center justify-between">
-                                            <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-rb-text-sub">{group.name}</h3>
-                                            <button
-                                                type="button"
-                                                onClick={() => toggle(ids, !groupAll)}
-                                                className="text-xs font-semibold text-rb-text-sub hover:text-foreground"
-                                            >
-                                                {groupAll ? 'Bölgeyi kaldır' : 'Bölgeyi seç'}
-                                            </button>
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                                            {group.tables.map(table => {
-                                                const on = selected.has(table.id);
-                                                return (
-                                                    <button
-                                                        key={table.id}
-                                                        type="button"
-                                                        role="checkbox"
-                                                        aria-checked={on}
-                                                        onClick={() => toggle([table.id], !on)}
-                                                        className={cn(
-                                                            'flex h-11 items-center gap-2 rounded-[10px] border px-3 text-left text-sm font-medium transition-colors',
-                                                            on ? 'border-rb-gold/60 bg-rb-gold-bg text-foreground' : 'border-border bg-background text-rb-text-sub hover:text-foreground'
-                                                        )}
-                                                    >
-                                                        <span className={cn(
-                                                            'flex h-4 w-4 shrink-0 items-center justify-center rounded border',
-                                                            on ? 'border-rb-gold bg-rb-gold text-rb-gold-foreground' : 'border-border'
-                                                        )}>
-                                                            {on && <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />}
-                                                        </span>
-                                                        <span className="truncate">{table.name}</span>
-                                                    </button>
-                                                );
-                                            })}
-                                        </div>
-                                    </section>
-                                );
-                            })}
-                        </div>
-
-                        {/* İndirme/yazdırma için görünmeyen, baskıya uygun QR'lar */}
-                        <div className="hidden" aria-hidden="true">
-                            {tables.map(table => (
-                                <QRCodeCanvas
-                                    key={table.id}
-                                    value={urlFor(table)}
-                                    size={QR_SIZE}
-                                    marginSize={2}
-                                    ref={el => { if (el) canvasRefs.current.set(table.id, el); else canvasRefs.current.delete(table.id); }}
-                                />
-                            ))}
-                        </div>
-
-                        <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-border p-5">
-                            <button
-                                type="button"
-                                onClick={print}
-                                disabled={!selected.size}
-                                className="flex h-11 items-center justify-center gap-1.5 rounded-[10px] border border-border bg-card text-[13.5px] font-semibold text-foreground transition-colors hover:bg-muted disabled:opacity-50"
-                            >
-                                <Printer className="h-[15px] w-[15px]" aria-hidden="true" />
-                                Yazdır
-                            </button>
-                            <button
-                                type="button"
-                                onClick={downloadZip}
-                                disabled={!selected.size || busy}
-                                className="flex h-11 items-center justify-center gap-1.5 rounded-[10px] bg-rb-gold text-[13.5px] font-semibold text-rb-gold-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
-                            >
-                                <Download className="h-[15px] w-[15px]" aria-hidden="true" />
-                                {busy ? 'Hazırlanıyor…' : `ZIP indir (${selected.size})`}
-                            </button>
-                        </div>
-                    </>
+                                {/* İndirme/yazdırma için görünmeyen, baskıya uygun QR'lar */}
+                                <div className="hidden" aria-hidden="true">
+                                    {tables.map(table => (
+                                        <QRCodeCanvas
+                                            key={table.id}
+                                            value={urlFor(table)}
+                                            size={QR_SIZE}
+                                            marginSize={2}
+                                            ref={el => { if (el) canvasRefs.current.set(table.id, el); else canvasRefs.current.delete(table.id); }}
+                                        />
+                                    ))}
+                                </div>
+                            </>
+                        )}
+                    </QueryState>
+                </ModalBody>
+                {ready && (
+                    <ModalFooter>
+                        <Button variant="secondary" size="lg" onClick={print} disabled={!selected.size}>
+                            <Printer aria-hidden="true" />
+                            Yazdır
+                        </Button>
+                        <Button variant="primary" size="lg" onClick={downloadZip} disabled={!selected.size} loading={busy}>
+                            {!busy && <Download aria-hidden="true" />}
+                            {busy ? 'Hazırlanıyor…' : `ZIP indir (${selected.size})`}
+                        </Button>
+                    </ModalFooter>
                 )}
-            </div>
+            </ModalPanel>
         </Modal>
     );
 }

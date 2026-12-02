@@ -7,6 +7,18 @@ import { branchService } from '@/features/branches/api/branchService';
 import type { Branch } from '@/features/branches/types';
 import { CATEGORY_LABELS, CATEGORY_STYLE, SEVERITY_LABELS, SEVERITY_STYLE } from '@/features/auditLogs/constants';
 import { cn } from '@/lib/utils';
+import { formatDateTime } from '@/lib/format';
+import { getApiErrorMessage } from '@/lib/apiError';
+import { PageHeader } from '@/components/ui/page-header';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { Field } from '@/components/ui/field';
+import { Input, NativeSelect } from '@/components/ui/input';
+import { PageError } from '@/components/ui/page-state';
+import { Skeleton } from '@/components/ui/skeleton';
+import { DateInput } from '@/components/ui/date-input';
+import { DataTable, DataTableCell, DataTableHead, DataTableHeader, DataTableRow } from '@/components/ui/data-table';
 
 const getToday = () => {
     const now = new Date();
@@ -56,9 +68,14 @@ export default function AuditLogPage() {
 
     // Request-key kalıbı: yüklenme durumu state'te tutulmaz, "son tamamlanan istek şu anki filtrelerle mi?"
     // sorusundan türetilir. Sayfa/filtre değişince requestKey değişir ve loading kendiliğinden true olur.
-    const requestKey = JSON.stringify([page, pageSize, debouncedSearch, categoryFilter, severityFilter, branchFilter, userFilter, dateFrom, dateTo]);
+    // retry: "Tekrar dene" aynı filtrelerle isteği yeniden atar.
+    const [retry, setRetry] = useState(0);
+    const requestKey = JSON.stringify([page, pageSize, debouncedSearch, categoryFilter, severityFilter, branchFilter, userFilter, dateFrom, dateTo, retry]);
     const [loadedKey, setLoadedKey] = useState<string | null>(null);
+    // Hata hangi isteğe aitse onunla tutulur: başarısız istek "Henüz kayıt yok" gibi görünmez.
+    const [failure, setFailure] = useState<{ key: string; error: unknown } | null>(null);
     const loading = loadedKey !== requestKey;
+    const loadError = !loading && failure?.key === requestKey ? failure.error : null;
 
     useEffect(() => {
         // Filtre hızlı değişirse geç dönen eski yanıt yeni listenin üstüne yazılmasın (ve loading'i bozmasın).
@@ -78,8 +95,12 @@ export default function AuditLogPage() {
                 if (ignore) return;
                 setLogs(result.items);
                 setTotalCount(result.totalCount);
+                setFailure(null);
             })
-            .catch(console.error)
+            .catch(error => {
+                console.error(error);
+                if (!ignore) setFailure({ key: requestKey, error });
+            })
             .finally(() => { if (!ignore) setLoadedKey(requestKey); });
         return () => { ignore = true; };
     }, [requestKey, page, pageSize, debouncedSearch, categoryFilter, severityFilter, branchFilter, userFilter, dateFrom, dateTo]);
@@ -125,18 +146,34 @@ export default function AuditLogPage() {
     const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
     const currentPage = page;
 
+    const ready = !loading && loadError == null;
+
+    const toggleFilters = () => {
+        if (!filtersOpen) {
+            setDraftCategoryFilter(categoryFilter);
+            setDraftSeverityFilter(severityFilter);
+            setDraftBranchFilter(branchFilter);
+            setDraftUserFilter(userFilter);
+            setDraftDateFrom(dateFrom);
+            setDraftDateTo(dateTo);
+        }
+        setFiltersOpen(open => !open);
+    };
+
     return (
         <div className="space-y-5">
-            <div>
-                <h1 className="text-2xl font-serif font-bold text-foreground">Denetim Kaydı</h1>
-                <p className="text-sm text-muted-foreground mt-0.5">{totalCount} kayıt</p>
-            </div>
+            <PageHeader
+                title="Denetim Kaydı"
+                description={ready ? <span className="tabular-nums">{totalCount} kayıt</span> : undefined}
+            />
 
             <div className="flex flex-wrap items-center gap-2">
                 <div className="relative w-64">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <input
-                        className="w-full pl-9 pr-4 py-2 text-sm rounded-lg border border-border bg-background placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                    <Input
+                        type="search"
+                        aria-label="Kullanıcı veya mesaj ara"
+                        className="pl-9"
                         placeholder="Kullanıcı veya mesaj ara..."
                         value={search}
                         onChange={e => {
@@ -146,88 +183,52 @@ export default function AuditLogPage() {
                     />
                 </div>
 
-                <button
-                    type="button"
-                    onClick={() => {
-                        if (!filtersOpen) {
-                            setDraftCategoryFilter(categoryFilter);
-                            setDraftSeverityFilter(severityFilter);
-                            setDraftBranchFilter(branchFilter);
-                            setDraftUserFilter(userFilter);
-                            setDraftDateFrom(dateFrom);
-                            setDraftDateTo(dateTo);
-                        }
-                        setFiltersOpen(open => !open);
-                    }}
-                    className={cn(
-                        'flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
-                        filtersOpen || activeFilterCount > 0
-                            ? 'border-rb-accent bg-rb-accent-bg text-rb-accent'
-                            : 'border-border bg-background text-foreground hover:bg-muted/50'
-                    )}
+                <Button
+                    variant="secondary"
+                    size="lg"
+                    onClick={toggleFilters}
+                    aria-expanded={filtersOpen}
+                    aria-controls="audit-filters"
                 >
-                    <SlidersHorizontal className="h-4 w-4" />
+                    <SlidersHorizontal aria-hidden="true" />
                     Filtrele
                     {activeFilterCount > 0 && (
-                        <span className="flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-rb-accent text-rb-accent-foreground text-xs font-semibold">
+                        <Badge variant="solid" className="tabular-nums" aria-label={`${activeFilterCount} filtre etkin`}>
                             {activeFilterCount}
-                        </span>
+                        </Badge>
                     )}
-                </button>
+                </Button>
 
                 {activeFilterCount > 0 && (
-                    <button
-                        type="button"
-                        onClick={clearFilters}
-                        className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-2"
-                    >
+                    <Button variant="ghost" size="lg" onClick={clearFilters} className="text-muted-foreground">
                         Filtreleri temizle
-                    </button>
+                    </Button>
                 )}
             </div>
 
             {filtersOpen && (
-                <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-4">
-                    <div className="flex flex-col gap-1">
-                        <label className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">Başlangıç</label>
-                        <input
-                            type="date"
-                            max={getToday()}
-                            className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-                            value={draftDateFrom}
-                            onChange={e => setDraftDateFrom(e.target.value)}
-                        />
-                    </div>
+                <Card id="audit-filters" className="flex-row flex-wrap items-end gap-3">
+                    <Field label="Başlangıç">
+                        <DateInput size="sm" value={draftDateFrom} max={draftDateTo || getToday()} onChange={setDraftDateFrom} />
+                    </Field>
 
-                    <div className="flex flex-col gap-1">
-                        <label className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">Bitiş</label>
-                        <input
-                            type="date"
-                            max={getToday()}
-                            className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-                            value={draftDateTo}
-                            onChange={e => setDraftDateTo(e.target.value)}
-                        />
-                    </div>
+                    <Field label="Bitiş">
+                        <DateInput size="sm" value={draftDateTo} min={draftDateFrom || undefined} max={getToday()} onChange={setDraftDateTo} />
+                    </Field>
 
-                    <div className="flex flex-col gap-1">
-                        <label className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">Şube</label>
-                        <select
-                            className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-                            value={draftBranchFilter}
-                            onChange={e => setDraftBranchFilter(e.target.value)}
-                        >
+                    <Field label="Şube">
+                        <NativeSelect size="sm" wrapperClassName="w-44" value={draftBranchFilter} onChange={e => setDraftBranchFilter(e.target.value)}>
                             <option value="all">Tüm Şubeler</option>
                             {branches.map(branch => (
                                 <option key={branch.id} value={branch.id}>{branch.branchName}</option>
                             ))}
-                        </select>
-                    </div>
+                        </NativeSelect>
+                    </Field>
 
-                    <div className="flex flex-col gap-1">
-                        <label className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">Kategori</label>
-                        <select
-                            className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+                    <Field label="Kategori">
+                        <NativeSelect
+                            size="sm"
+                            wrapperClassName="w-44"
                             value={draftCategoryFilter}
                             onChange={e => setDraftCategoryFilter(e.target.value === 'all' ? 'all' : Number(e.target.value))}
                         >
@@ -235,13 +236,13 @@ export default function AuditLogPage() {
                             {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
                                 <option key={value} value={value}>{label}</option>
                             ))}
-                        </select>
-                    </div>
+                        </NativeSelect>
+                    </Field>
 
-                    <div className="flex flex-col gap-1">
-                        <label className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">Önem</label>
-                        <select
-                            className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+                    <Field label="Önem">
+                        <NativeSelect
+                            size="sm"
+                            wrapperClassName="w-48"
                             value={draftSeverityFilter}
                             onChange={e => setDraftSeverityFilter(e.target.value === 'all' ? 'all' : Number(e.target.value))}
                         >
@@ -249,53 +250,50 @@ export default function AuditLogPage() {
                             {Object.entries(SEVERITY_LABELS).map(([value, label]) => (
                                 <option key={value} value={value}>{label}</option>
                             ))}
-                        </select>
-                    </div>
+                        </NativeSelect>
+                    </Field>
 
-                    <div className="flex flex-col gap-1">
-                        <label className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">Kullanıcı</label>
-                        <select
-                            className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-                            value={draftUserFilter}
-                            onChange={e => setDraftUserFilter(e.target.value)}
-                        >
+                    <Field label="Kullanıcı">
+                        <NativeSelect size="sm" wrapperClassName="w-44" value={draftUserFilter} onChange={e => setDraftUserFilter(e.target.value)}>
                             <option value="all">Tüm Kullanıcılar</option>
                             {actors.map(name => (
                                 <option key={name} value={name}>{name}</option>
                             ))}
-                        </select>
-                    </div>
+                        </NativeSelect>
+                    </Field>
 
-                    <button
-                        type="button"
-                        onClick={applyFilters}
-                        className="rounded-lg bg-rb-gold px-4 py-2 text-sm font-semibold text-rb-gold-foreground hover:opacity-90 transition-opacity"
-                    >
+                    <Button variant="primary" size="default" onClick={applyFilters}>
                         Filtrele
-                    </button>
-                </div>
+                    </Button>
+                </Card>
             )}
 
-            <div className="rounded-xl border border-border bg-card overflow-hidden">
-                <div className="overflow-x-auto">
-                <table className="w-full min-w-[720px] text-sm">
-                    <thead>
-                        <tr className="border-b border-border">
-                            <th className="text-left text-xs font-semibold tracking-widest uppercase text-muted-foreground px-5 py-3">Zaman</th>
-                            <th className="text-left text-xs font-semibold tracking-widest uppercase text-muted-foreground px-4 py-3">Şube</th>
-                            <th className="text-left text-xs font-semibold tracking-widest uppercase text-muted-foreground px-4 py-3">Kategori</th>
-                            <th className="text-left text-xs font-semibold tracking-widest uppercase text-muted-foreground px-4 py-3">Önem</th>
-                            <th className="text-left text-xs font-semibold tracking-widest uppercase text-muted-foreground px-4 py-3">Kullanıcı</th>
-                            <th className="text-left text-xs font-semibold tracking-widest uppercase text-muted-foreground px-4 py-3">Detay</th>
-                        </tr>
-                    </thead>
-                    <tbody>
+            {loadError != null ? (
+                <PageError
+                    title="Denetim kayıtları yüklenemedi"
+                    message={getApiErrorMessage(loadError, 'Bağlantınızı kontrol edip tekrar deneyin.')}
+                    onRetry={() => setRetry(n => n + 1)}
+                />
+            ) : (
+            <Card padding="none" className="gap-0 overflow-hidden">
+                <DataTable className="min-w-[720px]">
+                    <DataTableHeader>
+                        <DataTableHead>Zaman</DataTableHead>
+                        <DataTableHead>Şube</DataTableHead>
+                        <DataTableHead>Kategori</DataTableHead>
+                        <DataTableHead>Önem</DataTableHead>
+                        <DataTableHead>Kullanıcı</DataTableHead>
+                        <DataTableHead>Detay</DataTableHead>
+                    </DataTableHeader>
+                    <tbody aria-busy={loading || undefined}>
                         {loading ? (
-                            <tr>
-                                <td colSpan={6} className="px-5 py-10 text-center text-sm text-muted-foreground">
-                                    Yükleniyor...
-                                </td>
-                            </tr>
+                            Array.from({ length: Math.min(pageSize, 6) }, (_, i) => (
+                                <DataTableRow key={i} variant="static">
+                                    <DataTableCell colSpan={6} className="px-5 py-3.5">
+                                        <Skeleton className="h-5 w-full" />
+                                    </DataTableCell>
+                                </DataTableRow>
+                            ))
                         ) : logs.length === 0 ? (
                             <EmptyStateRow colSpan={6}>
                                 {hasActiveFilters ? (
@@ -317,42 +315,45 @@ export default function AuditLogPage() {
                             </EmptyStateRow>
                         ) : (
                             logs.map(log => (
-                                <tr key={log.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors align-top">
-                                    <td className="px-5 py-3.5 text-muted-foreground whitespace-nowrap">
-                                        {new Date(log.createdAt).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                                    </td>
-                                    <td className="px-4 py-3.5 text-muted-foreground">{log.branchName ?? '—'}</td>
-                                    <td className="px-4 py-3.5">
-                                        <span className={cn('inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold', CATEGORY_STYLE[log.category] ?? CATEGORY_STYLE[6])}>
+                                <DataTableRow key={log.id} className="align-top">
+                                    <DataTableCell className="whitespace-nowrap text-muted-foreground tabular-nums">
+                                        {formatDateTime(log.createdAt)}
+                                    </DataTableCell>
+                                    <DataTableCell className="text-muted-foreground">{log.branchName ?? '—'}</DataTableCell>
+                                    <DataTableCell>
+                                        <span className={cn('inline-block rounded-full px-2 py-0.5 text-xs font-medium', CATEGORY_STYLE[log.category] ?? CATEGORY_STYLE[6])}>
                                             {CATEGORY_LABELS[log.category] ?? 'Bilinmiyor'}
                                         </span>
-                                    </td>
-                                    <td className="px-4 py-3.5">
-                                        <span className={cn('inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold', SEVERITY_STYLE[log.severity] ?? SEVERITY_STYLE[1])}>
+                                    </DataTableCell>
+                                    <DataTableCell>
+                                        <span className={cn('inline-block rounded-full px-2 py-0.5 text-xs font-medium', SEVERITY_STYLE[log.severity] ?? SEVERITY_STYLE[1])}>
                                             {SEVERITY_LABELS[log.severity] ?? 'Bilgi'}
                                         </span>
-                                    </td>
-                                    <td className="px-4 py-3.5 font-medium text-foreground whitespace-nowrap">{log.actorName || '—'}</td>
-                                    <td className="px-4 py-3.5">
+                                    </DataTableCell>
+                                    <DataTableCell className="font-medium whitespace-nowrap text-foreground">{log.actorName || '—'}</DataTableCell>
+                                    <DataTableCell>
                                         <p className="text-foreground">{detailWithoutActor(log.message, log.actorName)}</p>
-                                        <p className="text-xs text-muted-foreground mt-0.5">{log.action}</p>
-                                    </td>
-                                </tr>
+                                        <p className="mt-0.5 text-xs text-muted-foreground">{log.action}</p>
+                                    </DataTableCell>
+                                </DataTableRow>
                             ))
                         )}
                     </tbody>
-                </table>
-                </div>
+                </DataTable>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
-                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                    <div className="flex items-center gap-3 text-label text-muted-foreground tabular-nums">
                         <span>
-                            {totalCount === 0
-                                ? '0 kayıt'
-                                : `${(currentPage - 1) * pageSize + 1}-${Math.min(currentPage * pageSize, totalCount)} / ${totalCount} kayıt`}
+                            {loading
+                                ? 'Yükleniyor…'
+                                : totalCount === 0
+                                    ? '0 kayıt'
+                                    : `${(currentPage - 1) * pageSize + 1}-${Math.min(currentPage * pageSize, totalCount)} / ${totalCount} kayıt`}
                         </span>
-                        <select
-                            className="rounded-lg border border-border bg-background px-2 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+                        <NativeSelect
+                            size="sm"
+                            wrapperClassName="w-32"
+                            aria-label="Sayfa başına kayıt"
                             value={pageSize}
                             onChange={e => {
                                 setPageSize(Number(e.target.value));
@@ -362,52 +363,29 @@ export default function AuditLogPage() {
                             {[10, 25, 50, 100].map(size => (
                                 <option key={size} value={size}>{size} / sayfa</option>
                             ))}
-                        </select>
+                        </NativeSelect>
                     </div>
 
                     <div className="flex items-center gap-1">
-                        <button
-                            type="button"
-                            disabled={currentPage === 1}
-                            onClick={() => setPage(1)}
-                            aria-label="İlk sayfa"
-                            className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted/50 disabled:opacity-40 disabled:hover:bg-transparent"
-                        >
-                            <ChevronsLeft className="h-4 w-4" />
-                        </button>
-                        <button
-                            type="button"
-                            disabled={currentPage === 1}
-                            onClick={() => setPage(Math.max(1, currentPage - 1))}
-                            aria-label="Önceki sayfa"
-                            className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted/50 disabled:opacity-40 disabled:hover:bg-transparent"
-                        >
-                            <ChevronLeft className="h-4 w-4" />
-                        </button>
-                        <span className="px-2 text-xs text-muted-foreground whitespace-nowrap">
+                        <Button variant="secondary" size="icon" disabled={currentPage === 1} onClick={() => setPage(1)} aria-label="İlk sayfa">
+                            <ChevronsLeft aria-hidden="true" />
+                        </Button>
+                        <Button variant="secondary" size="icon" disabled={currentPage === 1} onClick={() => setPage(Math.max(1, currentPage - 1))} aria-label="Önceki sayfa">
+                            <ChevronLeft aria-hidden="true" />
+                        </Button>
+                        <span className="px-2 text-label whitespace-nowrap text-muted-foreground tabular-nums">
                             Sayfa {currentPage} / {totalPages}
                         </span>
-                        <button
-                            type="button"
-                            disabled={currentPage === totalPages}
-                            onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
-                            aria-label="Sonraki sayfa"
-                            className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted/50 disabled:opacity-40 disabled:hover:bg-transparent"
-                        >
-                            <ChevronRight className="h-4 w-4" />
-                        </button>
-                        <button
-                            type="button"
-                            disabled={currentPage === totalPages}
-                            onClick={() => setPage(totalPages)}
-                            aria-label="Son sayfa"
-                            className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted/50 disabled:opacity-40 disabled:hover:bg-transparent"
-                        >
-                            <ChevronsRight className="h-4 w-4" />
-                        </button>
+                        <Button variant="secondary" size="icon" disabled={currentPage === totalPages} onClick={() => setPage(Math.min(totalPages, currentPage + 1))} aria-label="Sonraki sayfa">
+                            <ChevronRight aria-hidden="true" />
+                        </Button>
+                        <Button variant="secondary" size="icon" disabled={currentPage === totalPages} onClick={() => setPage(totalPages)} aria-label="Son sayfa">
+                            <ChevronsRight aria-hidden="true" />
+                        </Button>
                     </div>
                 </div>
-            </div>
+            </Card>
+            )}
         </div>
     );
 }

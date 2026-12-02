@@ -31,7 +31,7 @@ export default function BillRequestAlerts({ actionPath }: Props) {
                 id: billAlertId(tableId),
                 title: `${tableName} · hesap istendi`,
                 description: [requestedByName ? `${requestedByName} istedi` : '', hintText].filter(Boolean).join(' · ') || undefined,
-                tone: 'accent',
+                tone: 'info',
                 icon: <Receipt aria-hidden="true" />,
                 persistent: true,
                 sound: () => playStaffTone('info'),

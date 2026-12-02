@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using RestaurantBill.Application.Common;
 using RestaurantBill.Application.DTOs;
 using RestaurantBill.Application.Interfaces;
 using RestaurantBill.Application.Mappings;
@@ -34,7 +35,8 @@ namespace RestaurantBill.Application.Features.Restaurants.Queries.GetBranchByUse
                 .CountAsync(t => t.Region.BranchId == branchId, cancellationToken);
             int staffCount = await _db.UserBranches
                 .AsNoTracking()
-                .CountAsync(ub => ub.BranchId == branchId && !ub.IsDeleted, cancellationToken);
+                .CurrentStaff()
+                .CountAsync(ub => ub.BranchId == branchId, cancellationToken);
             // Ödenen kalemler siparişten düştüğü için ciro ödeme kayıtlarından hesaplanır.
             decimal revenue = await _db.Payments
                 .AsNoTracking()

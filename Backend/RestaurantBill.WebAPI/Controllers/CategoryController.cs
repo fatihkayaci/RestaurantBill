@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using RestaurantBill.Application.Features.Categories.Commands.CategoryImage;
 using RestaurantBill.Application.Features.Categories.Commands.CreateCategory;
 using RestaurantBill.Application.Features.Categories.Commands.DeleteCategory;
 using RestaurantBill.Application.Features.Categories.Commands.ReorderCategories;
@@ -73,8 +74,55 @@ namespace RestaurantBill.WebAPI.Controllers
             return HandleResult(result);
         }
             
+
+        /// <summary>
+        /// Uploads (or replaces) the category's cover image (JPEG, PNG or WebP, max 5 MB). Returns the full CDN URL.
+        /// Site, QR menu and online ordering show it as the category cover; without it they fall back to the first product photo.
+        /// </summary>
+        [Authorize(Roles = "Owner,Admin")]
+        [HttpPost("{id:guid}/image")]
+        [RequestSizeLimit(6_000_000)]
+        public async Task<IActionResult> UploadImage([FromRoute] Guid id, IFormFile file, CancellationToken cancellationToken)
+        {
+            if (file is null || file.Length == 0)
+                return BadRequest(new { Error = "Dosya seçilmedi." });
+
+            await using Stream stream = file.OpenReadStream();
+            var command = new UploadCategoryImageCommand
+            {
+                CategoryId = id,
+                Content = stream,
+                ContentType = file.ContentType,
+                Length = file.Length
+            };
+
+            var result = await _mediator.Send(command, cancellationToken);
+            return HandleResult(result);
+        }
+
+        /// <summary> Sets the category's cover image to a stock (shared library) image; nothing is uploaded or copied. Returns the CDN url. </summary>
+        [Authorize(Roles = "Owner,Admin")]
+        [HttpPost("{id:guid}/stock-image")]
+        public async Task<IActionResult> SetStockImage([FromRoute] Guid id, [FromBody] StockImageBody body, CancellationToken cancellationToken)
+        {
+            var result = await _mediator.Send(new SetCategoryStockImageCommand { CategoryId = id, StockImageId = body.StockImageId }, cancellationToken);
+            return HandleResult(result);
+        }
+
+        public sealed record StockImageBody(Guid StockImageId);
+
         #endregion
         #region delete methods
+
+        /// <summary> Removes the category's cover image (covers fall back to the first product photo again). </summary>
+        [Authorize(Roles = "Owner,Admin")]
+        [HttpDelete("{id:guid}/image")]
+        public async Task<IActionResult> RemoveImage([FromRoute] Guid id, CancellationToken cancellationToken)
+        {
+            var result = await _mediator.Send(new RemoveCategoryImageCommand { CategoryId = id }, cancellationToken);
+            return HandleResult(result);
+        }
+
         
         /// <summary>
         /// Deletes a category by its ID. Only accessible by Admin.

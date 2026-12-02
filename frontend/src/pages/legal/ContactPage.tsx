@@ -15,20 +15,20 @@ export default function ContactPage() {
                 <ul className="list-disc pl-5 flex flex-col gap-1">
                     <li>
                         E-posta:{" "}
-                        <a href="mailto:fatihkayaci@yahoo.com" className="underline font-medium">
+                        <a href="mailto:fatihkayaci@yahoo.com" className="rounded-sm font-medium text-rb-gold underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
                             fatihkayaci@yahoo.com
                         </a>
                     </li>
                     <li>
                         Telefon:{" "}
-                        <a href="tel:+905424846147" className="underline font-medium">
+                        <a href="tel:+905424846147" className="rounded-sm font-medium text-rb-gold underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
                             0542 484 6147
                         </a>
                     </li>
                     <li>Adres: İstanbul / Sarıyer</li>
                     <li>
                         Web sitesi:{" "}
-                        <a href="https://sophram.com" className="underline font-medium">
+                        <a href="https://sophram.com" className="rounded-sm font-medium text-rb-gold underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
                             sophram.com
                         </a>
                     </li>

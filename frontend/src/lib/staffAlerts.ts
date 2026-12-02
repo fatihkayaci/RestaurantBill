@@ -10,7 +10,7 @@ import { createSoundToggle, type Tone } from './soundToggle';
 //   - sekme başlığında açık bildirim sayısı: "(2) Masalar · …".
 // Paket sipariş uyarısı kendi şeridini kullanır (OnlineOrderAlerts), başlık sayısına setStaffAlertCount ile katılır.
 
-export type StaffAlertTone = 'gold' | 'red' | 'green' | 'accent' | 'orange';
+export type StaffAlertTone = 'gold' | 'red' | 'green' | 'info' | 'orange';
 
 export interface StaffAlertOptions {
     /** Aynı id'li yeni bildirim eskisinin yerine geçer (ör. masa başına tek toast). */

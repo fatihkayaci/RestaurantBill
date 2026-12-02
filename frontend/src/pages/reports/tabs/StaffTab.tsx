@@ -1,82 +1,64 @@
 import type { StaffReport } from '@/features/reports/types';
 import { formatCurrency } from '@/lib/format';
-import { PageLoading } from '@/components/ui/page-state';
+import { ReportSection } from '../components/ReportSection';
+import { DataTable, DataTableCell, DataTableEmptyRow, DataTableHead, DataTableHeader, DataTableRow } from '@/components/ui/data-table';
 
 interface Props {
-    data: StaffReport | null;
-    loading: boolean;
+    data: StaffReport;
 }
 
 const METHOD_LABELS: Record<number, string> = { 1: 'Kart', 2: 'Nakit', 3: 'QR', 4: 'IBAN' };
 
-export default function StaffTab({ data, loading }: Props) {
-    if (loading && !data) {
-        return <PageLoading />;
-    }
-
+export default function StaffTab({ data }: Props) {
     return (
-        <div className="space-y-4 mt-4">
-            <div className="rounded-xl border border-border bg-card overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-border">
-                    <p className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">Garson Bazlı</p>
-                </div>
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                        <thead>
-                            <tr className="border-b border-border">
-                                <th className="text-left text-xs font-semibold tracking-widest uppercase text-muted-foreground px-5 py-3">Garson</th>
-                                <th className="text-right text-xs font-semibold tracking-widest uppercase text-muted-foreground px-4 py-3">Sipariş</th>
-                                <th className="text-right text-xs font-semibold tracking-widest uppercase text-muted-foreground px-4 py-3">Ciro</th>
-                                <th className="text-right text-xs font-semibold tracking-widest uppercase text-muted-foreground px-5 py-3">Ort. Sepet</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {(data?.waiters.length ?? 0) === 0 ? (
-                                <tr><td colSpan={4} className="px-5 py-10 text-center text-sm text-muted-foreground">Bu aralıkta veri yok.</td></tr>
-                            ) : data!.waiters.map(w => (
-                                <tr key={w.userId} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
-                                    <td className="px-5 py-3 font-medium text-foreground whitespace-nowrap">{w.userName}</td>
-                                    <td className="px-4 py-3 text-right text-foreground">{w.orderCount}</td>
-                                    <td className="px-4 py-3 text-right text-foreground whitespace-nowrap">{formatCurrency(w.revenue)}</td>
-                                    <td className="px-5 py-3 text-right text-muted-foreground whitespace-nowrap">{formatCurrency(w.avgBasket, 2)}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+        <div className="space-y-4">
+            <ReportSection title="Garson bazlı" flush>
+                <DataTable>
+                    <DataTableHeader>
+                        <DataTableHead>Garson</DataTableHead>
+                        <DataTableHead className="text-right">Sipariş</DataTableHead>
+                        <DataTableHead className="text-right">Ciro</DataTableHead>
+                        <DataTableHead className="text-right">Ort. sepet</DataTableHead>
+                    </DataTableHeader>
+                    <tbody>
+                        {data.waiters.length === 0 ? (
+                            <DataTableEmptyRow colSpan={4}>Bu aralıkta garson siparişi yok.</DataTableEmptyRow>
+                        ) : data.waiters.map(w => (
+                            <DataTableRow key={w.userId}>
+                                <DataTableCell className="font-medium whitespace-nowrap text-foreground">{w.userName}</DataTableCell>
+                                <DataTableCell className="text-right text-foreground">{w.orderCount}</DataTableCell>
+                                <DataTableCell className="text-right whitespace-nowrap text-foreground">{formatCurrency(w.revenue)}</DataTableCell>
+                                <DataTableCell className="text-right whitespace-nowrap text-muted-foreground">{formatCurrency(w.avgBasket, 2)}</DataTableCell>
+                            </DataTableRow>
+                        ))}
+                    </tbody>
+                </DataTable>
+            </ReportSection>
 
-            <div className="rounded-xl border border-border bg-card overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-border">
-                    <p className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">Kasiyer Bazlı</p>
-                </div>
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                        <thead>
-                            <tr className="border-b border-border">
-                                <th className="text-left text-xs font-semibold tracking-widest uppercase text-muted-foreground px-5 py-3">Kasiyer</th>
-                                <th className="text-right text-xs font-semibold tracking-widest uppercase text-muted-foreground px-4 py-3">İşlem</th>
-                                <th className="text-right text-xs font-semibold tracking-widest uppercase text-muted-foreground px-4 py-3">Tahsilat</th>
-                                <th className="text-left text-xs font-semibold tracking-widest uppercase text-muted-foreground px-5 py-3">Yöntem Kırılımı</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {(data?.cashiers.length ?? 0) === 0 ? (
-                                <tr><td colSpan={4} className="px-5 py-10 text-center text-sm text-muted-foreground">Bu aralıkta veri yok.</td></tr>
-                            ) : data!.cashiers.map(c => (
-                                <tr key={c.userId} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
-                                    <td className="px-5 py-3 font-medium text-foreground whitespace-nowrap">{c.userName}</td>
-                                    <td className="px-4 py-3 text-right text-foreground">{c.transactionCount}</td>
-                                    <td className="px-4 py-3 text-right text-foreground whitespace-nowrap">{formatCurrency(c.revenue)}</td>
-                                    <td className="px-5 py-3 text-muted-foreground">
-                                        {c.paymentMethods.map(m => `${METHOD_LABELS[m.method]} %${m.percent}`).join(' · ')}
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+            <ReportSection title="Kasiyer bazlı" flush>
+                <DataTable>
+                    <DataTableHeader>
+                        <DataTableHead>Kasiyer</DataTableHead>
+                        <DataTableHead className="text-right">İşlem</DataTableHead>
+                        <DataTableHead className="text-right">Tahsilat</DataTableHead>
+                        <DataTableHead>Yöntem kırılımı</DataTableHead>
+                    </DataTableHeader>
+                    <tbody>
+                        {data.cashiers.length === 0 ? (
+                            <DataTableEmptyRow colSpan={4}>Bu aralıkta tahsilat yok.</DataTableEmptyRow>
+                        ) : data.cashiers.map(c => (
+                            <DataTableRow key={c.userId}>
+                                <DataTableCell className="font-medium whitespace-nowrap text-foreground">{c.userName}</DataTableCell>
+                                <DataTableCell className="text-right text-foreground">{c.transactionCount}</DataTableCell>
+                                <DataTableCell className="text-right whitespace-nowrap text-foreground">{formatCurrency(c.revenue)}</DataTableCell>
+                                <DataTableCell className="text-muted-foreground">
+                                    {c.paymentMethods.map(m => `${METHOD_LABELS[m.method]} %${m.percent}`).join(' · ')}
+                                </DataTableCell>
+                            </DataTableRow>
+                        ))}
+                    </tbody>
+                </DataTable>
+            </ReportSection>
         </div>
     );
 }

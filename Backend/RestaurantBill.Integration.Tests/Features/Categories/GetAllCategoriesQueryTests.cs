@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+using RestaurantBill.Application.Common;
 using RestaurantBill.Application.Features.Categories.Queries.GetAllCategories;
 using RestaurantBill.Domain.Entities;
 using RestaurantBill.Domain.Shared;
@@ -11,7 +13,7 @@ public class GetAllCategoriesQueryTests : IntegrationTestBase
 
     public GetAllCategoriesQueryTests()
     {
-        _handler = new GetAllCategoryQueryHandler(AppDb, CurrentUser);
+        _handler = new GetAllCategoryQueryHandler(AppDb, CurrentUser, Options.Create(new BunnyStorageOptions()));
     }
 
     [Fact]

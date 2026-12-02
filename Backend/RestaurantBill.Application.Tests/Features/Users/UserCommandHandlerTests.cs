@@ -92,6 +92,29 @@ public class UserCommandHandlerTests
         }
 
         [Fact]
+        public async Task Handle_WithMultiBranchUser_MarksAllMembershipsAsDeleted()
+        {
+            Branch branch = CreateBranchWithId(CurrentUser.BranchId);
+            Branch otherBranch = CreateBranchWithId(Guid.NewGuid());
+            DbContext.Branches.AddRange(branch, otherBranch);
+            User user = User.Create("Çok Şubeli", "", "");
+            DbContext.Users.Add(user);
+            DbContext.UserBranches.Add(UserBranch.Create(user, branch, "cok", "USR01", UserRole.Waiter));
+            // Silen kişinin erişemediği şubedeki üyelik de silinmeli: kullanıcı artık hiçbir yerde çalışmıyor.
+            DbContext.UserBranches.Add(UserBranch.Create(user, otherBranch, "cok", "USR01", UserRole.Waiter));
+            await DbContext.SaveChangesAsync();
+            await SeedActorAsync();
+
+            var handler = new DeleteUserCommandHandler(Db, CurrentUser);
+            var result = await handler.Handle(new DeleteUserCommand { UserId = user.Id }, CancellationToken.None);
+
+            Assert.True(result.IsSuccess, result.Error);
+            List<UserBranch> memberships = DbContext.UserBranches.Where(ub => ub.UserId == user.Id).ToList();
+            Assert.Equal(2, memberships.Count);
+            Assert.All(memberships, m => Assert.True(m.IsDeleted));
+        }
+
+        [Fact]
         public async Task Handle_WithNonExistingUser_ReturnsFailureResult()
         {
             var handler = new DeleteUserCommandHandler(Db, CurrentUser);

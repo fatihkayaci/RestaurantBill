@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/button';
 import { branchService } from '@/features/branches/api/branchService';
 import type { Branch } from '@/features/branches/types';
 import { getApiErrorMessage } from '@/lib/apiError';
-import { inputClass, labelClass } from '@/lib/formStyles';
-import { cn } from '@/lib/utils';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 
 interface Props {
     branch: Branch | null;
@@ -59,37 +59,30 @@ export default function DeleteBranchDialog({ branch, onClose, onDeleted }: Props
                     </AlertDialogDescription>
                 </AlertDialogHeader>
 
-                <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                <ul className="list-disc space-y-1 pl-5 text-label text-muted-foreground">
                     <li>Şube; şube listesinden, şube seçiciden ve müşteri sitesinden kalkar. Masa QR kodları ve online sipariş çalışmaz.</li>
                     <li>Şubenin menüsü, bölgeleri, masaları ve kasaları şubeyle birlikte kapanır.</li>
                     <li>Geçmiş adisyonlar, ödemeler, vardiyalar ve işlem kayıtları silinmez; raporlarda görünmeye devam eder.</li>
                     <li>Şubede personel, açık adisyon, açık vardiya, sürmekte olan paket sipariş ya da yaklaşan rezervasyon varsa önce bunları kapatmanız gerekir.</li>
                 </ul>
 
-                <div>
-                    <label htmlFor="delete-branch-confirm" className={labelClass}>
-                        Onaylamak için şube adını yazın: <span className="normal-case font-semibold text-foreground">{branch?.branchName}</span>
-                    </label>
-                    <input
-                        id="delete-branch-confirm"
+                <Field
+                    id="delete-branch-confirm"
+                    label={<>Onaylamak için şube adını yazın: <span className="font-semibold normal-case tracking-normal text-foreground">{branch?.branchName}</span></>}
+                    error={error}
+                >
+                    <Input
                         autoComplete="off"
-                        className={cn(inputClass, error && 'border-destructive')}
                         value={typed}
                         onChange={e => { setTyped(e.target.value); setError(null); }}
                         onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void handleDelete(); } }}
                     />
-                </div>
-
-                {error && (
-                    <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                        {error}
-                    </p>
-                )}
+                </Field>
 
                 <AlertDialogFooter>
                     <AlertDialogCancel disabled={deleting}>Vazgeç</AlertDialogCancel>
-                    <Button variant="destructive" disabled={!matches || deleting} onClick={handleDelete}>
-                        {deleting ? 'Siliniyor...' : 'Şubeyi sil'}
+                    <Button variant="danger" disabled={!matches} loading={deleting} onClick={handleDelete}>
+                        Şubeyi sil
                     </Button>
                 </AlertDialogFooter>
             </AlertDialogContent>

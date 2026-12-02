@@ -9,4 +9,4 @@ export const oliveBg = 'bg-[var(--site-olive)]';
 export const terracottaBg = 'bg-[var(--site-terracotta)]';
 
 /** Koyu (rezervasyon) kapağın sağ altındaki krem çizgili hap bağlantı sınıfı. */
-export const heroOutlineLink = 'inline-flex h-[50px] items-center gap-2 whitespace-nowrap rounded-full border-2 border-[rgba(251,244,232,0.4)] px-[22px] text-sm font-extrabold text-[var(--site-on-paper)] no-underline transition-colors hover:border-[var(--site-on-paper)]';
+export const heroOutlineLink = 'inline-flex h-[50px] items-center gap-2 whitespace-nowrap rounded-full border-2 border-[rgba(251,244,232,0.4)] px-[22px] text-body font-extrabold text-[var(--site-on-paper)] no-underline transition-colors hover:border-[var(--site-on-paper)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-on-paper)]';

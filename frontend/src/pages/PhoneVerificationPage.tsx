@@ -4,6 +4,8 @@ import { jwtDecode } from "jwt-decode";
 import axios from "axios";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { authService } from "@/features/auth/api/authService";
 import { VerificationCodeType } from "@/features/auth/types";
 import { getHomePathFromToken, startSession } from "@/lib/auth";
@@ -17,6 +19,7 @@ export default function PhoneVerificationPage() {
     const [verifyLoading, setVerifyLoading] = useState(false);
     const [resendLoading, setResendLoading] = useState(false);
     const [cooldown, setCooldown] = useState(0);
+    const [codeError, setCodeError] = useState<string | null>(null);
     const inputsRef = useRef<(HTMLInputElement | null)[]>([]);
     const hasSentInitialCode = useRef(false);
 
@@ -73,7 +76,8 @@ export default function PhoneVerificationPage() {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!isComplete) {
-            toast.error("Lütfen kodu eksiksiz giriniz.");
+            setCodeError("Kodun 6 hanesini de girin.");
+            inputsRef.current[code.findIndex(d => d === "")]?.focus();
             return;
         }
         try {
@@ -106,6 +110,7 @@ export default function PhoneVerificationPage() {
         const next = [...code];
         next[index] = digit;
         setCode(next);
+        setCodeError(null);
 
         if (digit && index < CODE_LENGTH - 1) {
             inputsRef.current[index + 1]?.focus();
@@ -125,60 +130,69 @@ export default function PhoneVerificationPage() {
         const next = Array(CODE_LENGTH).fill("");
         pasted.split("").forEach((digit, i) => { next[i] = digit; });
         setCode(next);
+        setCodeError(null);
         inputsRef.current[Math.min(pasted.length, CODE_LENGTH - 1)]?.focus();
     };
 
     return (
-        <div className="flex min-h-screen items-center justify-center bg-background p-6">
-            <div className="w-full max-w-md bg-card rounded-2xl border border-border shadow-[0_24px_64px_rgba(0,0,0,0.08)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.4)] p-7">
-                <h1 className="text-2xl font-serif font-bold text-foreground">
-                    Telefon Numaranızı Doğrulayın
+        <main className="flex min-h-screen items-center justify-center bg-background p-4 sm:p-6">
+            <Card padding="none" className="w-full max-w-md p-6 sm:p-7">
+                <h1 className="font-serif text-heading font-bold text-foreground">
+                    Telefon numaranızı doğrulayın
                 </h1>
-                <p className="text-[13px] mt-1.5 text-rb-text-sub">
+                <p id="code-hint" className="mt-1.5 text-label text-muted-foreground">
                     Kayıtlı telefon numaranıza gönderilen 6 haneli kodu girin.
                 </p>
 
-                <form onSubmit={handleSubmit}>
-                    <div className="mt-6 flex justify-between gap-2">
-                        {code.map((digit, index) => (
-                            <input
-                                key={index}
-                                ref={el => { inputsRef.current[index] = el; }}
-                                type="text"
-                                inputMode="numeric"
-                                autoComplete={index === 0 ? "one-time-code" : "off"}
-                                aria-label={`Doğrulama kodu ${index + 1}. hane`}
-                                maxLength={1}
-                                value={digit}
-                                onChange={e => handleChange(index, e.target.value)}
-                                onKeyDown={e => handleKeyDown(index, e)}
-                                onPaste={handlePaste}
-                                className="w-11 min-w-0 flex-1 max-w-11 h-13 text-center text-lg font-semibold rounded-xl border border-border bg-[rgb(245,240,232)] dark:bg-white/5 text-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring"
-                            />
-                        ))}
-                    </div>
-
-                    <Button
-                        type="submit"
-                        disabled={!isComplete || verifyLoading}
-                        className="w-full h-11.5 rounded-xl bg-rb-gold hover:opacity-90 text-rb-gold-foreground font-bold text-sm mt-6"
+                <form onSubmit={handleSubmit} noValidate>
+                    <fieldset
+                        className="mt-6 min-w-0"
+                        aria-describedby={codeError ? "code-error" : "code-hint"}
+                        aria-invalid={codeError ? true : undefined}
                     >
-                        {verifyLoading ? "Doğrulanıyor..." : "Doğrula →"}
+                        <legend className="sr-only">Doğrulama kodu</legend>
+                        <div className="flex justify-between gap-2">
+                            {code.map((digit, index) => (
+                                <Input
+                                    key={index}
+                                    ref={el => { inputsRef.current[index] = el; }}
+                                    type="text"
+                                    inputMode="numeric"
+                                    autoComplete={index === 0 ? "one-time-code" : "off"}
+                                    aria-label={`Doğrulama kodu ${index + 1}. hane`}
+                                    aria-invalid={codeError && !digit ? true : undefined}
+                                    maxLength={1}
+                                    value={digit}
+                                    onChange={e => handleChange(index, e.target.value)}
+                                    onKeyDown={e => handleKeyDown(index, e)}
+                                    onPaste={handlePaste}
+                                    className="h-13 max-w-11 flex-1 rounded-xl px-0 text-center text-title font-semibold tabular-nums md:text-title"
+                                />
+                            ))}
+                        </div>
+                        {codeError && (
+                            <p id="code-error" role="alert" className="mt-2 text-label text-rb-red">{codeError}</p>
+                        )}
+                    </fieldset>
+
+                    <Button type="submit" variant="primary" size="touch" loading={verifyLoading} className="mt-6 w-full">
+                        {verifyLoading ? "Doğrulanıyor..." : "Doğrula"}
                     </Button>
                 </form>
 
-                <p className="text-center text-xs text-muted-foreground mt-4">
+                <p className="mt-4 text-center text-label text-muted-foreground">
                     Kod gelmedi mi?{" "}
-                    <button
-                        type="button"
+                    <Button
+                        variant="link"
                         onClick={handleResend}
-                        disabled={resendLoading || cooldown > 0}
-                        className="text-rb-accent font-medium hover:underline disabled:opacity-60 disabled:no-underline"
+                        disabled={cooldown > 0}
+                        loading={resendLoading}
+                        className="text-label font-semibold tabular-nums"
                     >
-                        {resendLoading ? "Gönderiliyor..." : cooldown > 0 ? `Tekrar Gönder (${cooldown}sn)` : "Tekrar Gönder"}
-                    </button>
+                        {resendLoading ? "Gönderiliyor..." : cooldown > 0 ? `Tekrar gönder (${cooldown} sn)` : "Tekrar gönder"}
+                    </Button>
                 </p>
-            </div>
-        </div>
+            </Card>
+        </main>
     );
 }

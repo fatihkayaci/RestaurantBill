@@ -28,7 +28,7 @@ interface Props {
     onClose: () => void;
 }
 
-const fieldClass = 'w-full rounded-xl border border-[var(--site-border-strong)] bg-[var(--site-bg)] px-3 text-[15px] text-[var(--site-text)] placeholder:text-[var(--site-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--site-accent)]';
+const fieldClass = 'w-full rounded-xl border border-[var(--site-border-strong)] bg-[var(--site-bg)] px-3 text-body text-[var(--site-text)] placeholder:text-[var(--site-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--site-accent)]';
 
 interface SubmitProblem {
     message: string;
@@ -83,6 +83,8 @@ export default function DeliveryCheckout({ data, zone, pickup = false, lines, qu
         payment: !pickup && payment === null ? 'Ödeme yöntemini seçin.' : null,
     };
     const valid = !Object.values(errors).some(Boolean) && verified;
+    // Yazılan bilgi varken dışarı dokunuş / Escape pencereyi kapatmaz (form kaybolmasın); kapat düğmesi kapatır.
+    const dirty = [name, phone, address, directions, note, code].some(v => v.trim() !== '');
     // IBAN listede olsa da bilgileri gelmediyse seçenek gösterilmez (sunucu ikisini birlikte gönderir).
     const methods = data.paymentMethods.filter(m => m !== DoorPayment.Iban || !!data.ibanPayment);
     const byIban = payment === DoorPayment.Iban && !!data.ibanPayment;
@@ -163,25 +165,25 @@ export default function DeliveryCheckout({ data, zone, pickup = false, lines, qu
     };
 
     const showError = (key: keyof typeof errors) => touched && errors[key]
-        ? <p className="mt-1 text-sm text-[var(--site-error)]">{errors[key]}</p>
+        ? <p className="mt-1 text-body text-[var(--site-error)]">{errors[key]}</p>
         : null;
 
     const footer = (
         <>
             {problem && (
-                <p role="alert" className="mb-3 rounded-xl border border-[var(--site-error-line)] bg-[var(--site-error-bg)] p-3 text-sm font-medium text-[var(--site-error)]">
+                <p role="alert" className="mb-3 rounded-xl border border-[var(--site-error-line)] bg-[var(--site-error-bg)] p-3 text-body font-medium text-[var(--site-error)]">
                     {problem.message}
-                    {data.restaurantPhone && !problem.retry && <> Restoran: <a className="underline" href={`tel:${data.restaurantPhone.replace(/[^\d+]/g, '')}`}>{data.restaurantPhone}</a></>}
+                    {data.restaurantPhone && !problem.retry && <> Restoran: <a className="underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]" href={`tel:${data.restaurantPhone.replace(/[^\d+]/g, '')}`}>{data.restaurantPhone}</a></>}
                 </p>
             )}
             <button
                 type="button"
                 onClick={submit}
                 disabled={submitting}
-                className="flex h-14 w-full items-center justify-between rounded-full bg-[var(--site-accent)] px-6 text-[var(--site-on-accent)] transition-opacity hover:opacity-90 disabled:opacity-50"
+                className="flex h-14 w-full items-center justify-between rounded-full bg-[var(--site-accent)] px-6 text-[var(--site-on-accent)] transition-opacity hover:opacity-90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]"
             >
-                <span className="text-base font-semibold">{submitting ? 'Gönderiliyor…' : problem?.retry ? 'Tekrar gönder' : 'Siparişi gönder'}</span>
-                <span className={cn(headingFont, 'text-lg font-bold tabular-nums')}>{formatPrice(quote.total)} ₺</span>
+                <span className="text-body font-semibold">{submitting ? 'Gönderiliyor…' : problem?.retry ? 'Tekrar gönder' : 'Siparişi gönder'}</span>
+                <span className={cn(headingFont, 'text-title font-bold tabular-nums')}>{formatPrice(quote.total)} ₺</span>
             </button>
             <p className="mt-2 text-center text-xs text-[var(--site-muted)]">
                 {byIban
@@ -193,10 +195,10 @@ export default function DeliveryCheckout({ data, zone, pickup = false, lines, qu
     );
 
     return (
-        <Sheet title={pickup ? 'Gel al bilgileri' : 'Teslimat bilgileri'} onClose={onClose} locked={submitting} footer={footer}>
+        <Sheet title={pickup ? 'Gel al bilgileri' : 'Teslimat bilgileri'} onClose={onClose} locked={submitting} dirty={dirty} footer={footer}>
             <form className="flex flex-col gap-4" onSubmit={e => { e.preventDefault(); submit(); }} noValidate>
                 {pickup ? (
-                    <div className="rounded-2xl bg-[var(--site-raised)] px-4 py-3 text-sm">
+                    <div className="rounded-2xl bg-[var(--site-raised)] px-4 py-3 text-body">
                         <p><span className="font-semibold">Gel al</span> · {data.branchName} · teslimat ücreti yok</p>
                         {data.pickupAddress && (
                             <p className="mt-1 flex items-start gap-1.5 text-[var(--site-sub)]">
@@ -210,19 +212,19 @@ export default function DeliveryCheckout({ data, zone, pickup = false, lines, qu
                         ) : null}
                     </div>
                 ) : zone && (
-                    <p className="rounded-2xl bg-[var(--site-raised)] px-4 py-3 text-sm">
+                    <p className="rounded-2xl bg-[var(--site-raised)] px-4 py-3 text-body">
                         <span className="font-semibold">{zone.name}</span> · teslimat {formatPrice(quote.deliveryFee)} ₺ · yaklaşık {quote.estimatedMinutes || zone.estimatedMinutes} dk
                     </p>
                 )}
 
                 <label className="block">
-                    <span className="text-sm font-semibold">Ad soyad</span>
+                    <span className="text-body font-semibold">Ad soyad</span>
                     <input value={name} onChange={e => setName(e.target.value)} maxLength={80} autoComplete="name" className={cn(fieldClass, 'mt-1.5 h-12')} />
                     {showError('name')}
                 </label>
 
                 <label className="block">
-                    <span className="text-sm font-semibold">Telefon</span>
+                    <span className="text-body font-semibold">Telefon</span>
                     <input
                         type="tel"
                         inputMode="tel"
@@ -238,10 +240,10 @@ export default function DeliveryCheckout({ data, zone, pickup = false, lines, qu
                 {data.requiresPhoneVerification && (
                     <div className="rounded-2xl border border-[var(--site-border-strong)] p-4">
                         {verified ? (
-                            <p className="text-sm font-semibold text-[var(--site-ok)]">Telefon numaranız doğrulandı.</p>
+                            <p className="text-body font-semibold text-[var(--site-ok)]">Telefon numaranız doğrulandı.</p>
                         ) : (
                             <>
-                                <p className="text-sm">Siparişi göndermek için telefonunuza gelen kodu girin.</p>
+                                <p className="text-body">Siparişi göndermek için telefonunuza gelen kodu girin.</p>
                                 {codeSentTo === phone && phoneOk ? (
                                     <div className="mt-3 flex gap-2">
                                         <input
@@ -254,7 +256,7 @@ export default function DeliveryCheckout({ data, zone, pickup = false, lines, qu
                                             className={cn(fieldClass, 'h-12 flex-1 tracking-[0.3em] tabular-nums')}
                                         />
                                         <button type="button" onClick={verifyCode} disabled={otpBusy || code.length < 4}
-                                            className="h-12 rounded-full bg-[var(--site-paper)] px-5 text-sm font-semibold text-[var(--site-on-paper)] disabled:opacity-50">
+                                            className="h-12 rounded-full bg-[var(--site-paper)] px-5 text-body font-semibold text-[var(--site-on-paper)] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
                                             Doğrula
                                         </button>
                                     </div>
@@ -263,14 +265,14 @@ export default function DeliveryCheckout({ data, zone, pickup = false, lines, qu
                                     type="button"
                                     onClick={sendCode}
                                     disabled={!phoneOk || otpBusy || (codeSentTo === phone && resendAt > now)}
-                                    className="mt-3 h-11 rounded-full border border-[var(--site-border-strong)] px-4 text-sm font-semibold disabled:opacity-50"
+                                    className="mt-3 h-11 rounded-full border border-[var(--site-border-strong)] px-4 text-body font-semibold disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]"
                                 >
                                     {codeSentTo === phone
                                         ? resendAt > now ? `Yeni kod ${Math.ceil((resendAt - now) / 1000)} sn sonra` : 'Yeni kod gönder'
                                         : 'Kod gönder'}
                                 </button>
-                                {otpError && <p className="mt-2 text-sm text-[var(--site-error)]">{otpError}</p>}
-                                {touched && !verified && <p className="mt-2 text-sm text-[var(--site-error)]">Telefon numaranızı doğrulayın.</p>}
+                                {otpError && <p className="mt-2 text-body text-[var(--site-error)]">{otpError}</p>}
+                                {touched && !verified && <p className="mt-2 text-body text-[var(--site-error)]">Telefon numaranızı doğrulayın.</p>}
                             </>
                         )}
                     </div>
@@ -278,21 +280,21 @@ export default function DeliveryCheckout({ data, zone, pickup = false, lines, qu
 
                 {!pickup && <>
                 <label className="block">
-                    <span className="text-sm font-semibold">Açık adres</span>
+                    <span className="text-body font-semibold">Açık adres</span>
                     <textarea value={address} onChange={e => setAddress(e.target.value)} maxLength={400} rows={3} autoComplete="street-address"
                         placeholder="Mahalle, sokak, bina no, kat, daire" className={cn(fieldClass, 'mt-1.5 py-2.5')} />
                     {showError('address')}
                 </label>
 
                 <label className="block">
-                    <span className="text-sm font-semibold">Adres tarifi <span className="font-normal text-[var(--site-sub)]">(isteğe bağlı)</span></span>
+                    <span className="text-body font-semibold">Adres tarifi <span className="font-normal text-[var(--site-sub)]">(isteğe bağlı)</span></span>
                     <input value={directions} onChange={e => setDirections(e.target.value)} maxLength={300} placeholder="ör. eczanenin üstü, zil çalışmıyor"
                         className={cn(fieldClass, 'mt-1.5 h-12')} />
                 </label>
                 </>}
 
                 <label className="block">
-                    <span className="text-sm font-semibold">Sipariş notu <span className="font-normal text-[var(--site-sub)]">(isteğe bağlı)</span></span>
+                    <span className="text-body font-semibold">Sipariş notu <span className="font-normal text-[var(--site-sub)]">(isteğe bağlı)</span></span>
                     <textarea value={note} onChange={e => setNote(e.target.value)} maxLength={500} rows={2} className={cn(fieldClass, 'mt-1.5 py-2.5')} />
                 </label>
 
@@ -306,12 +308,12 @@ export default function DeliveryCheckout({ data, zone, pickup = false, lines, qu
                                 onClick={() => setPayment(byIban ? null : DoorPayment.Iban)}
                                 className={cn(
                                     'flex min-h-14 w-full items-center gap-3 rounded-2xl border px-4 text-left transition-colors',
-                                    byIban ? 'border-[var(--site-paper)] bg-[var(--site-paper)] text-[var(--site-on-paper)]' : 'border-[var(--site-border-strong)]'
-                                )}
+                                    byIban ? 'border-[var(--site-paper)] bg-[var(--site-paper)] text-[var(--site-on-paper)]' : 'border-[var(--site-border-strong)]',
+                                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]')}
                             >
                                 <Landmark className="h-5 w-5 shrink-0" aria-hidden="true" />
                                 <span className="min-w-0 flex-1">
-                                    <span className="block text-[15px] font-semibold">IBAN ile önceden öde</span>
+                                    <span className="block text-body font-semibold">IBAN ile önceden öde</span>
                                     <span className={cn('block text-xs', byIban ? 'opacity-80' : 'text-[var(--site-sub)]')}>
                                         İsteğe bağlı. Seçmezseniz ödemeyi restoranda yaparsınız.
                                     </span>
@@ -325,11 +327,11 @@ export default function DeliveryCheckout({ data, zone, pickup = false, lines, qu
                             )}
                         </div>
                     ) : (
-                        <p className="text-sm text-[var(--site-sub)]">Ödemeyi restoranda yaparsınız.</p>
+                        <p className="text-label text-[var(--site-sub)]">Ödemeyi restoranda yaparsınız.</p>
                     )
                 ) : (
                 <fieldset>
-                    <legend className="text-sm font-semibold">{onlyDoor ? 'Kapıda ödeme' : 'Ödeme'}</legend>
+                    <legend className="text-body font-semibold">{onlyDoor ? 'Kapıda ödeme' : 'Ödeme'}</legend>
                     <div role="radiogroup" aria-label="Ödeme yöntemi" className="mt-1.5 grid grid-cols-2 gap-2">
                         {methods.map((method, index) => {
                             const checked = payment === method;
@@ -343,11 +345,11 @@ export default function DeliveryCheckout({ data, zone, pickup = false, lines, qu
                                     aria-checked={checked}
                                     onClick={() => setPayment(method)}
                                     className={cn(
-                                        'flex min-h-14 items-center justify-center gap-2 rounded-2xl border text-[15px] font-semibold transition-colors',
+                                        'flex min-h-14 items-center justify-center gap-2 rounded-2xl border text-body font-semibold transition-colors',
                                         // Tek sayıda seçenekte sonuncusu tam satır.
                                         methods.length % 2 === 1 && index === methods.length - 1 && 'col-span-2',
-                                        checked ? 'border-[var(--site-paper)] bg-[var(--site-paper)] text-[var(--site-on-paper)]' : 'border-[var(--site-border-strong)]'
-                                    )}
+                                        checked ? 'border-[var(--site-paper)] bg-[var(--site-paper)] text-[var(--site-on-paper)]' : 'border-[var(--site-border-strong)]',
+                                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]')}
                                 >
                                     <Icon className="h-5 w-5" aria-hidden="true" />
                                     {label}

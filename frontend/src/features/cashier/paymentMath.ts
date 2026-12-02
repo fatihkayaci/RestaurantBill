@@ -2,6 +2,7 @@
  * Ödeme ekranının para hesapları ve oturumluk hatıraları. Bölme ve para üstü kuruş (tam sayı) ile hesaplanır ki
  * ondalık kayması olmasın; kuruş artığı son kişiye kalır.
  */
+import { parseAmount } from '@/lib/format';
 
 export type PaymentMethod = 'kart' | 'nakit' | 'qr' | 'iban';
 export const METHOD_LABEL: Record<PaymentMethod, string> = { nakit: 'Nakit', kart: 'Kart', qr: 'QR', iban: 'IBAN' };
@@ -46,10 +47,10 @@ export function cashQuickAmounts(net: number): number[] {
     return [fromKurus(kurus), ...picks.sort((a, b) => a - b)].slice(0, 4);
 }
 
-/** "102,5" ya da "102.5" → 102.5; geçersizse 0. */
+/** "102,5", "102.5", "1.250,50" → sayı (binlik noktası lib/format parseAmount kuralıyla); geçersiz ya da 0 → 0. */
 export function parseMoney(text: string): number {
-    const value = parseFloat(text.replace(/\s/g, '').replace(',', '.'));
-    return Number.isFinite(value) && value > 0 ? fromKurus(toKurus(value)) : 0;
+    const value = parseAmount(text);
+    return value !== null && value > 0 ? fromKurus(toKurus(value)) : 0;
 }
 
 // Tarayıcı deposu özel pencerede ya da engellenmiş site verisinde hata verebilir; her erişim sarılıdır.

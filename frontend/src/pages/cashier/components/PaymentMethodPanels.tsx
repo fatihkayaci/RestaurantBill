@@ -71,14 +71,14 @@ export function MethodCards({ value, onChange, disabled, labelledBy, methods, to
                         onClick={() => onChange(key)}
                         className={`relative flex ${waiter ? 'min-h-18 gap-1.5 font-bold' : 'min-h-22 gap-2 font-semibold'} flex-col items-center justify-center rounded-2xl border-[1.5px] px-1 py-3 text-[15px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-40 ${
                             selected
-                                ? waiter ? 'border-foreground bg-foreground text-background' : 'border-rb-accent bg-rb-accent text-rb-accent-foreground shadow-sm'
+                                ? 'border-selected bg-selected text-selected-foreground'
                                 : 'border-border bg-card text-foreground hover:border-muted-foreground'
                         }`}
                     >
                         <Icon className="h-6 w-6" aria-hidden="true" />
                         {label}
                         {selected && (
-                            <span className={`absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full ${waiter ? 'bg-background text-foreground' : 'bg-rb-accent-foreground text-rb-accent'}`} aria-hidden="true">
+                            <span className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-selected-foreground text-selected" aria-hidden="true">
                                 <Check className="h-3.5 w-3.5" strokeWidth={3} />
                             </span>
                         )}
@@ -157,7 +157,7 @@ export function CashPanel({ net, receivedInput, onReceivedChange, change, cashSh
                                 onClick={() => onReceivedChange(on ? '' : amountText(value))}
                                 className={`min-h-11 rounded-xl border px-1 text-sm font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                                     on
-                                        ? waiter ? 'border-foreground bg-foreground text-background' : 'border-rb-accent bg-rb-accent-bg text-rb-accent'
+                                        ? 'border-selected bg-selected text-selected-foreground'
                                         : 'border-border bg-background text-foreground hover:bg-muted'
                                 }`}
                             >

@@ -1,11 +1,12 @@
 import { useMemo, useRef, useState, type DragEvent } from 'react';
 import { Camera, Check, ImageOff, Loader2, Search } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Chip, SegmentedControl } from '@/components/ui/chip';
 import { Skeleton } from '@/components/ui/skeleton';
 import { VENUE_STOCK_GROUPS, type StockImage } from '@/features/stockImages/api/stockImageService';
 import { useStockImageSearch } from '@/features/stockImages/useStockImageSearch';
 import { cn } from '@/lib/utils';
 import { tooBig } from './editorModel';
-import { ed } from './editorStyles';
 
 // Hazır görsel seçici (arama, grup çipleri, ızgara; "Temsili görsel" etiketi, kullanılan görsel işaretli). Arama ve
 // sıralama ürünlerdeki hazır görsel penceresiyle aynı (useStockImageSearch) ama mekân kapsamında: site fotoğrafları için
@@ -22,9 +23,6 @@ const CHIPS: { key: StockChip; label: string }[] = [
     ...VENUE_STOCK_GROUPS.map(g => ({ key: g, label: g })),
     { key: 'food', label: 'Yemekler' },
 ];
-
-const chipClass = (on: boolean) => cn('flex h-7 items-center rounded-full border px-[11px] text-xs font-semibold',
-    on ? 'border-[#2A1F14] bg-[#2A1F14] text-[#FDFAF5] dark:border-foreground dark:bg-foreground dark:text-background' : 'border-[#DDD3C2] text-foreground dark:border-border');
 
 export function StockGrid({ currentUrl, markLabel, actionHint, busy, onPick, large = false, autoFocus = false }: {
     /** Yuvada şu an kullanılan görsel: ızgarada işaretlenir. */
@@ -55,52 +53,52 @@ export function StockGrid({ currentUrl, markLabel, actionHint, busy, onPick, lar
 
     return (
         <div className="flex flex-col gap-2.5">
-            <label className="flex h-10 items-center gap-2 rounded-[10px] border border-[#DDD3C2] bg-white px-2.5 text-[#6B5E52] dark:border-border dark:bg-card">
+            <label className="flex h-10 items-center gap-2 rounded-lg border border-input bg-field px-2.5 text-muted-foreground focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30">
                 <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="sr-only">Görsel ara</span>
                 <input type="search" value={query} autoFocus={autoFocus} onChange={e => { setQuery(e.target.value); setGroup(null); }} placeholder="Ara: avlu, mangal, çay…"
-                    className="min-w-0 flex-1 border-0 bg-transparent text-sm text-foreground outline-none" />
+                    className="min-w-0 flex-1 border-0 bg-transparent text-base text-foreground outline-none md:text-body" />
             </label>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Görsel grubu">
                 {CHIPS.map(c => (
-                    <button key={c.key} type="button" onClick={() => selectChip(c.key)} aria-pressed={chip === c.key} className={chipClass(chip === c.key)}>
+                    <Chip key={c.key} size="sm" selected={chip === c.key} onClick={() => selectChip(c.key)}>
                         {c.label}
-                    </button>
+                    </Chip>
                 ))}
             </div>
             {groups.length > 1 && (
-                <div className="flex flex-wrap gap-1.5 border-l-2 border-[#DDD3C2] pl-2 dark:border-border" role="group" aria-label="Yemek grubu">
+                <div className="flex flex-wrap gap-1.5 border-l-2 border-border pl-2" role="group" aria-label="Yemek grubu">
                     {[null, ...groups].map(g => (
-                        <button key={g ?? 'all'} type="button" onClick={() => setGroup(g)} aria-pressed={group === g} className={chipClass(group === g)}>
+                        <Chip key={g ?? 'all'} size="sm" selected={group === g} onClick={() => setGroup(g)}>
                             {g ?? 'Tüm yemekler'}
-                        </button>
+                        </Chip>
                     ))}
                 </div>
             )}
             <div className="min-h-[180px]" aria-live="polite" aria-busy={state.status === 'loading'}>
                 {state.status === 'loading' && (
                     <div className={cn('grid gap-x-2 gap-y-2.5', grid)}>
-                        {Array.from({ length: large ? 10 : 6 }, (_, i) => <Skeleton key={i} className={cn('w-full rounded-[9px]', thumb)} />)}
+                        {Array.from({ length: large ? 10 : 6 }, (_, i) => <Skeleton key={i} className={cn('w-full rounded-md', thumb)} />)}
                     </div>
                 )}
                 {state.status === 'error' && (
                     <div className="flex flex-col items-center gap-2 py-8 text-center">
-                        <p className="text-sm text-destructive">{state.message}</p>
-                        <button type="button" onClick={retry} className={ed.btnSm}>Tekrar dene</button>
+                        <p className="text-body text-rb-red" role="alert">{state.message}</p>
+                        <Button variant="secondary" size="sm" onClick={retry}>Tekrar dene</Button>
                     </div>
                 )}
                 {state.status === 'ready' && items.length === 0 && (chip === 'food' ? (
                     <div className="flex flex-col items-center gap-2 py-8 text-center text-muted-foreground">
                         <ImageOff className="h-6 w-6" aria-hidden="true" />
-                        <p className="text-sm">Henüz hazır görsel yok.</p>
+                        <p className="text-body">Henüz hazır görsel yok.</p>
                     </div>
                 ) : (
                     <div className="mx-auto flex max-w-sm flex-col items-center gap-3 py-8 text-center text-muted-foreground">
                         <ImageOff className="h-6 w-6" aria-hidden="true" />
-                        <p className="m-0 text-sm">
+                        <p className="m-0 text-body">
                             Mekân fotoğrafları yakında eklenecek. Şimdilik yemek fotoğraflarından seçebilir ya da kendi fotoğrafınızı yükleyebilirsiniz.
                         </p>
-                        <button type="button" onClick={() => selectChip('food')} className={ed.btnSm}>Yemek fotoğraflarına geç</button>
+                        <Button variant="secondary" size="sm" onClick={() => selectChip('food')}>Yemek fotoğraflarına geç</Button>
                     </div>
                 ))}
                 {state.status === 'ready' && state.noMatch && items.length > 0 && (
@@ -115,13 +113,13 @@ export function StockGrid({ currentUrl, markLabel, actionHint, busy, onPick, lar
                                 <li key={image.id}>
                                     <button type="button" disabled={busy} title={image.group ? `${image.title} · ${image.group}` : image.title}
                                         onClick={() => { setPicked(image.id); onPick(image); }}
-                                        className="group flex w-full flex-col gap-1 text-left focus-visible:outline-none disabled:cursor-wait">
-                                        <span className={cn('relative block w-full overflow-hidden rounded-[9px] bg-muted', thumb,
-                                            inUse ? 'ring-2 ring-[#C8A96E]' : isPicked ? 'ring-[3px] ring-[#2B7FFF]' : 'group-hover:ring-2 group-hover:ring-[#2B7FFF]/60 group-focus-visible:ring-2 group-focus-visible:ring-ring')}>
+                                        className="group flex w-full flex-col gap-1 rounded-md text-left outline-none disabled:cursor-wait">
+                                        <span className={cn('relative block w-full overflow-hidden rounded-md bg-muted', thumb,
+                                            inUse ? 'ring-2 ring-rb-gold' : isPicked ? 'ring-3 ring-selected' : 'group-hover:ring-2 group-hover:ring-muted-foreground/50 group-focus-visible:ring-3 group-focus-visible:ring-ring/50')}>
                                             <img src={image.url} alt="" loading="lazy" className="h-full w-full object-cover" />
-                                            {inUse && <span className="absolute left-1.5 top-1.5 rounded-[5px] bg-[#C8A96E] px-1.5 py-0.5 text-xs font-bold text-[#1C1510]">{markLabel}</span>}
+                                            {inUse && <span className="absolute left-1.5 top-1.5 rounded-md bg-rb-gold px-1.5 py-0.5 text-xs font-bold text-rb-gold-foreground">{markLabel}</span>}
                                             {isPicked && (
-                                                <span className="absolute right-1.5 top-1.5 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-[#2B7FFF] text-white">
+                                                <span className="absolute right-1.5 top-1.5 flex size-6 items-center justify-center rounded-full bg-selected text-selected-foreground">
                                                     {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Check className="h-3.5 w-3.5" aria-hidden="true" />}
                                                 </span>
                                             )}
@@ -129,7 +127,7 @@ export function StockGrid({ currentUrl, markLabel, actionHint, busy, onPick, lar
                                         </span>
                                         <span className="truncate text-xs font-semibold text-foreground">
                                             {image.title}
-                                            <span className="hidden font-medium text-[#1E4FA0] group-hover:inline dark:text-sky-300"> · {actionHint}</span>
+                                            <span className="hidden font-medium text-rb-gold group-hover:inline"> · {actionHint}</span>
                                         </span>
                                     </button>
                                 </li>
@@ -158,11 +156,11 @@ export function UploadDrop({ busy, multiple = false, onFiles, compact = false }:
     return (
         <div onDragOver={e => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}
             className={cn('flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed text-center', compact ? 'p-3' : 'p-5',
-                dragging ? 'border-[#2B7FFF] bg-[#EAF2FF]' : 'border-[#C2B6A3] bg-[#F7F2EA] dark:bg-muted')}>
-            <button type="button" disabled={busy} onClick={() => inputRef.current?.click()} className={ed.btnGold}>
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Camera className="h-4 w-4" aria-hidden="true" />}
+                dragging ? 'border-selected bg-rb-gold-bg' : 'border-border bg-muted')}>
+            <Button variant="primary" size="lg" loading={busy} onClick={() => inputRef.current?.click()}>
+                {!busy && <Camera aria-hidden="true" />}
                 {busy ? 'Yükleniyor…' : 'Fotoğraf çek ya da yükle'}
-            </button>
+            </Button>
             <span className="text-xs text-muted-foreground">JPEG, PNG ya da WebP, en çok 10 MB · ya da dosyayı buraya sürükleyin</span>
             <input ref={inputRef} type="file" accept={ACCEPT} multiple={multiple} className="hidden"
                 onChange={e => { pick(e.target.files); e.target.value = ''; }} />
@@ -178,14 +176,8 @@ export function PhotoPicker({ currentUrl, markLabel, actionHint, busy, onStock, 
     const [source, setSource] = useState<'stock' | 'own'>('stock');
     return (
         <div className="flex flex-col gap-2.5">
-            <div role="tablist" aria-label="Fotoğraf kaynağı" className={cn(ed.seg, 'grid grid-cols-2')}>
-                {([['stock', 'Hazır görseller'], ['own', 'Kendi fotoğrafım']] as const).map(([key, label]) => (
-                    <button key={key} type="button" role="tab" aria-selected={source === key} onClick={() => setSource(key)}
-                        className={cn(ed.segItem, 'h-8 justify-center', source === key && ed.segOn)}>
-                        {label}
-                    </button>
-                ))}
-            </div>
+            <SegmentedControl label="Fotoğraf kaynağı" size="sm" value={source} onChange={setSource}
+                options={[{ value: 'stock', label: 'Hazır görseller' }, { value: 'own', label: 'Kendi fotoğrafım' }]} />
             {source === 'stock'
                 ? <StockGrid currentUrl={currentUrl} markLabel={markLabel} actionHint={actionHint} busy={busy} onPick={onStock} />
                 : <UploadDrop busy={busy} onFiles={onUpload} />}

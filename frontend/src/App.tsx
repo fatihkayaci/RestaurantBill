@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
 import { Toaster } from './components/ui/sonner';
 import PrivateRoute from './components/PrivateRoute';
 import OwnerCompanyRoute from './components/OwnerCompanyRoute';
@@ -36,7 +37,6 @@ import AdminLayout from './pages/admin/Layout';
 import StaffPage from './pages/admin/StaffPage';
 import TablesPage from './pages/admin/TablesPage';
 import MenuPage from './pages/admin/MenuPage';
-import SetMenusPage from './pages/admin/SetMenusPage';
 import CashRegistersPage from './pages/admin/CashRegistersPage';
 import ShiftsPage from './pages/admin/ShiftsPage';
 import ProfilePage from './pages/admin/ProfilePage';
@@ -125,7 +125,8 @@ function App() {
                     <Route path="audit-log" element={<PrivateRoute allowedRoles={["Owner"]}><OwnerAuditLogPage /></PrivateRoute>} />
                     <Route path="overview" element={<OverViewPage />} />
                     <Route path="menu" element={<MenuPage />} />
-                    <Route path="set-menus" element={<SetMenusPage />} />
+                    {/* Set menüler "Yemeklerimiz"in sekmesi oldu; eski adres oraya yönlenir. */}
+                    <Route path="set-menus" element={<Navigate to="/admin/menu?sekme=set-menuler" replace />} />
                     <Route path="staff" element={<StaffPage />} />
                     <Route path="tables" element={<TablesPage />} />
                     <Route path="cash-registers" element={<CashRegistersPage />} />
@@ -145,7 +146,7 @@ function App() {
 
                 {/* Auth */}
                 <Route path="/login" element={<LoginPage />} />
-                <Route path="/register" element={<Navigate to="/login" replace />} />
+                <Route path="/register" element={<Navigate to="/login?tab=register" replace />} />
                 <Route path="/verify-phone" element={<PhoneVerificationPage />} />
 
                 {/* Legal */}
@@ -174,7 +175,7 @@ function App() {
                     <Route
                         path="/platform/*"
                         element={
-                            <Suspense fallback={<div role="status" className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground">Yükleniyor...</div>}>
+                            <Suspense fallback={<div role="status" aria-label="Yükleniyor" className="flex min-h-screen items-center justify-center bg-background"><Loader2 aria-hidden="true" className="size-6 animate-spin text-muted-foreground motion-reduce:animate-none" /></div>}>
                                 <PlatformApp />
                             </Suspense>
                         }

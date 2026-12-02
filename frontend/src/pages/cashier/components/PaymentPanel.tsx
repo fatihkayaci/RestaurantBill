@@ -14,6 +14,8 @@ import type { Shift, ShiftStartCandidate } from '@/features/cashier/types';
 import { useActiveShift } from '@/features/cashier/context/activeShiftStore';
 import { getApiErrorMessage } from '@/lib/apiError';
 import { formatAmount, formatPrice, formatElapsed } from '@/lib/format';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import PaymentDiscountEditor, { DiscountIcon, StagedDiscountList } from './PaymentDiscountEditor';
 import PaymentDialog from './PaymentDialog';
 import PaymentSplitDialog, { type SplitTab } from './PaymentSplitDialog';
@@ -42,6 +44,11 @@ interface Props {
      */
     initialPeople?: number;
     initialMethod?: PaymentMethod;
+    /**
+     * Kabuğa (Modal) "kaybedilecek hazırlık var" bilgisi: bölme, bekleyen indirim, yazılan nakit, alınan kısmi ödeme,
+     * açık ara pencere ya da gönderim. true iken dışarı dokunma ve Escape paneli kapatmaz (DESIGN.md "Pencere").
+     */
+    onDirtyChange?: (dirty: boolean) => void;
 }
 
 /** Kalemin küçük görseli; görsel yoksa (ya da yüklenemezse) adın baş harfi. */
@@ -59,7 +66,7 @@ function LineThumb({ name, src }: { name: string; src?: string }) {
 
 export default function PaymentPanel({
     order, onClose, onComplete, cashRegisterMode = 'shift', onPartialPayment, canDiscount = true, maxDiscountPercent = 100,
-    initialPeople: initialPeopleProp, initialMethod: initialMethodProp,
+    initialPeople: initialPeopleProp, initialMethod: initialMethodProp, onDirtyChange,
 }: Props) {
     const session = getSession();
     // Ortak ödeme durumu (bölme, bekleyen indirimler, tutar, yöntem, gönderim): garson ekranıyla aynı kurallar.
@@ -87,6 +94,10 @@ export default function PaymentPanel({
     const [ibanSettings, setIbanSettings] = useState<BranchPaymentSettings | null>(null);
     const hasIban = !!ibanSettings?.iban;
     const [productImages, setProductImages] = useState<Record<string, string>>({});
+
+    const dirty = split !== 'full' || hasStagedDiscount || receivedInput.trim() !== '' || log.length > 0
+        || discountOpen || splitDialog !== null || submitting;
+    useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
 
     useEffect(() => {
         paymentSettingsService.get().then(setIbanSettings).catch(() => setIbanSettings(null));
@@ -253,7 +264,7 @@ export default function PaymentPanel({
 
     // ---- Sağ sütundaki bölme özeti: kasiyer neyi tahsil ettiğini her an görür.
     const splitSummary = split === 'full' ? null : (
-        <div className="rounded-xl border border-rb-accent/30 bg-rb-accent-bg px-3 py-2.5">
+        <div className="rounded-xl border border-rb-gold/40 bg-rb-gold-bg px-3 py-2.5">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <p className="min-w-0 text-sm font-semibold tabular-nums text-foreground" aria-live="polite">
                     {split === 'people' && (peopleLeft > 1
@@ -265,7 +276,7 @@ export default function PaymentPanel({
                     {split === 'amount' && `Belirli tutar · ${formatPrice(customAmount ?? 0)} ₺`}
                 </p>
                 <div className="-my-1 -mr-1 flex shrink-0 items-center">
-                    <button type="button" onClick={openSplitDialog} className={`${chipButton} text-rb-accent hover:bg-card/60`}>Değiştir</button>
+                    <button type="button" onClick={openSplitDialog} className={`${chipButton} text-rb-gold hover:bg-card/60`}>Değiştir</button>
                     <button type="button" onClick={cancelSplit} className={`${chipButton} text-muted-foreground hover:bg-card/60 hover:text-foreground`}>
                         {split === 'people' ? 'Bölmeyi iptal' : 'İptal'}
                     </button>
@@ -274,7 +285,7 @@ export default function PaymentPanel({
             {split === 'people' && (
                 <div className="mt-1.5 flex gap-1" aria-hidden="true">
                     {Array.from({ length: people }, (_, i) => (
-                        <span key={i} className={`h-1.5 flex-1 rounded-full ${i < splitPaid ? 'bg-rb-green' : i === splitPaid ? 'bg-rb-accent' : 'bg-rb-neutral-bg'}`} />
+                        <span key={i} className={`h-1.5 flex-1 rounded-full ${i < splitPaid ? 'bg-rb-green' : i === splitPaid ? 'bg-rb-gold' : 'bg-rb-neutral-bg'}`} />
                     ))}
                 </div>
             )}
@@ -413,9 +424,9 @@ export default function PaymentPanel({
                                                     {line.note && <p className="mt-0.5 text-xs text-rb-amber">Not: {line.note}</p>}
                                                     {lineDiscountNote(line)}
                                                     {selectedQty > 0 && (
-                                                        <span className="mt-1 inline-flex rounded-full bg-rb-accent-bg px-2 py-0.5 text-xs font-semibold tabular-nums text-rb-accent">
+                                                        <Badge variant="brand" className="mt-1 font-semibold tabular-nums">
                                                             Bu ödemede {selectedQty}/{line.quantity}
-                                                        </span>
+                                                        </Badge>
                                                     )}
                                                 </div>
                                                 <span className="shrink-0 text-right text-[15px] font-semibold tabular-nums text-foreground">
@@ -459,9 +470,9 @@ export default function PaymentPanel({
                                         <span className="font-semibold tabular-nums text-rb-green">−{formatPrice(paidOnAccount)} ₺</span>
                                     </div>
                                 )}
-                                <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-rb-accent-bg px-4 py-3">
-                                    <span className="font-serif text-lg font-bold text-foreground">Ödenecek Tutar</span>
-                                    <span className="font-serif text-2xl font-bold tabular-nums text-foreground">{formatPrice(remainingNet)} ₺</span>
+                                <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-rb-gold-bg px-4 py-3">
+                                    <span className="font-serif text-title font-bold text-foreground">Ödenecek Tutar</span>
+                                    <span className="font-serif text-heading font-bold tabular-nums text-foreground">{formatPrice(remainingNet)} ₺</span>
                                 </div>
                                 {hasStagedDiscount && split !== 'full' && (
                                     <p className="text-xs text-muted-foreground">
@@ -621,23 +632,23 @@ export default function PaymentPanel({
                 </div>
 
                 {/* Kasa + Ödemeyi Tamamla: dar ekranda kaydırma alanının dışında, hep görünür. */}
-                <div className="shrink-0 space-y-2.5 border-t border-border bg-[#FFFDF8] px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 lg:col-start-2 lg:row-start-2 dark:bg-[#1C1712]">
+                <div className="shrink-0 space-y-2.5 border-t border-border bg-card px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 lg:col-start-2 lg:row-start-2">
                     {registerLine}
-                    <button
-                        type="button"
+                    {/* Ekranın tek ana eylemi: altın primary (DESIGN.md). Kilitliyken de yazı okunur kalır: ne eksik olduğunu söyler. */}
+                    <Button
+                        variant="primary"
+                        size="touch-lg"
                         onClick={() => void handleComplete()}
                         disabled={!canComplete}
                         aria-busy={submitting}
-                        className={`flex min-h-15 w-full items-center justify-center gap-3 rounded-xl px-4 py-2 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
-                            canComplete ? 'cursor-pointer bg-rb-accent text-rb-accent-foreground hover:opacity-90' : 'cursor-not-allowed bg-rb-neutral-bg text-muted-foreground'
-                        }`}
+                        className="h-auto min-h-15 w-full gap-3 py-2 disabled:bg-rb-neutral-bg disabled:text-muted-foreground disabled:opacity-100"
                     >
-                        {canComplete && <CheckCircle2 className="h-6 w-6 shrink-0" aria-hidden="true" />}
+                        {canComplete && <CheckCircle2 className="size-6" aria-hidden="true" />}
                         <span className="flex flex-col items-start text-left leading-tight">
-                            <span className="text-base font-semibold sm:text-lg">{buttonTitle}</span>
-                            {buttonDetail && <span className="text-sm font-medium tabular-nums opacity-90">{buttonDetail}</span>}
+                            <span className="text-body font-semibold sm:text-title">{buttonTitle}</span>
+                            {buttonDetail && <span className="text-label font-medium tabular-nums opacity-90">{buttonDetail}</span>}
                         </span>
-                    </button>
+                    </Button>
                 </div>
             </div>
 

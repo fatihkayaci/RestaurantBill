@@ -1,15 +1,25 @@
-import { useEffect, useState } from "react";
-import { Search, X, Pencil, Users } from 'lucide-react';
+import { useState } from "react";
+import { Search, Pencil, Plus, Users } from 'lucide-react';
 import { EmptyState, SearchEmptyState } from '@/components/ui/empty-state';
 import { toast } from "sonner";
 import { userService } from "@/features/users/api/userService";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import type { CreateUser, User } from "@/features/users/types";
 import axios from "axios";
 import { cn } from "@/lib/utils";
 import { Switch } from '@/components/ui/switch';
-import { Modal, ModalTitle } from '@/components/ui/modal';
-import { inputClass, labelClass } from '@/lib/formStyles';
+import { Modal, ModalFooter, ModalHeader, ModalPanel } from '@/components/ui/modal';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Chip, SegmentedControl } from '@/components/ui/chip';
+import { Field, FieldGroup } from '@/components/ui/field';
+import { Input, NativeSelect } from '@/components/ui/input';
+import { PageHeader } from '@/components/ui/page-header';
+import { QueryState } from '@/components/ui/query-state';
+import { SkeletonCards } from '@/components/ui/skeleton';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useLoader } from '@/lib/useLoader';
 import { regionService } from '@/features/regions/api/regionService';
 import type { Region } from '@/features/regions/types';
 import { categoryService } from '@/features/categories/api/categoryService';
@@ -17,7 +27,7 @@ import type { Category } from '@/features/categories/types';
 import { tableService } from '@/features/tables/api/tableService';
 import type { Table } from '@/features/tables/types';
 
-const roleMap: Record<number, string> = { 1: "Admin", 2: "Garson", 3: "Kasiyer", 4: "Mutfak", 6: "Kurye" };
+const roleMap: Record<number, string> = { 1: "Yönetici", 2: "Garson", 3: "Kasiyer", 4: "Mutfak", 6: "Kurye" };
 
 // Bölge/masa kapsamı garsonda ve kasiyerde, garson yetkileri yalnızca garsonda, kasiyer yetkileri yalnızca kasiyerde,
 // menü kategorileri yalnızca mutfakta.
@@ -88,14 +98,16 @@ function coverageLabel(c: RegionCoverage): string {
     return compactTableNames(c.tables.map(t => t.name));
 }
 
-const roleStyle: Record<number, { avatar: string; badge: string }> = {
-    1: { avatar: 'bg-rb-purple-bg text-rb-purple', badge: 'bg-rb-purple-bg text-rb-purple' },
-    2: { avatar: 'bg-rb-accent-bg text-rb-accent', badge: 'bg-rb-accent-bg text-rb-accent' },
-    3: { avatar: 'bg-rb-green-bg text-rb-green', badge: 'bg-rb-green-bg text-rb-green' },
-    4: { avatar: 'bg-rb-amber-bg text-rb-amber', badge: 'bg-rb-amber-bg text-rb-amber' },
-    6: { avatar: 'bg-rb-orange-bg text-rb-orange', badge: 'bg-rb-orange-bg text-rb-orange' },
+// Rol rengi yalnız avatar ve rol etiketinde; metin rolü söyler. Mavi yok (DESIGN.md §1).
+const roleStyle: Record<number, string> = {
+    1: 'bg-rb-purple-bg text-rb-purple',
+    2: 'bg-rb-gold-bg text-rb-gold',
+    3: 'bg-rb-green-bg text-rb-green',
+    4: 'bg-rb-amber-bg text-rb-amber',
+    6: 'bg-rb-orange-bg text-rb-orange-text',
 };
 
+const STAFF_FORM_ID = 'staff-form';
 
 export default function StaffPage() {
     const [users, setUsers] = useState<User[]>([]);
@@ -103,7 +115,9 @@ export default function StaffPage() {
 
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editUser, setEditUser] = useState<User | null>(null);
-    const [loaded, setLoaded] = useState(false);
+    const [saving, setSaving] = useState(false);
+    // Pencere açıldığındaki form: değişiklik varken dışarı tıklama/Escape pencereyi kapatmaz.
+    const [initialForm, setInitialForm] = useState('');
     const [form, setForm] = useState<CreateUser>({
         fullName: '', userName: '', email: '', phoneNumber: '',
         passwordHash: '', role: 2
@@ -115,21 +129,17 @@ export default function StaffPage() {
     const [categories, setCategories] = useState<Category[]>([]);
     const [tables, setTables] = useState<Table[]>([]);
 
-    useEffect(() => {
-        userService.getUsersByRestaurantId()
-            .then(setUsers)
-            .catch(console.error)
-            .finally(() => setLoaded(true));
-        regionService.getRegions()
-            .then(setRegions)
-            .catch(console.error);
-        categoryService.getCategories()
-            .then(setCategories)
-            .catch(console.error);
-        tableService.getTables()
-            .then(setTables)
-            .catch(console.error);
-    }, []);
+    // Çalışanlar ve kartlarda/pencerede gereken bölge, kategori, masa adları birlikte yüklenir; biri başarısızsa
+    // "Henüz çalışan yok" değil hata kutusu + Tekrar dene görünür.
+    const load = useLoader(async () => {
+        const [u, r, c, t] = await Promise.all([
+            userService.getUsersByRestaurantId(),
+            regionService.getRegions(),
+            categoryService.getCategories(),
+            tableService.getTables(),
+        ]);
+        setUsers(u); setRegions(r); setCategories(c); setTables(t);
+    });
 
     const regionNameById = new Map(regions.map(r => [r.id, r.name]));
     const categoryNameById = new Map(categories.map(c => [c.id, c.name]));
@@ -186,10 +196,12 @@ export default function StaffPage() {
 
     const openCreateModal = () => {
         setEditUser(null);
-        setForm({
+        const next: CreateUser = {
             fullName: '', userName: '', email: '', phoneNumber: '', passwordHash: generatePassword(), role: 2,
             regionIds: [], restrictedRegionIds: [], tableIds: [], categoryIds: [], ...DEFAULT_WAITER_PERMISSIONS, ...DEFAULT_CASHIER_PERMISSIONS,
-        });
+        };
+        setForm(next);
+        setInitialForm(JSON.stringify(next));
         setFieldErrors({});
         setActiveTab('personal');
         setIsModalOpen(true);
@@ -215,7 +227,7 @@ export default function StaffPage() {
                 canViewDelivery: user.canViewDelivery ?? true,
             }
             : DEFAULT_CASHIER_PERMISSIONS;
-        setForm({
+        const next: CreateUser = {
             fullName: user.fullName, userName: user.userName, email: user.email, phoneNumber: user.phoneNumber, passwordHash: '', role: user.role,
             regionIds: usesRegions(user.role) ? (user.regionIds ?? []) : [],
             restrictedRegionIds: usesRegions(user.role) ? (user.restrictedRegionIds ?? []) : [],
@@ -223,7 +235,9 @@ export default function StaffPage() {
             categoryIds: usesCategories(user.role) ? (user.categoryIds ?? []) : [],
             ...permissions,
             ...cashierPermissions,
-        });
+        };
+        setForm(next);
+        setInitialForm(JSON.stringify(next));
         setFieldErrors({});
         setActiveTab('personal');
         setIsModalOpen(true);
@@ -263,6 +277,7 @@ export default function StaffPage() {
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
+        if (saving) { e.preventDefault(); return; }
         e.preventDefault();
         const errors: Record<string, string> = {};
         if (!form.fullName.trim()) errors.fullName = 'Ad soyad boş bırakılamaz.';
@@ -311,6 +326,7 @@ export default function StaffPage() {
             canTransferTables: isCashier ? form.canTransferTables : undefined,
             canViewDelivery: isCashier ? form.canViewDelivery : undefined,
         };
+        setSaving(true);
         try {
             if (editUser) {
                 await userService.updateUser({ id: editUser.id, ...payload, password: form.passwordHash, isActive: editUser.isActive });
@@ -348,550 +364,440 @@ export default function StaffPage() {
                     toast.error('Bir hata oluştu.');
                 }
             }
+        } finally {
+            setSaving(false);
         }
     };
 
     const filtered = users.filter(u => u.fullName.toLowerCase().includes(search.toLowerCase()));
 
+    const closeModal = () => setIsModalOpen(false);
+    const formDirty = isModalOpen && JSON.stringify(form) !== initialForm;
+
+    // Yetki/kapsam rozeti: açık yeşil, kapalı gri + üstü çizili (metin "açık/kapalı"yı title ile de söyler).
+    const permissionTag = (key: string, label: string, short: string, on: boolean) => (
+        <span
+            key={key}
+            title={`${label}: ${on ? 'açık' : 'kapalı'}`}
+            className={cn(
+                "rounded-md px-1.5 py-0.5 text-xs font-medium",
+                on ? "bg-rb-green-bg text-rb-green" : "bg-muted text-muted-foreground line-through"
+            )}
+        >
+            {short}
+        </span>
+    );
+
     return (
         <div className="space-y-5">
-            {/* Header */}
-            <div className="flex items-start justify-between">
-                <div>
-                    <h1 className="text-2xl font-serif font-bold text-foreground">Çalışanlar</h1>
-                    <p className="text-sm text-muted-foreground mt-0.5">{users.length} çalışan</p>
-                </div>
-                <button
-                    onClick={openCreateModal}
-                    className="flex items-center gap-1.5 bg-rb-gold hover:opacity-90 text-rb-gold-foreground text-sm font-medium px-4 py-2 rounded-lg transition-colors"
-                >
-                    + Çalışan Ekle
-                </button>
-            </div>
+            <PageHeader
+                title="Çalışanlar"
+                description={load.status === 'ready' ? `${users.length} çalışan` : undefined}
+                actions={
+                    <Button variant="primary" size="lg" onClick={openCreateModal}>
+                        <Plus aria-hidden="true" />Çalışan ekle
+                    </Button>
+                }
+            />
 
-            {/* Search */}
-            <div className="relative w-72">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <input
-                    className="w-full pl-9 pr-4 py-2 text-sm rounded-lg border border-border bg-background placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-                    placeholder="Çalışan ara..."
-                    value={search}
-                    onChange={e => setSearch(e.target.value)}
-                />
-            </div>
+            <QueryState
+                state={load}
+                errorTitle="Çalışanlar yüklenemedi"
+                isEmpty={users.length === 0}
+                empty={
+                    <EmptyState
+                        icon={Users}
+                        title="Henüz çalışan yok"
+                        description="Garson, mutfak ve kasiyer hesapları oluştur. Her biri kullanıcı adıyla giriş yapar."
+                        action={{ label: 'İlk çalışanı ekle', onClick: openCreateModal }}
+                        hint="Kurulum listesinde 6. adım · son adım"
+                    />
+                }
+                loading={<SkeletonCards count={8} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" cardClassName="h-44" />}
+            >
+                {() => (
+                    <div className="space-y-5">
+                        <div className="relative w-full sm:w-72">
+                            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                            <Input
+                                className="pl-9"
+                                placeholder="Çalışan ara..."
+                                aria-label="Çalışan ara"
+                                value={search}
+                                onChange={e => setSearch(e.target.value)}
+                            />
+                        </div>
 
-            {/* Kartlar */}
-            {!loaded ? null : users.length === 0 ? (
-                <EmptyState
-                    icon={Users}
-                    title="Henüz çalışan yok"
-                    description="Garson, mutfak ve kasiyer hesapları oluştur. Her biri kullanıcı adıyla giriş yapar."
-                    action={{ label: 'İlk çalışanı ekle', onClick: openCreateModal }}
-                    hint="Kurulum listesinde 6. adım · son adım"
-                />
-            ) : filtered.length === 0 ? (
-                <SearchEmptyState query={search} noun="çalışan" onClear={() => setSearch('')} />
-            ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                    {filtered.map(user => {
-                        const style = roleStyle[user.role] ?? roleStyle[1];
-                        const initials = user.fullName.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
-                        const isActive = user.isActive;
-                        return (
-                            // Kart tam yükseklikte bir sütun: alt kısım (çizgi + erişim/sil) mt-auto ile dibe itilir ki
-                            // aynı satırdaki kartların çizgileri, rozet sayısından bağımsız aynı hizada olsun.
-                            <div key={user.id} className="flex h-full flex-col gap-3 rounded-xl border border-border bg-card p-4">
-                                <div className="flex items-start justify-between gap-2">
-                                    <div className="flex items-center gap-3 min-w-0">
-                                        <div className={cn("w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0", style.avatar)}>
-                                            {initials}
-                                        </div>
-                                        <div className="min-w-0">
-                                            <p className="font-semibold text-foreground text-sm truncate">{user.fullName}</p>
-                                            <p className="text-xs text-muted-foreground truncate">@{user.userName}</p>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-1.5 shrink-0">
-                                        <span className={cn(
-                                            "px-2 py-0.5 rounded-full text-xs font-bold tracking-wide uppercase",
-                                            isActive ? "bg-rb-green-bg text-rb-green" : "bg-muted text-muted-foreground"
-                                        )}>
-                                            {isActive ? 'Aktif' : 'Pasif'}
-                                        </span>
-                                        <button
-                                            onClick={() => openEditModal(user)}
-                                            className="text-muted-foreground hover:text-foreground transition-colors"
-                                        >
-                                            <Pencil className="h-3.5 w-3.5" />
-                                        </button>
-                                    </div>
-                                </div>
+                        {filtered.length === 0 ? (
+                            <SearchEmptyState query={search} noun="çalışan" onClear={() => setSearch('')} />
+                        ) : (
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                                {filtered.map(user => {
+                                    const style = roleStyle[user.role] ?? roleStyle[1];
+                                    const initials = user.fullName.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+                                    const isActive = user.isActive;
+                                    return (
+                                        // Kart tam yükseklikte bir sütun: alt kısım (çizgi + erişim/sil) mt-auto ile dibe itilir ki
+                                        // aynı satırdaki kartların çizgileri, rozet sayısından bağımsız aynı hizada olsun.
+                                        <Card key={user.id} className="h-full">
+                                            <div className="flex items-start justify-between gap-2">
+                                                <div className="flex min-w-0 items-center gap-3">
+                                                    <div className={cn("flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold", style)} aria-hidden="true">
+                                                        {initials}
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <p className="truncate text-body font-semibold text-foreground">{user.fullName}</p>
+                                                        <p className="truncate text-label text-muted-foreground">@{user.userName}</p>
+                                                    </div>
+                                                </div>
+                                                <div className="flex shrink-0 items-center gap-1">
+                                                    <Badge variant={isActive ? 'success' : 'neutral'}>{isActive ? 'Aktif' : 'Pasif'}</Badge>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        onClick={() => openEditModal(user)}
+                                                        aria-label={`Düzenle: ${user.fullName}`}
+                                                        className="text-muted-foreground"
+                                                    >
+                                                        <Pencil aria-hidden="true" />
+                                                    </Button>
+                                                </div>
+                                            </div>
 
-                                <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                    <span className={cn("px-2 py-0.5 rounded-full text-xs font-semibold tracking-wide uppercase", style.badge)}>
-                                        {roleMap[user.role] ?? 'Bilinmiyor'}
-                                    </span>
-                                    {usesRegions(user.role) && (user.regionIds?.length ?? 0) === 0 && (
-                                        <span className="truncate text-right" title="Bölgeler">Tüm bölgeler</span>
-                                    )}
-                                    {usesCategories(user.role) && (user.categoryIds?.length ?? 0) === 0 && (
-                                        <span className="truncate text-right" title="Kategoriler">Tüm kategoriler</span>
-                                    )}
-                                </div>
-
-                                {usesRegions(user.role) && (user.regionIds?.length ?? 0) > 0 && (
-                                    // Bölge başına bir rozet: "Bahçe: Masa 1, 2, 5", "Salon: tümü", "Teras: masa yok".
-                                    <div className="flex flex-wrap gap-1" aria-label="Bölgeler ve masalar">
-                                        {waiterCoverage(user.regionIds ?? [], user.restrictedRegionIds ?? [], user.tableIds ?? [], tables).map(c => (
-                                            <span
-                                                key={c.regionId}
-                                                className={cn(
-                                                    "px-1.5 py-0.5 rounded text-xs font-medium",
-                                                    c.restricted && c.tables.length === 0 ? "bg-rb-amber-bg text-rb-amber" : "bg-rb-accent-bg text-rb-accent"
+                                            <div className="flex items-center justify-between gap-2 text-label text-muted-foreground">
+                                                <Badge className={style}>{roleMap[user.role] ?? 'Bilinmiyor'}</Badge>
+                                                {usesRegions(user.role) && (user.regionIds?.length ?? 0) === 0 && (
+                                                    <span className="truncate text-right" title="Bölgeler">Tüm bölgeler</span>
                                                 )}
-                                            >
-                                                {regionNameById.get(c.regionId) ?? '—'}: {coverageLabel(c)}
-                                            </span>
-                                        ))}
-                                    </div>
-                                )}
+                                                {usesCategories(user.role) && (user.categoryIds?.length ?? 0) === 0 && (
+                                                    <span className="truncate text-right" title="Kategoriler">Tüm kategoriler</span>
+                                                )}
+                                            </div>
 
-                                {usesCategories(user.role) && (user.categoryIds?.length ?? 0) > 0 && (
-                                    <div className="flex flex-wrap gap-1" aria-label="Mutfak kategorileri">
-                                        {(user.categoryIds ?? []).map(id => (
-                                            <span key={id} className="px-1.5 py-0.5 rounded text-xs font-medium bg-rb-amber-bg text-rb-amber">
-                                                {categoryNameById.get(id) ?? '—'}
-                                            </span>
-                                        ))}
-                                    </div>
-                                )}
+                                            {usesRegions(user.role) && (user.regionIds?.length ?? 0) > 0 && (
+                                                // Bölge başına bir rozet: "Bahçe: Masa 1, 2, 5", "Salon: tümü", "Teras: masa yok".
+                                                <div className="flex flex-wrap gap-1" aria-label="Bölgeler ve masalar">
+                                                    {waiterCoverage(user.regionIds ?? [], user.restrictedRegionIds ?? [], user.tableIds ?? [], tables).map(c => (
+                                                        <span
+                                                            key={c.regionId}
+                                                            className={cn(
+                                                                "rounded-md px-1.5 py-0.5 text-xs font-medium",
+                                                                c.restricted && c.tables.length === 0 ? "bg-rb-amber-bg text-rb-amber" : "bg-muted text-foreground"
+                                                            )}
+                                                        >
+                                                            {regionNameById.get(c.regionId) ?? '—'}: {coverageLabel(c)}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            )}
 
-                                {user.role === WAITER && (
-                                    <div className="flex flex-wrap gap-1" aria-label="Garson yetkileri">
-                                        {WAITER_PERMISSIONS.map(p => {
-                                            const on = user[p.key] ?? false;
-                                            return (
-                                                <span
-                                                    key={p.key}
-                                                    title={`${p.label}: ${on ? 'açık' : 'kapalı'}`}
-                                                    className={cn(
-                                                        "px-1.5 py-0.5 rounded text-xs font-medium",
-                                                        on ? "bg-rb-green-bg text-rb-green" : "bg-muted text-muted-foreground line-through"
+                                            {usesCategories(user.role) && (user.categoryIds?.length ?? 0) > 0 && (
+                                                <div className="flex flex-wrap gap-1" aria-label="Mutfak kategorileri">
+                                                    {(user.categoryIds ?? []).map(id => (
+                                                        <span key={id} className="rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-foreground">
+                                                            {categoryNameById.get(id) ?? '—'}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            )}
+
+                                            {user.role === WAITER && (
+                                                <div className="flex flex-wrap gap-1" aria-label="Garson yetkileri">
+                                                    {WAITER_PERMISSIONS.map(p => permissionTag(p.key, p.label, p.short, user[p.key] ?? false))}
+                                                </div>
+                                            )}
+
+                                            {user.role === CASHIER && (
+                                                <div className="flex flex-wrap gap-1" aria-label="Kasiyer yetkileri">
+                                                    {CASHIER_PERMISSIONS.map(p => permissionTag(p.key, p.label, p.short, user[p.key] ?? true))}
+                                                    {(user.canApplyDiscount ?? true) && (user.maxDiscountPercent ?? 100) < 100 && (
+                                                        <span title="Bir ödemede uygulanabilecek en yüksek indirim" className="rounded-md bg-rb-amber-bg px-1.5 py-0.5 text-xs font-medium text-rb-amber">
+                                                            En fazla %{user.maxDiscountPercent}
+                                                        </span>
                                                     )}
-                                                >
-                                                    {p.short}
-                                                </span>
-                                            );
-                                        })}
-                                    </div>
-                                )}
+                                                </div>
+                                            )}
 
-                                {user.role === CASHIER && (
-                                    <div className="flex flex-wrap gap-1" aria-label="Kasiyer yetkileri">
-                                        {CASHIER_PERMISSIONS.map(p => {
-                                            const on = user[p.key] ?? true;
-                                            return (
-                                                <span
-                                                    key={p.key}
-                                                    title={`${p.label}: ${on ? 'açık' : 'kapalı'}`}
-                                                    className={cn(
-                                                        "px-1.5 py-0.5 rounded text-xs font-medium",
-                                                        on ? "bg-rb-green-bg text-rb-green" : "bg-muted text-muted-foreground line-through"
-                                                    )}
-                                                >
-                                                    {p.short}
-                                                </span>
-                                            );
-                                        })}
-                                        {(user.canApplyDiscount ?? true) && (user.maxDiscountPercent ?? 100) < 100 && (
-                                            <span title="Bir ödemede uygulanabilecek en yüksek indirim" className="px-1.5 py-0.5 rounded text-xs font-medium bg-rb-amber-bg text-rb-amber">
-                                                En fazla %{user.maxDiscountPercent}
-                                            </span>
-                                        )}
-                                    </div>
-                                )}
-
-                                <div className="mt-auto border-t border-border pt-3 flex items-center justify-between gap-2">
-                                    <Switch
-                                        checked={isActive}
-                                        onCheckedChange={() => toggleActive(user)}
-                                        label={<span className="text-xs text-muted-foreground">{isActive ? 'Erişim açık' : 'Erişim kapalı'}</span>}
-                                    />
-                                    <button
-                                        onClick={() => setDeleteTargetId(user.id)}
-                                        className="text-xs px-3 py-1.5 rounded-lg border border-border text-muted-foreground hover:text-destructive hover:border-destructive/40 transition-colors shrink-0"
-                                    >
-                                        Sil
-                                    </button>
-                                </div>
+                                            <div className="mt-auto flex items-center justify-between gap-2 border-t border-border pt-3">
+                                                <Switch
+                                                    checked={isActive}
+                                                    onCheckedChange={() => toggleActive(user)}
+                                                    aria-label={`${user.fullName}: erişim ${isActive ? 'açık' : 'kapalı'}`}
+                                                    buttonClassName="min-h-8"
+                                                    label={<span className="text-label text-muted-foreground">{isActive ? 'Erişim açık' : 'Erişim kapalı'}</span>}
+                                                />
+                                                <Button variant="destructive" size="sm" onClick={() => setDeleteTargetId(user.id)}>
+                                                    Sil
+                                                </Button>
+                                            </div>
+                                        </Card>
+                                    );
+                                })}
                             </div>
-                        );
-                    })}
-                </div>
-            )}
+                        )}
+                    </div>
+                )}
+            </QueryState>
 
-            {/* Modal */}
+            {/* Çalışan ekle / düzenle */}
             {isModalOpen && (
-                <Modal onClose={() => setIsModalOpen(false)} overlayClassName="bg-black/40 backdrop-blur-sm">
-                    <div className="relative bg-white dark:bg-[#26221e] rounded-2xl shadow-xl w-full max-w-md mx-4 flex flex-col overflow-hidden max-h-[calc(100dvh-2rem)] sm:max-h-[90vh]">
-                        <div className="shrink-0 px-6 pt-6 pb-4 flex items-center justify-between">
-                            <ModalTitle className="text-xl font-bold text-foreground">
-                                {editUser ? 'Çalışanı Düzenle' : 'Çalışan Ekle'}
-                            </ModalTitle>
-                            <button
-                                onClick={() => setIsModalOpen(false)}
-                                className="text-muted-foreground hover:text-foreground transition-colors"
-                            >
-                                <X className="h-5 w-5" />
-                            </button>
-                        </div>
+                <Modal onClose={closeModal} dirty={formDirty}>
+                    <ModalPanel size="md">
+                        <ModalHeader
+                            title={editUser ? 'Çalışanı düzenle' : 'Çalışan ekle'}
+                            onClose={closeModal}
+                            closeDisabled={saving}
+                            className="border-b-0 pb-2"
+                        />
 
-                        <div className="shrink-0 px-6 pt-4 flex items-center gap-1 border-b border-border">
-                            <button
-                                type="button"
-                                onClick={() => setActiveTab('personal')}
-                                className={cn(
-                                    "px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors",
-                                    activeTab === 'personal'
-                                        ? "border-rb-accent text-foreground"
-                                        : "border-transparent text-muted-foreground hover:text-foreground"
-                                )}
-                            >
-                                Kişisel Bilgiler
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setActiveTab('login')}
-                                className={cn(
-                                    "px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors",
-                                    activeTab === 'login'
-                                        ? "border-rb-accent text-foreground"
-                                        : "border-transparent text-muted-foreground hover:text-foreground"
-                                )}
-                            >
-                                Giriş Bilgileri
-                            </button>
-                            {hasAccessTab(form.role) && (
-                                <button
-                                    type="button"
-                                    onClick={() => setActiveTab('access')}
-                                    className={cn(
-                                        "px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors",
-                                        activeTab === 'access'
-                                            ? "border-rb-accent text-foreground"
-                                            : "border-transparent text-muted-foreground hover:text-foreground"
+                        <Tabs
+                            value={activeTab}
+                            onValueChange={value => setActiveTab(value as typeof activeTab)}
+                            className="min-h-0 flex-1 gap-0"
+                        >
+                            <div className="shrink-0 border-b border-border px-6">
+                                <TabsList variant="line" className="h-10 gap-3">
+                                    <TabsTrigger value="personal" className="flex-none px-1 text-body">Kişisel bilgiler</TabsTrigger>
+                                    <TabsTrigger value="login" className="flex-none px-1 text-body">Giriş bilgileri</TabsTrigger>
+                                    {hasAccessTab(form.role) && (
+                                        <TabsTrigger value="access" className="flex-none px-1 text-body">{accessTabLabel[form.role]}</TabsTrigger>
                                     )}
-                                >
-                                    {accessTabLabel[form.role]}
-                                </button>
-                            )}
-                        </div>
+                                </TabsList>
+                            </div>
 
-                        <form onSubmit={handleSubmit} className="min-h-0 flex-1 overflow-y-auto px-6 py-5 space-y-4">
-                            {activeTab === 'personal' && (
-                                <>
-                                    <div>
-                                        <label className={labelClass}>Ad Soyad *</label>
-                                        <input
-                                            className={cn(inputClass, fieldErrors.fullName && "border-destructive")}
-                                            placeholder="Ad Soyad..."
-                                            value={form.fullName}
-                                            onChange={e => setForm({ ...form, fullName: e.target.value })}
-                                        />
-                                        {fieldErrors.fullName && <p className="text-xs text-destructive mt-1">{fieldErrors.fullName}</p>}
-                                    </div>
+                            <form id={STAFF_FORM_ID} onSubmit={handleSubmit} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+                                {activeTab === 'personal' && (
+                                    <>
+                                        <Field label="Ad Soyad" required error={fieldErrors.fullName}>
+                                            <Input
+                                                placeholder="Ad Soyad..."
+                                                value={form.fullName}
+                                                onChange={e => setForm({ ...form, fullName: e.target.value })}
+                                            />
+                                        </Field>
 
-                                    <div>
-                                        <label className={labelClass}>E-posta</label>
-                                        <input
-                                            type="email"
-                                            className={cn(inputClass, fieldErrors.email && "border-destructive")}
-                                            placeholder="ornek@mail.com"
-                                            value={form.email ?? ''}
-                                            onChange={e => setForm({ ...form, email: e.target.value })}
-                                        />
-                                        {fieldErrors.email && <p className="text-xs text-destructive mt-1">{fieldErrors.email}</p>}
-                                    </div>
+                                        <Field label="E-posta" error={fieldErrors.email}>
+                                            <Input
+                                                type="email"
+                                                placeholder="ornek@mail.com"
+                                                value={form.email ?? ''}
+                                                onChange={e => setForm({ ...form, email: e.target.value })}
+                                            />
+                                        </Field>
 
-                                    <div>
-                                        <label className={labelClass}>Telefon</label>
-                                        <input
-                                            className={inputClass}
-                                            placeholder="0532 000 00 00"
-                                            value={form.phoneNumber}
-                                            onChange={e => setForm({ ...form, phoneNumber: e.target.value })}
-                                        />
-                                    </div>
-                                </>
-                            )}
+                                        <Field label="Telefon" error={fieldErrors.phoneNumber}>
+                                            <Input
+                                                type="tel"
+                                                placeholder="0532 000 00 00"
+                                                value={form.phoneNumber}
+                                                onChange={e => setForm({ ...form, phoneNumber: e.target.value })}
+                                            />
+                                        </Field>
+                                    </>
+                                )}
 
-                            {activeTab === 'login' && (
-                                <>
-                                    <div>
-                                        <label className={labelClass}>Kullanıcı Adı *</label>
-                                        <input
-                                            className={cn(inputClass, fieldErrors.userName && "border-destructive")}
-                                            placeholder="kullanici_adi"
-                                            value={form.userName}
-                                            onChange={e => setForm({ ...form, userName: e.target.value })}
-                                        />
-                                        {fieldErrors.userName && <p className="text-xs text-destructive mt-1">{fieldErrors.userName}</p>}
-                                    </div>
+                                {activeTab === 'login' && (
+                                    <>
+                                        <Field label="Kullanıcı adı" required error={fieldErrors.userName}>
+                                            <Input
+                                                placeholder="kullanici_adi"
+                                                value={form.userName}
+                                                onChange={e => setForm({ ...form, userName: e.target.value })}
+                                            />
+                                        </Field>
 
-                                    <div>
-                                        <label className={labelClass}>Rol *</label>
-                                        <select
-                                            className={inputClass}
-                                            value={form.role}
-                                            onChange={e => setForm({ ...form, role: Number(e.target.value) })}
+                                        <Field label="Rol" required>
+                                            <NativeSelect
+                                                value={form.role}
+                                                onChange={e => setForm({ ...form, role: Number(e.target.value) })}
+                                            >
+                                                <option value={2}>Garson</option>
+                                                <option value={3}>Kasiyer</option>
+                                                <option value={4}>Mutfak</option>
+                                                <option value={6}>Kurye</option>
+                                            </NativeSelect>
+                                        </Field>
+
+                                        <Field
+                                            label="Şifre"
+                                            required={!editUser}
+                                            error={fieldErrors.passwordHash}
+                                            hint={editUser ? 'Boş bırakırsanız değişmez.' : undefined}
                                         >
-                                            <option value={2}>Garson</option>
-                                            <option value={3}>Kasiyer</option>
-                                            <option value={4}>Mutfak</option>
-                                            <option value={6}>Kurye</option>
-                                        </select>
-                                    </div>
+                                            <Input
+                                                type="text"
+                                                placeholder={editUser ? "Yeni şifre..." : "Şifre..."}
+                                                value={form.passwordHash}
+                                                onChange={e => setForm({ ...form, passwordHash: e.target.value })}
+                                            />
+                                        </Field>
+                                    </>
+                                )}
 
-                                    <div>
-                                        <label className={labelClass}>Şifre * {editUser && <span className="normal-case font-normal text-muted-foreground">(boş bırakırsanız değişmez)</span>}</label>
-                                        <input
-                                            type="text"
-                                            className={cn(inputClass, fieldErrors.passwordHash && "border-destructive")}
-                                            placeholder={editUser ? "Yeni şifre..." : "Şifre..."}
-                                            value={form.passwordHash}
-                                            onChange={e => setForm({ ...form, passwordHash: e.target.value })}
-                                        />
-                                        {fieldErrors.passwordHash && <p className="text-xs text-destructive mt-1">{fieldErrors.passwordHash}</p>}
-                                    </div>
-                                </>
-                            )}
-
-                            {activeTab === 'access' && usesCategories(form.role) && (
-                                <div>
-                                    <label className={labelClass}>Kategoriler</label>
-                                    {categories.length === 0 ? (
-                                        <p className="text-xs text-muted-foreground">Bu şubede henüz menü kategorisi yok.</p>
-                                    ) : (
-                                        <div className="flex flex-wrap gap-2">
-                                            {categories.map(category => {
-                                                const selected = form.categoryIds?.includes(category.id) ?? false;
-                                                return (
-                                                    <button
+                                {activeTab === 'access' && usesCategories(form.role) && (
+                                    <FieldGroup legend="Kategoriler" className="space-y-2">
+                                        {categories.length === 0 ? (
+                                            <p className="text-label text-muted-foreground">Bu şubede henüz menü kategorisi yok.</p>
+                                        ) : (
+                                            <div className="flex flex-wrap gap-2">
+                                                {categories.map(category => (
+                                                    <Chip
                                                         key={category.id}
-                                                        type="button"
-                                                        role="checkbox"
-                                                        aria-checked={selected}
+                                                        selected={form.categoryIds?.includes(category.id) ?? false}
                                                         onClick={() => toggleCategory(category.id)}
-                                                        className={cn(
-                                                            "px-3 py-1.5 rounded-full border text-sm transition-colors",
-                                                            selected
-                                                                ? "border-rb-accent bg-rb-accent-bg text-rb-accent font-medium"
-                                                                : "border-border text-muted-foreground hover:text-foreground"
-                                                        )}
                                                     >
                                                         {category.name}
-                                                    </button>
-                                                );
-                                            })}
-                                        </div>
-                                    )}
-                                    <p className="text-xs text-muted-foreground mt-1.5">
-                                        Boş bırakılırsa tüm kategoriler. Mutfak ekranında yalnızca seçili kategorilerdeki ürünler görünür
-                                        (ör. ızgara ustası aynı masanın tatlılarını görmez).
-                                    </p>
-                                </div>
-                            )}
+                                                    </Chip>
+                                                ))}
+                                            </div>
+                                        )}
+                                        <p className="text-label text-muted-foreground">
+                                            Boş bırakılırsa tüm kategoriler. Mutfak ekranında yalnızca seçili kategorilerdeki ürünler görünür
+                                            (ör. ızgara ustası aynı masanın tatlılarını görmez).
+                                        </p>
+                                    </FieldGroup>
+                                )}
 
-                            {activeTab === 'access' && form.role === CASHIER && (
-                                <div>
-                                    <label className={labelClass}>Kasiyer yetkileri</label>
-                                    <div className="space-y-3">
+                                {activeTab === 'access' && form.role === CASHIER && (
+                                    <FieldGroup legend="Kasiyer yetkileri" className="space-y-3">
                                         {CASHIER_PERMISSIONS.map(p => (
                                             <div key={p.key}>
                                                 <Switch
                                                     checked={form[p.key] ?? true}
                                                     onCheckedChange={checked => setForm(prev => ({ ...prev, [p.key]: checked }))}
-                                                    label={<span className="text-sm text-foreground">{p.label}</span>}
+                                                    label={<span className="text-body text-foreground">{p.label}</span>}
                                                 />
-                                                <p className="text-xs text-muted-foreground mt-0.5 pl-11">{p.hint}</p>
+                                                <p className="mt-0.5 pl-11 text-label text-muted-foreground">{p.hint}</p>
                                             </div>
                                         ))}
-                                    </div>
 
-                                    {(form.canApplyDiscount ?? true) && (
-                                        <div className="mt-4">
-                                            <label className={labelClass}>En yüksek indirim (%)</label>
-                                            <input
-                                                type="number"
-                                                inputMode="numeric"
-                                                min={1}
-                                                max={100}
-                                                step={1}
-                                                className={cn(inputClass, fieldErrors.maxDiscountPercent && "border-destructive")}
-                                                value={Number.isNaN(form.maxDiscountPercent) ? '' : (form.maxDiscountPercent ?? 100)}
-                                                onChange={e => setForm({ ...form, maxDiscountPercent: e.target.valueAsNumber })}
-                                            />
-                                            {fieldErrors.maxDiscountPercent
-                                                ? <p className="text-xs text-destructive mt-1">{fieldErrors.maxDiscountPercent}</p>
-                                                : <p className="text-xs text-muted-foreground mt-1.5">Bir ödemede uygulanabilecek en yüksek indirim. 100 = sınırsız (tamamı ikram dahil).</p>}
-                                        </div>
-                                    )}
-                                </div>
-                            )}
+                                        {(form.canApplyDiscount ?? true) && (
+                                            <Field
+                                                label="En yüksek indirim (%)"
+                                                className="pt-1"
+                                                error={fieldErrors.maxDiscountPercent}
+                                                hint="Bir ödemede uygulanabilecek en yüksek indirim. 100 = sınırsız (tamamı ikram dahil)."
+                                            >
+                                                <Input
+                                                    type="number"
+                                                    inputMode="numeric"
+                                                    min={1}
+                                                    max={100}
+                                                    step={1}
+                                                    className="tabular-nums"
+                                                    value={Number.isNaN(form.maxDiscountPercent) ? '' : (form.maxDiscountPercent ?? 100)}
+                                                    onChange={e => setForm({ ...form, maxDiscountPercent: e.target.valueAsNumber })}
+                                                />
+                                            </Field>
+                                        )}
+                                    </FieldGroup>
+                                )}
 
-                            {activeTab === 'access' && usesRegions(form.role) && (
-                                <>
-                                    <div>
-                                        <label className={labelClass}>Bölgeler</label>
-                                        {regions.length === 0 ? (
-                                            <p className="text-xs text-muted-foreground">Bu şubede henüz bölge yok.</p>
-                                        ) : (
-                                            <div className="flex flex-wrap gap-2">
-                                                {regions.map(region => {
-                                                    const selected = form.regionIds?.includes(region.id) ?? false;
-                                                    return (
-                                                        <button
+                                {activeTab === 'access' && usesRegions(form.role) && (
+                                    <>
+                                        <FieldGroup legend="Bölgeler" className="space-y-2">
+                                            {regions.length === 0 ? (
+                                                <p className="text-label text-muted-foreground">Bu şubede henüz bölge yok.</p>
+                                            ) : (
+                                                <div className="flex flex-wrap gap-2">
+                                                    {regions.map(region => (
+                                                        <Chip
                                                             key={region.id}
-                                                            type="button"
-                                                            role="checkbox"
-                                                            aria-checked={selected}
+                                                            selected={form.regionIds?.includes(region.id) ?? false}
                                                             onClick={() => toggleRegion(region.id)}
-                                                            className={cn(
-                                                                "px-3 py-1.5 rounded-full border text-sm transition-colors",
-                                                                selected
-                                                                    ? "border-rb-accent bg-rb-accent-bg text-rb-accent font-medium"
-                                                                    : "border-border text-muted-foreground hover:text-foreground"
-                                                            )}
                                                         >
                                                             {region.name}
-                                                        </button>
-                                                    );
-                                                })}
-                                            </div>
-                                        )}
-                                        <p className="text-xs text-muted-foreground mt-1.5">
-                                            Boş bırakılırsa tüm bölgeler. {scopedRoleNoun(form.role)} yalnızca seçili bölgelerin masalarını görür
-                                            {form.role === CASHIER && '; paket siparişler "Paket siparişler" yetkisine bağlıdır'}.
-                                        </p>
-                                    </div>
+                                                        </Chip>
+                                                    ))}
+                                                </div>
+                                            )}
+                                            <p className="text-label text-muted-foreground">
+                                                Boş bırakılırsa tüm bölgeler. {scopedRoleNoun(form.role)} yalnızca seçili bölgelerin masalarını görür
+                                                {form.role === CASHIER && '; paket siparişler "Paket siparişler" yetkisine bağlıdır'}.
+                                            </p>
+                                        </FieldGroup>
 
-                                    <div>
-                                        <label className={labelClass}>Masalar</label>
-                                        {(form.regionIds?.length ?? 0) === 0 ? (
-                                            <p className="text-xs text-muted-foreground">Masa seçmek için önce bölge seçin.</p>
-                                        ) : (
-                                            <div className="space-y-2">
-                                                {waiterCoverage(form.regionIds ?? [], form.restrictedRegionIds ?? [], form.tableIds ?? [], tables).map(({ regionId, restricted, tables: picked }) => {
-                                                    const regionTables = tables.filter(t => t.regionId === regionId);
-                                                    return (
-                                                        <div key={regionId} className="rounded-lg border border-border p-3 space-y-2">
-                                                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                                                <span className="text-sm font-medium text-foreground">{regionNameById.get(regionId) ?? '—'}</span>
-                                                                <div role="radiogroup" aria-label="Masa kapsamı" className="flex gap-1">
-                                                                    {[{ value: false, label: 'Tüm masalar' }, { value: true, label: 'Seçili masalar' }].map(option => (
-                                                                        <button
-                                                                            key={option.label}
-                                                                            type="button"
-                                                                            role="radio"
-                                                                            aria-checked={restricted === option.value}
-                                                                            onClick={() => setRegionRestricted(regionId, option.value)}
-                                                                            className={cn(
-                                                                                "min-h-11 px-3 rounded-lg border text-sm transition-colors",
-                                                                                restricted === option.value
-                                                                                    ? "border-rb-accent bg-rb-accent-bg text-rb-accent font-medium"
-                                                                                    : "border-border text-muted-foreground hover:text-foreground"
-                                                                            )}
-                                                                        >
-                                                                            {option.label}
-                                                                        </button>
-                                                                    ))}
+                                        <FieldGroup legend="Masalar" className="space-y-2">
+                                            {(form.regionIds?.length ?? 0) === 0 ? (
+                                                <p className="text-label text-muted-foreground">Masa seçmek için önce bölge seçin.</p>
+                                            ) : (
+                                                <div className="space-y-2">
+                                                    {waiterCoverage(form.regionIds ?? [], form.restrictedRegionIds ?? [], form.tableIds ?? [], tables).map(({ regionId, restricted, tables: picked }) => {
+                                                        const regionTables = tables.filter(t => t.regionId === regionId);
+                                                        const regionName = regionNameById.get(regionId) ?? '—';
+                                                        return (
+                                                            <div key={regionId} className="space-y-2 rounded-lg border border-border p-3">
+                                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                                    <span className="text-body font-medium text-foreground">{regionName}</span>
+                                                                    <SegmentedControl
+                                                                        label={`${regionName}: masa kapsamı`}
+                                                                        size="sm"
+                                                                        value={restricted ? 'picked' : 'all'}
+                                                                        onChange={value => setRegionRestricted(regionId, value === 'picked')}
+                                                                        options={[{ value: 'all', label: 'Tüm masalar' }, { value: 'picked', label: 'Seçili masalar' }]}
+                                                                    />
                                                                 </div>
-                                                            </div>
-                                                            {restricted && (
-                                                                <div className="flex flex-wrap gap-2">
-                                                                    {regionTables.map(table => {
-                                                                        const selected = picked.some(t => t.id === table.id);
-                                                                        return (
-                                                                            <button
+                                                                {restricted && (
+                                                                    <div className="flex flex-wrap gap-2">
+                                                                        {regionTables.map(table => (
+                                                                            <Chip
                                                                                 key={table.id}
-                                                                                type="button"
-                                                                                role="checkbox"
-                                                                                aria-checked={selected}
+                                                                                size="sm"
+                                                                                selected={picked.some(t => t.id === table.id)}
                                                                                 onClick={() => toggleTable(table.id)}
-                                                                                className={cn(
-                                                                                    "min-h-11 min-w-11 px-3 rounded-lg border text-sm transition-colors",
-                                                                                    selected
-                                                                                        ? "border-rb-accent bg-rb-accent-bg text-rb-accent font-medium"
-                                                                                        : "border-border text-muted-foreground hover:text-foreground"
-                                                                                )}
                                                                             >
                                                                                 {table.name}
-                                                                            </button>
-                                                                        );
-                                                                    })}
-                                                                    {regionTables.length === 0 && (
-                                                                        <p className="text-xs text-muted-foreground self-center">Bu bölgede masa yok.</p>
-                                                                    )}
-                                                                </div>
-                                                            )}
-                                                            {restricted && picked.length === 0 && (
-                                                                <p className="text-xs text-rb-amber">
-                                                                    Bu bölgede hiç masa seçilmedi. {scopedRoleNoun(form.role)} bu bölgede hiçbir masaya bakamaz.
-                                                                </p>
-                                                            )}
-                                                        </div>
-                                                    );
-                                                })}
-                                            </div>
-                                        )}
-                                        <p className="text-xs text-muted-foreground mt-1.5">
-                                            "Seçili masalar" denen bölgede {scopedRoleNoun(form.role).toLocaleLowerCase('tr')} yalnızca işaretli masalara bakar; seçili masa silinir ya da
-                                            taşınırsa o bölgede yetkisi daralır, genişlemez.
-                                        </p>
-                                    </div>
+                                                                            </Chip>
+                                                                        ))}
+                                                                        {regionTables.length === 0 && (
+                                                                            <p className="self-center text-label text-muted-foreground">Bu bölgede masa yok.</p>
+                                                                        )}
+                                                                    </div>
+                                                                )}
+                                                                {restricted && picked.length === 0 && (
+                                                                    <p className="text-label text-rb-amber">
+                                                                        Bu bölgede hiç masa seçilmedi. {scopedRoleNoun(form.role)} bu bölgede hiçbir masaya bakamaz.
+                                                                    </p>
+                                                                )}
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            )}
+                                            <p className="text-label text-muted-foreground">
+                                                "Seçili masalar" denen bölgede {scopedRoleNoun(form.role).toLocaleLowerCase('tr')} yalnızca işaretli masalara bakar; seçili masa silinir ya da
+                                                taşınırsa o bölgede yetkisi daralır, genişlemez.
+                                            </p>
+                                        </FieldGroup>
 
-                                    {form.role === WAITER && (
-                                        <div>
-                                            <label className={labelClass}>Yetkiler</label>
-                                            <div className="space-y-3">
+                                        {form.role === WAITER && (
+                                            <FieldGroup legend="Yetkiler" className="space-y-3">
                                                 {WAITER_PERMISSIONS.map(p => (
                                                     <div key={p.key}>
                                                         <Switch
                                                             checked={form[p.key] ?? false}
                                                             onCheckedChange={checked => setForm(prev => ({ ...prev, [p.key]: checked }))}
-                                                            label={<span className="text-sm text-foreground">{p.label}</span>}
+                                                            label={<span className="text-body text-foreground">{p.label}</span>}
                                                         />
-                                                        <p className="text-xs text-muted-foreground mt-0.5 pl-11">{p.hint}</p>
+                                                        <p className="mt-0.5 pl-11 text-label text-muted-foreground">{p.hint}</p>
                                                     </div>
                                                 ))}
-                                            </div>
-                                        </div>
-                                    )}
-                                </>
-                            )}
-                        </form>
+                                            </FieldGroup>
+                                        )}
+                                    </>
+                                )}
+                            </form>
+                        </Tabs>
 
-                        <div className="shrink-0 px-6 py-4 border-t border-border flex items-center justify-end gap-3">
-                            <button
-                                type="button"
-                                onClick={() => setIsModalOpen(false)}
-                                className="px-4 py-2 text-sm rounded-lg border border-border text-foreground hover:bg-muted transition-colors"
-                            >
-                                İptal
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleSubmit}
-                                className="px-4 py-2 text-sm rounded-lg bg-rb-gold hover:opacity-90 text-rb-gold-foreground font-medium transition-colors"
-                            >
-                                Kaydet
-                            </button>
-                        </div>
-                    </div>
+                        <ModalFooter>
+                            <Button variant="secondary" size="lg" onClick={closeModal} disabled={saving}>İptal</Button>
+                            <Button variant="primary" size="lg" type="submit" form={STAFF_FORM_ID} loading={saving}>Kaydet</Button>
+                        </ModalFooter>
+                    </ModalPanel>
                 </Modal>
             )}
 
-            {/* Delete Confirm */}
+            {/* Silme onayı */}
             <AlertDialog open={deleteTargetId !== null} onOpenChange={open => !open && setDeleteTargetId(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
@@ -902,9 +808,7 @@ export default function StaffPage() {
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>İptal</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-                            Sil
-                        </AlertDialogAction>
+                        <Button variant="danger" onClick={handleDelete}>Sil</Button>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

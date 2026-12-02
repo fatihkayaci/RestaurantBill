@@ -4,7 +4,7 @@ import { getApiErrorMessage } from '@/lib/apiError';
 import { dataManagementService } from '@/features/dataManagement/api/dataManagementService';
 import { HISTORY_GROUPS, type ClosurePreview, type DataOverview } from '@/features/dataManagement/types';
 import { formatDay } from '@/features/dataManagement/formatDay';
-import { ConfirmStep, ExportButton, Notice, PrimaryButton, PreviewList, SecondaryButton, StepLabel } from './DataFlowParts';
+import { ConfirmStep, ExportButton, Notice, PrimaryButton, PreviewList, SecondaryButton, StepLabel, FlowError } from './DataFlowParts';
 
 type Step = 'intro' | 'preview' | 'confirm';
 
@@ -47,7 +47,7 @@ export default function CloseAccountFlow({ overview, onClose }: { overview: Data
         return (
             <div className="space-y-4">
                 <StepLabel step={1} total={3} title="Önce indirin" />
-                <ul className="list-disc space-y-1 pl-5 text-sm text-foreground">
+                <ul className="list-disc space-y-1 pl-5 text-body text-foreground">
                     <li>Restoran hemen durur: çalışanlar giremez, site, QR menü ve sipariş sayfaları kapanır.</li>
                     <li>{overview.closureGraceDays} gün içinde giriş yapıp vazgeçebilirsiniz.</li>
                     <li>Sonra tüm şubeler, veriler ve fotoğraflar kalıcı olarak silinir.</li>
@@ -56,7 +56,7 @@ export default function CloseAccountFlow({ overview, onClose }: { overview: Data
                     <p>Satış ve ödeme kayıtlarını vergi mevzuatı gereği (genelde 5 yıl) saklamanız gerekebilir. Silmeden önce indirin.</p>
                 </Notice>
                 <ExportButton selection={allHistory} label="Tüm geçmişi CSV olarak indir" />
-                {error && <p role="alert" className="text-sm text-rb-red">{error}</p>}
+                {error && <FlowError>{error}</FlowError>}
                 <div className="flex flex-wrap justify-between gap-2">
                     <SecondaryButton onClick={onClose}>Vazgeç</SecondaryButton>
                     <PrimaryButton onClick={loadPreview} disabled={busy}>{busy ? 'Hesaplanıyor...' : 'Devam'}</PrimaryButton>
@@ -70,7 +70,7 @@ export default function CloseAccountFlow({ overview, onClose }: { overview: Data
         return (
             <div className="space-y-4">
                 <StepLabel step={2} total={3} title="Silinecekler" />
-                <p className="text-sm text-foreground">{formatDay(preview.deletionDate)} tarihinde şunlar kalıcı olarak silinir{staff}:</p>
+                <p className="text-body text-foreground">{formatDay(preview.deletionDate)} tarihinde şunlar kalıcı olarak silinir{staff}:</p>
                 <PreviewList branches={preview.branches} showBranchNames />
                 <Notice>
                     <p>Sunucu yedeklerinde veriler bir süre daha kalır; yedeklerden de belirli bir süre sonra silinir.</p>

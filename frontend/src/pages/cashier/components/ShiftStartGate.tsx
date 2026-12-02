@@ -4,6 +4,8 @@ import { Lock, LogOut, RefreshCw } from 'lucide-react';
 import { shiftService } from '@/features/cashier/api/shiftService';
 import { authService } from '@/features/auth/api/authService';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useActiveShift } from '@/features/cashier/context/activeShiftStore';
 import { createHubConnection } from '@/lib/signalrConnection';
 
@@ -65,34 +67,39 @@ export default function ShiftStartGate({ onResolved }: ShiftStartGateProps) {
 
     if (state === 'checking') {
         return (
-            <div className="flex-1 flex items-center justify-center">
-                <p className="text-muted-foreground text-sm">Yükleniyor...</p>
+            <div className="flex flex-1 items-center justify-center p-6">
+                <div role="status" aria-label="Yükleniyor" className="w-full max-w-md space-y-3">
+                    <Skeleton className="mx-auto size-12 rounded-full" />
+                    <Skeleton className="mx-auto h-6 w-2/3" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="mx-auto h-4 w-4/5" />
+                </div>
             </div>
         );
     }
 
     return (
-        <div className="flex-1 flex items-center justify-center p-6">
-            <div role="status" className="w-full max-w-md bg-card border border-border rounded-xl shadow-lg p-6 text-center">
-                <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-rb-amber-bg text-rb-amber">
-                    <Lock className="h-5 w-5" aria-hidden="true" />
+        <div className="flex flex-1 items-center justify-center p-6">
+            <Card role="status" padding="lg" className="w-full max-w-md text-center">
+                <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-rb-amber-bg text-rb-amber">
+                    <Lock className="size-5" aria-hidden="true" />
                 </div>
-                <h2 className="font-serif text-xl font-bold text-foreground">Size henüz kasa atanmadı</h2>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                <h2 className="font-serif text-heading font-bold text-foreground">Size henüz kasa atanmadı</h2>
+                <p className="text-body leading-relaxed text-muted-foreground">
                     Gün başlatıldığında ve size bir kasa atandığında buradan devam edebilirsiniz. Yöneticinize başvurun.
                 </p>
-                <p className="mt-2 text-xs text-muted-foreground">Atama yapıldığında bu ekran kendiliğinden açılır.</p>
-                <div className="mt-6 flex gap-2">
-                    <Button variant="outline" onClick={handleLogout} className="flex-1 min-h-11">
-                        <LogOut className="h-4 w-4" aria-hidden="true" />
+                <p className="text-xs text-muted-foreground">Atama yapıldığında bu ekran kendiliğinden açılır.</p>
+                <div className="mt-2 flex gap-2">
+                    <Button variant="secondary" size="touch" onClick={handleLogout} className="flex-1">
+                        <LogOut aria-hidden="true" />
                         Çıkış yap
                     </Button>
-                    <Button onClick={handleRefresh} disabled={refreshing} className="flex-1 min-h-11">
-                        <RefreshCw className={refreshing ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} aria-hidden="true" />
-                        {refreshing ? 'Bakılıyor...' : 'Yenile'}
+                    <Button variant="primary" size="touch" onClick={() => void handleRefresh()} loading={refreshing} className="flex-1">
+                        {!refreshing && <RefreshCw aria-hidden="true" />}
+                        Yenile
                     </Button>
                 </div>
-            </div>
+            </Card>
         </div>
     );
 }

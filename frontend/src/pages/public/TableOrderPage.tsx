@@ -482,13 +482,13 @@ export default function TableOrderPage() {
                 <span aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--site-accent-soft)] text-[var(--site-accent-text)]">
                     {online ? <UtensilsCrossed className="h-6 w-6" /> : <WifiOff className="h-6 w-6" />}
                 </span>
-                <h1 className={cn(displayTitle, 'mt-5 text-[32px]')}>{online ? 'Menü açılamadı' : 'İnternet bağlantısı yok'}</h1>
-                <p className="m-0 mt-2 text-base leading-relaxed text-[var(--site-sub)]">
+                <h1 className={cn(displayTitle, 'mt-5 text-display')}>{online ? 'Menü açılamadı' : 'İnternet bağlantısı yok'}</h1>
+                <p className="m-0 mt-2 text-body leading-relaxed text-[var(--site-sub)]">
                     {online ? loadError : 'Telefonunuzun internet bağlantısını açın; bağlantı gelince menü kendiliğinden açılır.'}
                 </p>
                 <button type="button" onClick={retryLoad} className={cn(primaryButton, 'mt-7 w-full')}>Tekrar dene</button>
                 <Link to="/menu" className={cn(outlineButton, 'mt-3 w-full no-underline')}>Restoranın menüsünü aç</Link>
-                <p className="m-0 mt-2 text-center text-[13px] text-[var(--site-muted)]">QR eski olabilir.</p>
+                <p className="m-0 mt-2 text-center text-label text-[var(--site-muted)]">QR eski olabilir.</p>
             </main>
         );
     }
@@ -583,7 +583,7 @@ export default function TableOrderPage() {
     );
 
     const content: ReactNode = tab === 'account' ? (
-        <AccountTab tableName={table.name} regionName={table.regionName} bill={bill} requests={requests}
+        <AccountTab tableName={table.name} regionName={table.regionName} bill={bill} billStatus={tableBill.status} onRetryBill={tableBill.refresh} requests={requests}
             onOpenMenu={() => selectTab('menu')} billRequest={billAction} callWaiter={waiterAction} paymentMethods={paymentMethods}
             unsentCount={itemCount} onOpenCart={() => selectTab('cart')} />
     ) : tab === 'cart' ? (
@@ -653,7 +653,7 @@ export default function TableOrderPage() {
 
 function Notice({ icon, children, onDismiss }: { icon: ReactNode; children: ReactNode; onDismiss?: () => void }) {
     return (
-        <div role="status" className="mt-3 flex items-start gap-3 rounded-2xl bg-[var(--site-alt)] py-3 pl-4 pr-1 text-sm leading-relaxed text-[var(--site-text)]">
+        <div role="status" className="mt-3 flex items-start gap-3 rounded-2xl bg-[var(--site-alt)] py-3 pl-4 pr-1 text-body leading-relaxed text-[var(--site-text)]">
             <span aria-hidden="true" className="mt-0.5 shrink-0 text-[var(--site-accent-text)]">{icon}</span>
             <p className="m-0 min-w-0 flex-1 pr-3">{children}</p>
             {onDismiss && (

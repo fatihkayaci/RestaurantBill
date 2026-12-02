@@ -177,7 +177,7 @@ public class MenuSortOrderTests : ApplicationTestBase
         ayran.SetSortOrder(1);
         await DbContext.SaveChangesAsync();
 
-        var categories = await new GetAllCategoryQueryHandler(Db, CurrentUser).Handle(new GetAllCategoryQuery(), CancellationToken.None);
+        var categories = await new GetAllCategoryQueryHandler(Db, CurrentUser, Options.Create(new BunnyStorageOptions())).Handle(new GetAllCategoryQuery(), CancellationToken.None);
         var products = await new GetAllProductQueryHandler(Db, CurrentUser, Options.Create(new BunnyStorageOptions())).Handle(new GetAllProductQuery(), CancellationToken.None);
 
         Assert.Equal(["Çorbalar", "İçecekler"], categories.Value!.Select(c => c.Name));

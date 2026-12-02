@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { getApiErrorMessage } from '@/lib/apiError';
-import { labelClass } from '@/lib/formStyles';
 import { dataManagementService } from '@/features/dataManagement/api/dataManagementService';
 import type { DataOverview, ResetPreview } from '@/features/dataManagement/types';
-import { BranchPicker, ConfirmStep, DoneStep, OptionList, PrimaryButton, SecondaryButton, StepLabel } from './DataFlowParts';
+import { BranchPicker, ConfirmStep, DoneStep, OptionList, PrimaryButton, SecondaryButton, StepLabel, FlowError, groupLabelClass } from './DataFlowParts';
 
 type Step = 'select' | 'preview' | 'confirm' | 'done';
 
@@ -49,10 +48,10 @@ export default function ResetFlow({ overview, onClose }: { overview: DataOvervie
                 <StepLabel step={1} total={3} title="Neler ilk hâline dönsün?" />
                 <BranchPicker branches={overview.branches} selected={branchIds} onChange={setBranchIds} />
                 <div className="space-y-2">
-                    {!singleBranch && <p className={labelClass}>Ayarlar</p>}
+                    {!singleBranch && <p className={groupLabelClass}>Ayarlar</p>}
                     <OptionList options={overview.resetItems} selected={items} onChange={setItems} />
                 </div>
-                {error && <p role="alert" className="text-sm text-rb-red">{error}</p>}
+                {error && <FlowError>{error}</FlowError>}
                 <div className="flex flex-wrap justify-between gap-2">
                     <SecondaryButton onClick={onClose}>Vazgeç</SecondaryButton>
                     <PrimaryButton onClick={loadPreview} disabled={items.length === 0 || branchIds.length === 0 || busy}>
@@ -70,11 +69,11 @@ export default function ResetFlow({ overview, onClose }: { overview: DataOvervie
                 <div className="space-y-3">
                     {preview.branches.map(b => (
                         <div key={b.branchId} className="rounded-xl border border-border">
-                            {!singleBranch && <p className="border-b border-border px-4 py-2.5 text-sm font-semibold text-foreground">{b.branchName}</p>}
+                            {!singleBranch && <p className="border-b border-border px-4 py-2.5 text-body font-semibold text-foreground">{b.branchName}</p>}
                             <ul className="divide-y divide-border">
                                 {b.items.map(i => (
                                     <li key={i.key} className="px-4 py-3">
-                                        <p className="text-sm text-foreground">{i.label}</p>
+                                        <p className="text-body text-foreground">{i.label}</p>
                                         <p className="mt-0.5 text-xs text-muted-foreground">{i.description}</p>
                                     </li>
                                 ))}
@@ -82,7 +81,7 @@ export default function ResetFlow({ overview, onClose }: { overview: DataOvervie
                         </div>
                     ))}
                 </div>
-                <p className="text-xs text-muted-foreground">Satışlar, menü, masalar ve diğer kayıtlar olduğu gibi kalır. Giriş bilgileri, restoran adı ve site adresi değişmez.</p>
+                <p className="text-label text-muted-foreground">Satışlar, menü, masalar ve diğer kayıtlar olduğu gibi kalır. Giriş bilgileri, restoran adı ve site adresi değişmez.</p>
                 <div className="flex flex-wrap justify-between gap-2">
                     <SecondaryButton onClick={() => setStep('select')}>Geri</SecondaryButton>
                     <PrimaryButton onClick={() => { setError(null); setStep('confirm'); }}>Devam</PrimaryButton>

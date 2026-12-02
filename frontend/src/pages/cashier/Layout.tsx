@@ -8,10 +8,11 @@ import EndShiftModal from './components/EndShiftModal';
 import RoleShell from '@/components/layout/RoleShell';
 import BillRequestAlerts from '@/components/layout/BillRequestAlerts';
 import OnlineOrderAlerts from '@/components/layout/OnlineOrderAlerts';
-import StaffSoundToggle from '@/components/layout/StaffSoundToggle';
+import HeaderSoundMenu from '@/components/layout/HeaderSoundMenu';
 import { ActiveShiftProvider } from '@/features/cashier/context/ActiveShiftContext';
 import { useActiveShift } from '@/features/cashier/context/activeShiftStore';
 import { userService } from '@/features/users/api/userService';
+import { Button } from '@/components/ui/button';
 
 export default function CashierLayout() {
     return (
@@ -57,14 +58,18 @@ function CashierLayoutContent() {
         return () => { cancelled = true; stop(); };
     }, [shiftGateResolved, setShift]);
 
+    // Koyu üst çubukta: kırmızı çerçeveli, 44 px dokunma alanı (text-rb-red koyu zeminde parlak tona döner).
     const endShiftButton = shiftGateResolved && (
-        <button
+        <Button
+            variant="ghost"
+            size="sm"
             onClick={() => setShowEndShiftModal(true)}
-            className="text-xs font-semibold text-rb-red border border-rb-red/40 bg-rb-red-bg rounded-full px-2.5 sm:px-3 py-1.5 hover:opacity-80 transition-opacity whitespace-nowrap"
+            aria-label="Günü kapat"
+            className="h-11 rounded-full border-rb-red/40 bg-rb-red-bg px-3 text-label font-semibold text-rb-red hover:bg-rb-red-bg hover:text-rb-red hover:opacity-85"
         >
             <span className="sm:hidden">Kapat</span>
-            <span className="hidden sm:inline">Günü Kapat</span>
-        </button>
+            <span className="hidden sm:inline">Günü kapat</span>
+        </Button>
     );
 
     return (
@@ -76,8 +81,8 @@ function CashierLayoutContent() {
                 <>
                     {/* Yeni online paket siparişi: kalıcı uyarı, tekrar eden ses ve rozet; pano kasiyer ekranının "Paket" sekmesi. */}
                     {canViewDelivery && <OnlineOrderAlerts boardPath="/cashier?sekme=paket" />}
-                    {/* Hesap isteği bildiriminin sesi. */}
-                    <StaffSoundToggle />
+                    {/* Sesler: masa bildirimleri (hesap isteği…) ve paket siparişler tek düğmede, ayrı anahtarlarla. */}
+                    <HeaderSoundMenu includeOnline={canViewDelivery} />
                     {endShiftButton}
                 </>
             )}

@@ -1,6 +1,6 @@
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useTheme } from 'next-themes';
-import { ChevronDown, LogOut, Moon, ShoppingBag, Sun, UserRound, Volume2, VolumeX } from 'lucide-react';
+import { BellRing, ChevronDown, LogOut, Moon, ShoppingBag, Sun, UserRound } from 'lucide-react';
 import {
     DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
     DropdownMenuSeparator, DropdownMenuTrigger,
@@ -8,9 +8,10 @@ import {
 import { SwitchTrack } from '@/components/ui/switch';
 import { staffAlertSound } from '@/lib/staffAlerts';
 import { onlineOrderSound } from '@/features/delivery/onlineOrderSound';
-import type { SoundToggle } from '@/lib/soundToggle';
 import { cn } from '@/lib/utils';
 import LogoutConfirmDialog from './LogoutConfirmDialog';
+import { SoundMenuItem } from './HeaderSoundMenu';
+import { darkMenuContent, darkMenuItem, onDarkFocus } from './darkBar';
 
 interface Props {
     initials: string;
@@ -24,7 +25,8 @@ interface Props {
     className?: string;
 }
 
-const itemClass = 'min-h-11 gap-2.5 rounded-lg px-2.5 text-sm text-sidebar-foreground/85 focus:bg-white/10 focus:text-sidebar-foreground cursor-pointer';
+// Dar barda telefondan açılıyor: satırlar 44 px.
+const itemClass = cn(darkMenuItem, 'min-h-11');
 
 // Dar üst barda (telefon, tablet, sağ panel açık masaüstü) profil düğmesi bu menüyü açar: profil, bildirim sesleri,
 // tema ve çıkış burada. Geniş barda aynı kontroller başlıkta açıkta durur (AppShell, container query ile).
@@ -45,11 +47,11 @@ export default function HeaderUserMenu({
                         aria-label={`Hesap menüsü: ${displayName}`}
                         className={cn(
                             'flex h-11 shrink-0 items-center gap-1 rounded-xl pl-1.5 pr-1 transition-colors hover:bg-white/10 data-[state=open]:bg-white/10',
-                            'outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                            onDarkFocus,
                             className
                         )}
                     >
-                        <span aria-hidden="true" className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold', avatarClassName)}>
+                        <span aria-hidden="true" className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-label font-bold', avatarClassName)}>
                             {initials}
                         </span>
                         <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 text-sidebar-foreground/60" />
@@ -59,10 +61,10 @@ export default function HeaderUserMenu({
                     side="bottom"
                     align="end"
                     sideOffset={8}
-                    className="w-64 max-w-[calc(100vw-1.5rem)] rounded-2xl border-white/10 bg-[#241D16] p-2 text-sidebar-foreground shadow-2xl"
+                    className={cn(darkMenuContent, 'w-64 max-w-[calc(100vw-1.5rem)]')}
                 >
                     <DropdownMenuLabel className="px-2.5 pb-2 pt-1.5">
-                        <span className="block truncate text-sm font-semibold text-sidebar-foreground">{displayName}</span>
+                        <span className="block truncate text-body font-semibold text-sidebar-foreground">{displayName}</span>
                         <span className="block text-xs font-normal text-sidebar-foreground/60">{roleLabel}</span>
                     </DropdownMenuLabel>
                     {!companyMode && (
@@ -74,8 +76,9 @@ export default function HeaderUserMenu({
                     <DropdownMenuSeparator className="my-1 bg-white/10" />
                     {!companyMode && (
                         <>
-                            <SoundItem sound={staffAlertSound} attribute="data-staff-alert-sound-toggle" label="Bildirim sesi" icon={null} />
-                            <SoundItem
+                            <SoundMenuItem sound={staffAlertSound} attribute="data-staff-alert-sound-toggle" label="Masa bildirimleri sesi"
+                                icon={<BellRing className="h-4 w-4 text-sidebar-foreground/60" aria-hidden="true" />} />
+                            <SoundMenuItem
                                 sound={onlineOrderSound}
                                 attribute="data-online-order-sound-toggle"
                                 label="Paket sipariş sesi"
@@ -93,7 +96,7 @@ export default function HeaderUserMenu({
                             ? <Moon className="h-4 w-4 text-sidebar-foreground/60" aria-hidden="true" />
                             : <Sun className="h-4 w-4 text-sidebar-foreground/60" aria-hidden="true" />}
                         <span className="flex-1">Koyu tema</span>
-                        <SwitchTrack checked={isDark} onClassName="bg-rb-accent" offClassName="bg-white/20" />
+                        <SwitchTrack checked={isDark} offClassName="bg-white/20" />
                     </DropdownMenuItem>
                     <DropdownMenuSeparator className="my-1 bg-white/10" />
                     <DropdownMenuItem
@@ -107,31 +110,5 @@ export default function HeaderUserMenu({
             </DropdownMenu>
             <LogoutConfirmDialog open={confirmOpen} onOpenChange={setConfirmOpen} onConfirm={onLogout} />
         </>
-    );
-}
-
-// Menü içindeki ses anahtarı; seçince menü kapanmaz. Veri özniteliği, "ilk dokunuşta kilidi aç" dinleyicisinin
-// bu dokunuşu atlaması için (karar toggle'da).
-function SoundItem({ sound, attribute, label, icon }: { sound: SoundToggle; attribute: string; label: string; icon: ReactNode }) {
-    const state = useSyncExternalStore(sound.subscribe, sound.getState);
-    const on = state !== 'off';
-    return (
-        <DropdownMenuItem
-            role="menuitemcheckbox"
-            aria-checked={on}
-            {...{ [attribute]: '' }}
-            onSelect={e => { e.preventDefault(); sound.toggle(); }}
-            title={state === 'locked' ? 'Tarayıcı sesi bekletiyor; açmak için dokunun' : undefined}
-            className={itemClass}
-        >
-            {icon ?? (on
-                ? <Volume2 className="h-4 w-4 text-sidebar-foreground/60" aria-hidden="true" />
-                : <VolumeX className="h-4 w-4 text-rb-gold" aria-hidden="true" />)}
-            <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                <span>{label}</span>
-                {state === 'locked' && <span className="text-xs text-rb-gold">Tarayıcı bekletiyor, dokunun</span>}
-            </span>
-            <SwitchTrack checked={on} onClassName="bg-rb-accent" offClassName="bg-white/20" />
-        </DropdownMenuItem>
     );
 }

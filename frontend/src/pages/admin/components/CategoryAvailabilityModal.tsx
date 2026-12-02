@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { X } from 'lucide-react';
 import { toast } from 'sonner';
-import { Modal, ModalTitle } from '@/components/ui/modal';
+import { Button } from '@/components/ui/button';
+import { Chip, SegmentedControl } from '@/components/ui/chip';
+import { Field, FieldGroup } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Modal, ModalBody, ModalFooter, ModalHeader, ModalPanel } from '@/components/ui/modal';
 import { categoryService } from '@/features/categories/api/categoryService';
 import type { Category } from '@/features/categories/types';
 import { getApiErrorMessage } from '@/lib/apiError';
-import { inputClass, labelClass } from '@/lib/formStyles';
-import { cn } from '@/lib/utils';
 
 interface Props {
     category: Category;
@@ -36,6 +37,8 @@ export default function CategoryAvailabilityModal({ category, onClose, onSaved }
     const crossesMidnight = !!from && !!until && until < from;
     const sameTime = !!from && from === until;
     const noDay = days === 0;
+    const dirty = always !== !hasWindow || days !== (category.availableDays ?? ALL_DAYS)
+        || from !== (category.availableFrom ?? '') || until !== (category.availableUntil ?? '');
 
     const save = async () => {
         if (!always && (sameTime || noDay)) return;
@@ -57,86 +60,68 @@ export default function CategoryAvailabilityModal({ category, onClose, onSaved }
     const preset = (mask: number) => setDays(mask);
 
     return (
-        <Modal onClose={onClose} closeOnOverlay={false} overlayClassName="z-50 bg-black/60 backdrop-blur-[3px] p-4">
-            <div className="w-full max-w-md bg-card border border-border rounded-2xl shadow-2xl p-6">
-                <div className="flex items-start justify-between gap-3">
-                    <div>
-                        <ModalTitle className="font-serif text-xl font-bold text-foreground">Servis saatleri</ModalTitle>
-                        <p className="text-sm text-muted-foreground mt-0.5">
-                            "{category.name}" müşterinin QR ve online siparişinde yalnız bu saatlerde seçilebilir. Garson ve kasa uyarı görür, yine de ekleyebilir.
-                        </p>
-                    </div>
-                    <button type="button" onClick={onClose} aria-label="Kapat"
-                        className="w-11 h-11 shrink-0 rounded-lg border border-border flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
-                        <X className="w-4 h-4" />
-                    </button>
-                </div>
+        <Modal onClose={onClose} dirty={dirty}>
+            <ModalPanel size="md">
+                <ModalHeader
+                    title="Servis saatleri"
+                    description={`"${category.name}" müşterinin QR ve online siparişinde yalnız bu saatlerde seçilebilir. Garson ve kasa uyarı görür, yine de ekleyebilir.`}
+                    onClose={onClose}
+                    closeDisabled={saving}
+                />
+                <ModalBody className="space-y-5">
+                    <SegmentedControl
+                        label="Servis saatleri"
+                        value={always ? 'always' : 'window'}
+                        onChange={v => setAlways(v === 'always')}
+                        className="grid grid-cols-2"
+                        options={[{ value: 'always', label: 'Her zaman' }, { value: 'window', label: 'Belirli saatler' }]}
+                    />
 
-                <div role="radiogroup" aria-label="Servis saatleri" className="mt-5 grid grid-cols-2 gap-1 rounded-xl border border-border p-1">
-                    {([[true, 'Her zaman'], [false, 'Belirli saatler']] as const).map(([value, label]) => (
-                        <button key={label} type="button" role="radio" aria-checked={always === value} onClick={() => setAlways(value)}
-                            className={cn('min-h-11 rounded-lg text-sm font-semibold transition-colors',
-                                always === value ? 'bg-rb-accent text-rb-accent-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
-                            {label}
-                        </button>
-                    ))}
-                </div>
+                    {!always && (
+                        <div className="space-y-4">
+                            <FieldGroup legend="Günler" error={noDay ? 'En az bir gün seçin.' : undefined} className="space-y-2">
+                                <div className="flex flex-wrap gap-2">
+                                    {DAYS.map(d => {
+                                        const on = (days & (1 << d.bit)) !== 0;
+                                        return (
+                                            <Chip key={d.bit} selected={on} onClick={() => setDays(days ^ (1 << d.bit))} className="min-w-11">
+                                                {d.label}
+                                            </Chip>
+                                        );
+                                    })}
+                                </div>
+                                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                                    <Button variant="link" className="text-label" onClick={() => preset(ALL_DAYS)}>Her gün</Button>
+                                    <Button variant="link" className="text-label" onClick={() => preset(WEEKDAYS)}>Hafta içi</Button>
+                                    <Button variant="link" className="text-label" onClick={() => preset(WEEKEND)}>Hafta sonu</Button>
+                                </div>
+                            </FieldGroup>
 
-                {!always && (
-                    <div className="mt-5 space-y-4">
-                        <fieldset>
-                            <legend className={labelClass}>Günler</legend>
-                            <div className="mt-1.5 flex flex-wrap gap-1.5">
-                                {DAYS.map(d => {
-                                    const on = (days & (1 << d.bit)) !== 0;
-                                    return (
-                                        <button key={d.bit} type="button" aria-pressed={on} onClick={() => setDays(days ^ (1 << d.bit))}
-                                            className={cn('min-h-11 min-w-11 rounded-full border px-3 text-sm font-semibold transition-colors',
-                                                on ? 'border-rb-accent bg-rb-accent-bg text-rb-accent' : 'border-border text-muted-foreground hover:bg-muted')}>
-                                            {d.label}
-                                        </button>
-                                    );
-                                })}
+                            <div className="grid grid-cols-2 gap-3">
+                                <Field label="Başlangıç">
+                                    <Input type="time" value={from} onChange={e => setFrom(e.target.value)} />
+                                </Field>
+                                <Field label="Bitiş" error={sameTime ? 'Başlangıç ve bitiş aynı olamaz.' : undefined}>
+                                    <Input type="time" value={until} onChange={e => setUntil(e.target.value)} />
+                                </Field>
                             </div>
-                            <div className="mt-2 flex flex-wrap gap-3 text-xs">
-                                <button type="button" className="font-semibold text-rb-accent hover:underline" onClick={() => preset(ALL_DAYS)}>Her gün</button>
-                                <button type="button" className="font-semibold text-rb-accent hover:underline" onClick={() => preset(WEEKDAYS)}>Hafta içi</button>
-                                <button type="button" className="font-semibold text-rb-accent hover:underline" onClick={() => preset(WEEKEND)}>Hafta sonu</button>
-                            </div>
-                            {noDay && <p className="mt-1 text-xs text-destructive">En az bir gün seçin.</p>}
-                        </fieldset>
-
-                        <div className="grid grid-cols-2 gap-3">
-                            <div>
-                                <label htmlFor="category-available-from" className={labelClass}>Başlangıç</label>
-                                <input id="category-available-from" type="time" className={inputClass} value={from} onChange={e => setFrom(e.target.value)} />
-                            </div>
-                            <div>
-                                <label htmlFor="category-available-until" className={labelClass}>Bitiş</label>
-                                <input id="category-available-until" type="time" className={cn(inputClass, sameTime && 'border-destructive')} value={until} onChange={e => setUntil(e.target.value)} />
-                            </div>
+                            {!sameTime && (
+                                <p className="text-label text-muted-foreground">
+                                    {crossesMidnight
+                                        ? `Gece yarısını aşar: ${from}'dan ertesi gün ${until}'a kadar (başladığı güne sayılır).`
+                                        : "Yalnız bitiş: gün başından o saate kadar (ör. pide fırını 22:00'de kapanır). Yalnız başlangıç: o saatten gün sonuna."}
+                                </p>
+                            )}
                         </div>
-                        <p className={cn('text-xs', sameTime ? 'text-destructive' : 'text-muted-foreground')}>
-                            {sameTime
-                                ? 'Başlangıç ve bitiş aynı olamaz.'
-                                : crossesMidnight
-                                    ? `Gece yarısını aşar: ${from}'dan ertesi gün ${until}'a kadar (başladığı güne sayılır).`
-                                    : 'Yalnız bitiş: gün başından o saate kadar (ör. pide fırını 22:00\'de kapanır). Yalnız başlangıç: o saatten gün sonuna.'}
-                        </p>
-                    </div>
-                )}
-
-                <div className="mt-6 flex justify-end gap-3">
-                    <button type="button" onClick={onClose} disabled={saving}
-                        className="h-11 rounded-lg border border-border px-4 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50">
-                        Vazgeç
-                    </button>
-                    <button type="button" onClick={save} disabled={saving || (!always && (sameTime || noDay))}
-                        className="h-11 rounded-lg bg-rb-accent px-5 text-sm font-bold text-rb-accent-foreground hover:opacity-90 disabled:opacity-50">
-                        {saving ? 'Kaydediliyor…' : 'Kaydet'}
-                    </button>
-                </div>
-            </div>
+                    )}
+                </ModalBody>
+                <ModalFooter>
+                    <Button variant="secondary" size="lg" onClick={onClose} disabled={saving}>Vazgeç</Button>
+                    <Button variant="primary" size="lg" onClick={() => void save()} loading={saving} disabled={!always && (sameTime || noDay)}>
+                        Kaydet
+                    </Button>
+                </ModalFooter>
+            </ModalPanel>
         </Modal>
     );
 }

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { Table } from '@/features/tables/types';
+import { formatTime } from '@/lib/format';
 
 // Garson ekranlarının ortak yardımcıları: masa durumu, renkler, tarih ayrıştırma, hızlı notlar.
 
@@ -23,13 +24,14 @@ export const STATE_STYLE: Record<TableState, { label: string; pill: string; dot:
         label: 'Dolu',
         pill: 'bg-rb-orange-bg text-rb-orange',
         dot: 'bg-rb-orange',
-        card: 'bg-card border border-border shadow-[0_1px_2px_rgba(42,31,20,0.06)]',
+        card: 'bg-card border border-border',
     },
     bill: {
         label: 'Hesap istendi',
-        pill: 'bg-rb-accent-bg text-rb-accent',
-        dot: 'bg-rb-accent',
-        card: 'bg-rb-accent-bg border-[1.5px] border-rb-accent/45',
+        // Bilgi rengi (rb-info) yalnız "Hesap istendi" durumunda.
+        pill: 'bg-rb-info-bg text-rb-info',
+        dot: 'bg-rb-info',
+        card: 'bg-rb-info-bg border-[1.5px] border-rb-info/45',
     },
     res: {
         label: 'Rezerve',
@@ -49,7 +51,7 @@ export function minutesSince(value: string, now: number): number {
 }
 
 export function clockTime(value: string): string {
-    return new Date(parseUtc(value)).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+    return formatTime(parseUtc(value));
 }
 
 /** Kısa ad: "Ayşe Yılmaz" → "Ayşe Y." */

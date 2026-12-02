@@ -1,5 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using RestaurantBill.Application.Common;
 using RestaurantBill.Application.DTOs;
 using RestaurantBill.Application.Interfaces;
 using RestaurantBill.Application.Features.Categories;
@@ -11,11 +13,13 @@ namespace RestaurantBill.Application.Features.Categories.Queries.GetAllCategorie
     {
         private readonly IAppDbContext _db;
         private readonly ICurrentUserService _currentUser;
+        private readonly BunnyStorageOptions _storageOptions;
 
-        public GetAllCategoryQueryHandler(IAppDbContext db, ICurrentUserService currentUser)
+        public GetAllCategoryQueryHandler(IAppDbContext db, ICurrentUserService currentUser, IOptions<BunnyStorageOptions> storageOptions)
         {
             _db = db;
             _currentUser = currentUser;
+            _storageOptions = storageOptions.Value;
         }
 
         public async Task<Result<List<CategoryDto>>> Handle(GetAllCategoryQuery request, CancellationToken cancellationToken)
@@ -40,15 +44,20 @@ namespace RestaurantBill.Application.Features.Categories.Queries.GetAllCategorie
                     },
                     c.AvailableFrom,
                     c.AvailableUntil,
+                    c.ImageUrl,
                     c.Branch.TimeZoneId
                 })
                 .ToListAsync(cancellationToken);
 
             // Servis penceresi şubenin yerel saatiyle değerlendirilir (garson/kasa ekranında uyarı; sipariş engellenmez).
             DateTime utcNow = DateTime.UtcNow;
+            string cdnBaseUrl = _storageOptions.CdnBaseUrl.TrimEnd('/');
             List<CategoryDto> categories = rows.Select(r =>
             {
                 CategoryDto dto = r.Dto;
+                // Kapak görseli ürün DTO'larıyla aynı biçimde: tam CDN adresi.
+                dto.ImageUrl = string.IsNullOrWhiteSpace(r.ImageUrl) ? string.Empty : $"{cdnBaseUrl}/{r.ImageUrl}";
+                dto.IsStockImage = StorageKeys.IsShared(r.ImageUrl);
                 dto.AvailableFrom = r.AvailableFrom is TimeOnly f ? TurkishTime.Format(f) : null;
                 dto.AvailableUntil = r.AvailableUntil is TimeOnly u ? TurkishTime.Format(u) : null;
                 DateTime local = CategoryAvailability.LocalNow(r.TimeZoneId, utcNow);

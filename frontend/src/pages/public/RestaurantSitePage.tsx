@@ -4,6 +4,7 @@ import { canReserveOnline, type PublicProduct, type PublicSite } from '@/feature
 import type { OnlineSetMenu } from '@/features/delivery/types';
 import { trackingStepIndex } from '@/features/delivery/deliveryStatus';
 import { useActiveDeliveryOrder, useSiteCart, type SiteCart } from '@/features/delivery/useSiteCart';
+import { formatNumber, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { StockImageLabel } from './components/StockImageLabel';
 import { MyReservations, SiteShell, SiteStatus } from './site/SiteChrome';
@@ -41,7 +42,7 @@ const cream = 'text-[var(--site-on-cover)]';
 const mustard = 'text-[var(--site-cover-accent)]';
 
 function timeOfDay(iso: string): string {
-    return new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+    return formatTime(iso);
 }
 
 export default function RestaurantSitePage() {
@@ -122,7 +123,7 @@ function HomeHero({ site, cart }: { site: PublicSite; cart: SiteCart }) {
 
     // Alt şerit: durum + bugünün saatleri · paket sipariş · hazırlık · en az sipariş. Verisi olmayan hücre çizilmez.
     const cellLabel = cn('text-xs font-extrabold uppercase tracking-[0.16em]', mustard);
-    const cellValue = cn(serif, 'text-2xl leading-[1.1]');
+    const cellValue = cn(serif, 'text-heading leading-[1.1]');
     const cells: StripCell[] = [];
     const today = weekSchedule(site)?.find(r => r.isToday) ?? null;
     const hoursWrap = (node: ReactNode) => <EditableBlock target="hours" label="Çalışma saatleri" className="h-full">{node}</EditableBlock>;
@@ -135,7 +136,7 @@ function HomeHero({ site, cart }: { site: PublicSite; cart: SiteCart }) {
                     )}
                     <span className="flex flex-col">
                         {site.isOpenNow !== null && <span className="font-extrabold">{site.isOpenNow ? 'Şu an açık' : 'Şu an kapalı'}</span>}
-                        {today && <span className={site.isOpenNow !== null ? 'text-[13px] text-[color-mix(in_srgb,var(--site-on-cover)_85%,transparent)]' : 'font-extrabold'}>Bugün {today.text}</span>}
+                        {today && <span className={site.isOpenNow !== null ? 'text-label text-[color-mix(in_srgb,var(--site-on-cover)_85%,transparent)]' : 'font-extrabold'}>Bugün {today.text}</span>}
                     </span>
                 </div>
             ),
@@ -198,7 +199,7 @@ function HomeHero({ site, cart }: { site: PublicSite; cart: SiteCart }) {
                         </span>
                     )}
                     {edit && !cover && (
-                        <span className="absolute right-6 top-6 whitespace-nowrap rounded-full border border-dashed border-[var(--site-border-strong)] bg-[var(--site-card)] px-4 py-2 font-[family-name:'DM_Sans',system-ui,sans-serif] text-[15px] font-semibold text-[var(--site-text)]">
+                        <span className="absolute right-6 top-6 whitespace-nowrap rounded-full border border-dashed border-[var(--site-border-strong)] bg-[var(--site-card)] px-4 py-2 font-[family-name:'DM_Sans',system-ui,sans-serif] text-body font-semibold text-[var(--site-text)]">
                             + Kapak fotoğrafı ekle
                         </span>
                     )}
@@ -219,12 +220,12 @@ function HomeHero({ site, cart }: { site: PublicSite; cart: SiteCart }) {
                         </h1>
                         {(lead || showEmpty) && (
                             <EditableText as="p" field="tagline" value={content.tagline} fallback={content.headline} placeholder="Alt başlık yazın"
-                                className="m-0 max-w-[500px] text-base leading-[1.6] text-[color-mix(in_srgb,var(--site-on-cover)_90%,transparent)] md:text-lg" />
+                                className="m-0 max-w-[500px] text-body leading-[1.6] text-[color-mix(in_srgb,var(--site-on-cover)_90%,transparent)] md:text-title" />
                         )}
                         {!edit && (
                             <div {...actionsX} className={cn('flex flex-wrap gap-2.5', actionsX.className)}>
                                 {actions.slice(0, 2).map((a, i) => {
-                                    const cls = cn('inline-flex h-[58px] flex-1 items-center justify-center gap-2.5 whitespace-nowrap rounded-full px-[30px] text-base font-extrabold no-underline transition-opacity hover:opacity-90 sm:flex-none',
+                                    const cls = cn('inline-flex h-[58px] flex-1 items-center justify-center gap-2.5 whitespace-nowrap rounded-full px-[30px] text-body font-extrabold no-underline transition-opacity hover:opacity-90 sm:flex-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-on-cover)]',
                                         i === 0 ? 'bg-[var(--site-pop)] text-[var(--site-on-pop)]' : 'border-2 border-[color-mix(in_srgb,var(--site-on-cover)_55%,transparent)] text-[var(--site-on-cover)]');
                                     return a.to
                                         ? <Link key={a.key} to={a.to} className={cls}>{a.label}{i === 0 && <span aria-hidden="true">→</span>}</Link>
@@ -242,10 +243,10 @@ function HomeHero({ site, cart }: { site: PublicSite; cart: SiteCart }) {
                             <div className="flex items-center gap-3 rounded-[22px] bg-[var(--site-card)] py-3 pl-3.5 pr-[18px] text-[var(--site-text)] shadow-[0_10px_30px_rgba(0,0,0,0.2)]">
                                 <span className={cn(serif, 'text-[40px] font-extrabold leading-[0.9]')}>{formatRating(content.rating)}</span>
                                 <span className="flex flex-col gap-0.5">
-                                    <span role="img" aria-label={`Google puanı 5 üzerinden ${formatRating(content.rating)}`} className="text-sm tracking-[2px] text-[var(--site-accent-text)]">
+                                    <span role="img" aria-label={`Google puanı 5 üzerinden ${formatRating(content.rating)}`} className="text-body tracking-[2px] text-[var(--site-accent-text)]">
                                         {'★★★★★'.slice(0, Math.round(content.rating))}<span className="opacity-40">{'★★★★★'.slice(Math.round(content.rating))}</span>
                                     </span>
-                                    <span className="text-xs font-extrabold">Google{content.reviewCount !== null && <> · {content.reviewCount.toLocaleString('tr-TR')} yorum</>}</span>
+                                    <span className="text-xs font-extrabold">Google{content.reviewCount !== null && <> · {formatNumber(content.reviewCount)} yorum</>}</span>
                                 </span>
                             </div>
                         </EditableBlock>
@@ -288,7 +289,7 @@ function ActiveOrderPill({ enabled }: { enabled: boolean }) {
     const eta = t.estimatedDeliveryAt ? Math.round((new Date(t.estimatedDeliveryAt).getTime() - now) / 60000) : null;
     return (
         <Link to={`/siparis/takip/${encodeURIComponent(active.token)}`}
-            className="inline-flex max-w-full flex-wrap items-center gap-3 self-start rounded-[24px] bg-[var(--site-menu-card)] py-2 pl-4 pr-2 text-sm text-[var(--site-text)] no-underline sm:rounded-full">
+            className="inline-flex min-h-11 max-w-full flex-wrap items-center gap-3 self-start rounded-[24px] bg-[var(--site-menu-card)] py-2 pl-4 pr-2 text-body text-[var(--site-text)] no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-on-cover)] sm:rounded-full">
             <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[var(--site-accent)] shadow-[0_0_0_4px_var(--site-accent-soft)]" />
             <span>
                 <strong>Siparişiniz {t.statusLabel.toLocaleLowerCase('tr-TR')}</strong>{' '}
@@ -299,7 +300,7 @@ function ActiveOrderPill({ enabled }: { enabled: boolean }) {
                     <span key={i} className={cn('h-1 w-[18px] rounded-sm', i <= step ? 'bg-[var(--site-accent)]' : 'bg-[rgba(30,26,22,0.15)]')} />
                 ))}
             </span>
-            <span className="inline-flex h-11 items-center rounded-full bg-[var(--site-paper)] px-3.5 text-[13px] font-bold text-[var(--site-on-paper)]">Takip et</span>
+            <span className="inline-flex h-11 items-center rounded-full bg-[var(--site-paper)] px-3.5 text-label font-bold text-[var(--site-on-paper)]">Takip et</span>
         </Link>
     );
 }
@@ -315,18 +316,18 @@ function ProductCard({ product, cart, onAdded }: { product: PublicProduct; cart:
             {product.imageUrl && (
                 <span className="relative shrink-0">
                     <img src={product.imageUrl} alt={product.name} loading="lazy" className="block h-[78px] w-[78px] rounded-2xl bg-[var(--site-placeholder)] object-cover" />
-                    {product.isStockImage && <StockImageLabel className="bottom-1 right-1 px-1 text-[9px]" />}
+                    {product.isStockImage && <StockImageLabel className="bottom-1 right-1 px-1 text-xs" />}
                 </span>
             )}
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <h3 className={cn(serif, 'm-0 truncate text-[21px] leading-[1.15]', product.isOutOfStock && 'text-[var(--site-muted)]')}>{product.name}</h3>
+                <h3 className={cn(serif, 'm-0 truncate text-title leading-[1.15]', product.isOutOfStock && 'text-[var(--site-muted)]')}>{product.name}</h3>
                 {(meta || tag) && (
-                    <p className="m-0 line-clamp-2 text-[13px] leading-snug text-[var(--site-muted)]">
+                    <p className="m-0 line-clamp-2 text-label leading-snug text-[var(--site-muted)]">
                         {meta}
-                        {tag && <span className={cn(serif, 'text-base italic', product.isOutOfStock ? 'text-[var(--site-muted)]' : 'text-[var(--site-accent-text)]')}>{meta ? ' · ' : ''}{tag}</span>}
+                        {tag && <span className={cn(serif, 'text-body italic', product.isOutOfStock ? 'text-[var(--site-muted)]' : 'text-[var(--site-accent-text)]')}>{meta ? ' · ' : ''}{tag}</span>}
                     </p>
                 )}
-                <span className="text-base font-extrabold tabular-nums">{formatSitePrice(product.price)}</span>
+                <span className="text-body font-extrabold tabular-nums">{formatSitePrice(product.price)}</span>
             </div>
             <AddButton product={product} cart={cart} onAdded={onAdded} variant="accent" />
         </li>
@@ -357,7 +358,7 @@ function MenuBox({ site, cart }: { site: PublicSite; cart: SiteCart }) {
                     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
                     <span className="sr-only">Menüde ara</span>
                     <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Menüde ara…"
-                        className="min-w-0 flex-1 border-0 bg-transparent text-[15px] text-[var(--site-on-menu-box)] outline-none placeholder:text-[var(--site-on-menu-box-sub)]" />
+                        className="min-w-0 flex-1 border-0 bg-transparent text-body text-[var(--site-on-menu-box)] outline-none placeholder:text-[var(--site-on-menu-box-sub)]" />
                 </label>
             </div>
             {!q && categories.length > 1 && (
@@ -366,7 +367,7 @@ function MenuBox({ site, cart }: { site: PublicSite; cart: SiteCart }) {
                         const on = c.id === selected.id;
                         return (
                             <button key={c.id} type="button" aria-pressed={on} onClick={() => setTab(c.id)}
-                                className={cn('inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-[18px] text-sm font-bold transition-colors',
+                                className={cn('inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-[18px] text-body font-bold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--site-on-menu-box)]',
                                     on ? 'bg-[var(--site-pop)] text-[var(--site-on-pop)]' : 'text-[var(--site-on-menu-box)] hover:bg-[color-mix(in_srgb,var(--site-on-menu-box)_10%,transparent)]')}>
                                 {c.name}<span className="font-semibold opacity-75">{c.products.length}</span>
                             </button>
@@ -382,7 +383,7 @@ function MenuBox({ site, cart }: { site: PublicSite; cart: SiteCart }) {
             ) : (
                 <p className="relative m-0 text-[var(--site-on-menu-box-sub)]">Bu aramayla eşleşen ürün yok. Başka bir şey deneyin.</p>
             )}
-            <Link to="/menu" className="relative inline-flex h-[50px] items-center self-start rounded-full border-2 border-[color-mix(in_srgb,var(--site-on-menu-box)_40%,transparent)] px-6 font-extrabold text-[var(--site-on-menu-box)] no-underline transition-colors hover:border-[var(--site-on-menu-box)]">Tüm menü · {productCount(site)} ürün →</Link>
+            <Link to="/menu" className="relative inline-flex h-[50px] items-center self-start rounded-full border-2 border-[color-mix(in_srgb,var(--site-on-menu-box)_40%,transparent)] px-6 font-extrabold text-[var(--site-on-menu-box)] no-underline transition-colors hover:border-[var(--site-on-menu-box)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-on-menu-box)]">Tüm menü · {productCount(site)} ürün →</Link>
             <p className="sr-only" aria-live="polite">{announce}</p>
         </section>
     );
@@ -391,16 +392,16 @@ function MenuBox({ site, cart }: { site: PublicSite; cart: SiteCart }) {
 // ── 3. Hazır menüler ─────────────────────────────────────────────────────────────────────────────
 
 function SetMenuAction({ menu, cart }: { menu: OnlineSetMenu; cart: SiteCart }) {
-    if (!menu.isAvailable) return <span className="text-sm font-bold text-[var(--site-muted)]">Şu an tükendi</span>;
-    if (!cart.enabled) return <Link to="/menu#menuler" className="inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4">Menüde gör →</Link>;
+    if (!menu.isAvailable) return <span className="text-label font-bold text-[var(--site-muted)]">Şu an tükendi</span>;
+    if (!cart.enabled) return <Link to="/menu#menuler" className="inline-flex min-h-11 items-center rounded-sm text-body font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-text)]">Menüde gör →</Link>;
     const found = cart.setMenuFor(menu.id);
     if (!found || !found.menu.isAvailable) return null;
     if (found.needsChoice) {
-        return <Link to="/siparis" aria-label={`${menu.name}: seçerek sepete ekle`} className="inline-flex h-12 items-center rounded-full bg-[var(--site-accent)] px-5 text-sm font-extrabold text-[var(--site-on-accent)] no-underline">Seç ve ekle</Link>;
+        return <Link to="/siparis" aria-label={`${menu.name}: seçerek sepete ekle`} className="inline-flex h-12 items-center rounded-full bg-[var(--site-accent)] px-5 text-body font-extrabold text-[var(--site-on-accent)] no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-text)]">Seç ve ekle</Link>;
     }
     return (
         <button type="button" onClick={() => cart.addSetMenu(menu.id)} aria-label={`${menu.name} sepete ekle`}
-            className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full bg-[var(--site-accent)] text-[var(--site-on-accent)] transition-opacity hover:opacity-90">
+            className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full bg-[var(--site-accent)] text-[var(--site-on-accent)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-text)]">
             <PlusIcon size={20} />
         </button>
     );
@@ -461,7 +462,7 @@ function SetMenusRow({ site, cart }: { site: PublicSite; cart: SiteCart }) {
     const best = maxSavingPercent(menus);
     const line = [`${menus.length} hazır menü`, best >= 1 ? `%${best}'${dativeSuffix(best)} varan avantaj` : null].filter(Boolean).join(' · ');
     const fade = 'pointer-events-none absolute inset-y-0 z-[2] hidden w-[132px] items-center px-[18px] md:flex';
-    const arrow = 'pointer-events-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--site-paper)] text-[var(--site-on-paper)] shadow-[0_12px_28px_rgba(36,24,15,0.25)]';
+    const arrow = 'pointer-events-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--site-paper)] text-[var(--site-on-paper)] shadow-[0_12px_28px_rgba(36,24,15,0.25)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-text)]';
 
     return (
         <section id="menuler" aria-labelledby="ev-hazir" className="flex scroll-mt-24 flex-wrap gap-4">
@@ -469,7 +470,7 @@ function SetMenusRow({ site, cart }: { site: PublicSite; cart: SiteCart }) {
                 <span aria-hidden="true" className="pointer-events-none absolute -bottom-10 -right-10 h-[200px] w-[200px] rounded-full border-2 border-dashed border-[rgba(36,24,15,0.25)]" />
                 <h2 id="ev-hazir" className={cn(serif, 'relative m-0 text-[48px] font-extrabold leading-[0.92] md:text-[54px]')}>Hazır<br /><em className="rb-accent italic">menüler</em></h2>
                 <div className="relative flex flex-col gap-3.5">
-                    <span className="text-[15px] font-semibold leading-normal">{line}</span>
+                    <span className="text-body font-semibold leading-normal">{line}</span>
                     {pos.count > 1 && (
                         <div aria-hidden="true" className="flex gap-[5px]">
                             {Array.from({ length: pos.count }, (_, k) => (
@@ -499,17 +500,17 @@ function SetMenusRow({ site, cart }: { site: PublicSite; cart: SiteCart }) {
                                 {(saving || (menu.isFeatured && menu.isAvailable)) && (
                                     <span className="flex flex-wrap gap-2">
                                         {menu.isFeatured && menu.isAvailable && (
-                                            <span className="rounded-full bg-[var(--site-mustard)] px-[13px] py-[7px] text-xs font-extrabold text-[#24180F]"><span aria-hidden="true">★ </span>Ustanın seçimi</span>
+                                            <span className="rounded-full bg-[var(--site-mustard)] px-[13px] py-[7px] text-xs font-extrabold text-[var(--site-text)]"><span aria-hidden="true">★ </span>Ustanın seçimi</span>
                                         )}
                                         {saving && <span className="rounded-full bg-[var(--site-accent-text)] px-[13px] py-[7px] text-xs font-extrabold text-[var(--site-card)]">{saving}</span>}
                                     </span>
                                 )}
                                 <h3 className={cn(serif, 'm-0 break-words text-[28px] leading-[1.08]')}>{menu.name}</h3>
-                                {menu.description && <p className="m-0 line-clamp-2 text-sm leading-relaxed text-[var(--site-sub)]">{menu.description}</p>}
-                                <SlotsSummary menu={menu} className="line-clamp-4 text-sm leading-relaxed text-[var(--site-sub)]" />
+                                {menu.description && <p className="m-0 line-clamp-2 text-label leading-relaxed text-[var(--site-sub)]">{menu.description}</p>}
+                                <SlotsSummary menu={menu} className="line-clamp-4 text-label leading-relaxed text-[var(--site-sub)]" />
                                 <div className="mt-auto flex items-end justify-between gap-3 pt-3">
                                     <span className="flex flex-col">
-                                        {saving && <s className="text-sm text-[var(--site-muted)]"><span className="sr-only">Normal fiyatı </span>{formatSitePrice(menu.regularPrice)}</s>}
+                                        {saving && <s className="text-label text-[var(--site-muted)]"><span className="sr-only">Normal fiyatı </span>{formatSitePrice(menu.regularPrice)}</s>}
                                         <span className={cn(serif, 'text-[36px] font-extrabold leading-none')}>{saving && <span className="sr-only">Menü fiyatı </span>}{formatSitePrice(menu.price)}</span>
                                     </span>
                                     <SetMenuAction menu={menu} cart={cart} />
@@ -549,15 +550,15 @@ function StoryReviewsRow({ site }: { site: PublicSite }) {
                                     <>
                                         <EditableText as="blockquote" field={`review:${i}:text`} value={r.text} multiline placeholder="Yorumun metni"
                                             className={cn(serif, 'm-0 text-[26px] leading-[1.25]')} />
-                                        <figcaption className="mt-auto flex flex-wrap gap-x-1.5 text-[13px] text-[var(--site-muted)]">
+                                        <figcaption className="mt-auto flex flex-wrap gap-x-1.5 text-label text-[var(--site-muted)]">
                                             <EditableText field={`review:${i}:author`} value={r.author} placeholder="Yazan" />·
                                             <EditableText field={`review:${i}:source`} value={r.source} placeholder="Kaynak" />
                                         </figcaption>
                                     </>
                                 ) : (
                                     <>
-                                        <blockquote className={cn(serif, 'm-0 text-[22px] font-medium leading-[1.3] md:text-2xl')}>{r.text}</blockquote>
-                                        {(r.author || r.source) && <figcaption className="mt-auto text-[13px] text-[var(--site-muted)]">{[r.author, r.source].filter(Boolean).join(' · ')}</figcaption>}
+                                        <blockquote className={cn(serif, 'm-0 text-heading font-medium leading-[1.3] md:text-heading')}>{r.text}</blockquote>
+                                        {(r.author || r.source) && <figcaption className="mt-auto text-label text-[var(--site-muted)]">{[r.author, r.source].filter(Boolean).join(' · ')}</figcaption>}
                                     </>
                                 )}
                             </figure>
@@ -565,7 +566,7 @@ function StoryReviewsRow({ site }: { site: PublicSite }) {
                     ))}
                     <AddCard list="reviews" label="Yorum ekle" count={c.featuredReviews.length} max={SITE_LIMITS.review.max} className="bg-[var(--site-card)]" />
                     {!edit && c.reviewsUrl && (
-                        <a href={c.reviewsUrl} target="_blank" rel="noopener noreferrer" className={cn(cardButton.outline, 'h-12 bg-[var(--site-card)] px-[22px] text-[15px]')}>Google'da tüm yorumlar</a>
+                        <a href={c.reviewsUrl} target="_blank" rel="noopener noreferrer" className={cn(cardButton.outline, 'h-12 bg-[var(--site-card)] px-[22px] text-body')}>Google'da tüm yorumlar</a>
                     )}
                 </section>
             )}
@@ -603,7 +604,7 @@ function StoryBox({ site }: { site: PublicSite }) {
                     <EditableBlock target="year" label="Kuruluş yılı" className="rounded-full">
                         <h2 id="ev-hikaye" className="m-0 text-xs font-extrabold uppercase tracking-[0.24em] text-[var(--site-mustard-text)]">{c.foundedYear ? `Hikâyemiz · ${sinceYear(c.foundedYear)}` : 'Hikâyemiz'}</h2>
                     </EditableBlock>
-                    {edit && !photo && <span className="rounded-full bg-[var(--site-card)] px-3 py-1.5 font-[family-name:'DM_Sans',system-ui,sans-serif] text-sm font-semibold text-[var(--site-text)]">+ Hikâye fotoğrafı ekle</span>}
+                    {edit && !photo && <span className="rounded-full bg-[var(--site-card)] px-3 py-1.5 font-[family-name:'DM_Sans',system-ui,sans-serif] text-body font-semibold text-[var(--site-text)]">+ Hikâye fotoğrafı ekle</span>}
                 </div>
                 <div className="relative flex flex-col gap-4">
                     {edit ? (
@@ -618,17 +619,17 @@ function StoryBox({ site }: { site: PublicSite }) {
                     )}
                     {(c.about || showEmpty) && (
                         <EditableText as="p" field="about" value={c.about} multiline placeholder="Kısa hikâyenizi yazın"
-                            className="m-0 line-clamp-4 max-w-[60ch] whitespace-pre-line text-[15px] leading-relaxed opacity-90" />
+                            className="m-0 line-clamp-4 max-w-[60ch] whitespace-pre-line text-body leading-relaxed opacity-90" />
                     )}
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         {founder ? (edit ? (
-                            <span className="flex flex-wrap gap-x-1.5 text-[15px] font-bold">
+                            <span className="flex flex-wrap gap-x-1.5 text-body font-bold">
                                 — <EditableText field="founderName" value={c.founderName} placeholder="Ustanın adı" />
                                 {(c.founderTitle || showEmpty) && <>, <EditableText field="founderTitle" value={c.founderTitle} placeholder="Unvanı" /></>}
                             </span>
-                        ) : <span className="text-[15px] font-bold">— {founder}</span>) : <span />}
+                        ) : <span className="text-body font-bold">— {founder}</span>) : <span />}
                         {!edit && hasAboutPage(site) && (
-                            <Link to="/hakkimizda" className="inline-flex h-12 items-center rounded-full bg-[var(--site-mustard)] px-[22px] text-sm font-extrabold text-[var(--site-text)] no-underline transition-opacity hover:opacity-90">Hikâyenin devamı →</Link>
+                            <Link to="/hakkimizda" className="inline-flex h-12 items-center rounded-full bg-[var(--site-mustard)] px-[22px] text-body font-extrabold text-[var(--site-text)] no-underline transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-mustard)]">Hikâyenin devamı →</Link>
                         )}
                     </div>
                 </div>

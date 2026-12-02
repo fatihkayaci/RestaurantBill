@@ -1,16 +1,25 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ArrowDown, ArrowUp, ChevronRight, Plus, Trash2, X } from 'lucide-react';
 import {
     AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { Modal, ModalTitle } from '@/components/ui/modal';
+import { cardVariants } from '@/components/ui/card';
+import { Chip } from '@/components/ui/chip';
+import {
+    DataTable, DataTableCell, DataTableEmptyRow, DataTableHead, DataTableHeader, DataTableRow,
+} from '@/components/ui/data-table';
+import { Input } from '@/components/ui/input';
+import { Modal, ModalHeader } from '@/components/ui/modal';
+import { PageError } from '@/components/ui/page-state';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { onlineOrderingSettingsService } from '@/features/delivery/api/deliveryService';
 import type { DeliveryZone, DeliveryZoneInput } from '@/features/delivery/types';
 import { getApiErrorMessage } from '@/lib/apiError';
-import { inputClass } from '@/lib/formStyles';
+import { formatPrice } from '@/lib/format';
+import { useLoader } from '@/lib/useLoader';
 import { cn } from '@/lib/utils';
 import { useSettingsDirty } from '../settings/settingsTabs';
 
@@ -43,7 +52,7 @@ function validate(row: DeliveryZoneInput): string | null {
 
 /** "25" / "12,5"; boş alan "—". */
 function num(value: number): string {
-    return Number.isFinite(value) ? value.toLocaleString('tr-TR') : '—';
+    return Number.isFinite(value) ? formatPrice(value) : '—';
 }
 
 /** Kaydedilmiş satıra göre değişen alanların okunur açıklaması (alt çubuk için). */
@@ -64,7 +73,7 @@ function zoneSummary(row: DeliveryZoneInput): string {
 }
 
 // Tablo hücresindeki alan: üzerine gelinene ya da odaklanana kadar düz yazı gibi durur.
-const cellInput = 'w-full rounded-[10px] border border-transparent bg-transparent px-2.5 py-1.5 text-sm text-foreground transition-colors hover:border-border focus:border-border focus:bg-card focus:outline-none focus:ring-1 focus:ring-ring';
+const cellInput = 'h-9 w-full rounded-lg border border-transparent bg-transparent px-2.5 text-body text-foreground outline-none transition-colors hover:border-border focus-visible:border-ring focus-visible:bg-card focus-visible:ring-3 focus-visible:ring-ring/30';
 const changedCell = 'bg-rb-gold/20 font-semibold';
 
 type Sheet = { mode: 'edit'; id: string } | { mode: 'create' };
@@ -89,18 +98,15 @@ export default function DeliveryZonesTab({ onDirtyChange }: Props) {
     const [deleteTarget, setDeleteTarget] = useState<Row | null>(null);
     const [sheet, setSheet] = useState<Sheet | null>(null);
     const [sheetDraft, setSheetDraft] = useState<DeliveryZoneInput>(EMPTY);
+    const [sheetError, setSheetError] = useState<string | null>(null);
 
-    const load = useCallback(() => {
-        onlineOrderingSettingsService.getZones()
-            .then(zones => {
-                const list = [...zones].sort((a, b) => a.sortOrder - b.sortOrder).map(toRow);
-                setSaved(list);
-                setRows(list);
-            })
-            .catch(err => { toast.error(getApiErrorMessage(err, 'Bölgeler yüklenemedi.')); setSaved([]); setRows([]); });
-    }, []);
-
-    useEffect(() => { load(); }, [load]);
+    // Yükleme hatası "Henüz bölge yok" gibi görünmesin: hata + Tekrar dene.
+    const load = useLoader(async () => {
+        const zones = await onlineOrderingSettingsService.getZones();
+        const list = [...zones].sort((a, b) => a.sortOrder - b.sortOrder).map(toRow);
+        setSaved(list);
+        setRows(list);
+    });
 
     const dirty = !!saved && !!rows && JSON.stringify(rows) !== JSON.stringify(saved);
     // Ayarlar sayfası: üst sekme değişiminde ve sayfayı kapatırken uyarır.
@@ -204,30 +210,52 @@ export default function DeliveryZonesTab({ onDirtyChange }: Props) {
     const openEditSheet = (row: Row) => {
         const { id, ...input } = row;
         setSheetDraft(input);
+        setSheetError(null);
         setSheet({ mode: 'edit', id });
     };
     const openCreateSheet = () => {
         setSheetDraft(EMPTY);
+        setSheetError(null);
         setSheet({ mode: 'create' });
+    };
+    const editSheet = (patch: Partial<DeliveryZoneInput>) => {
+        setSheetDraft(d => ({ ...d, ...patch }));
+        setSheetError(null);
     };
     const confirmSheet = async () => {
         if (!sheet) return;
+        // Doğrulama hatası pencerede, alanların altında yazılır (yalnız toast değil).
+        const error = validate(sheetDraft);
+        if (error) { setSheetError(error); return; }
         if (sheet.mode === 'create') {
             if (await create(sheetDraft)) setSheet(null);
             return;
         }
-        const error = validate(sheetDraft);
-        if (error) { toast.error(error); return; }
         // Yalnızca yerel satıra uygulanır; kayıt alttaki çubuktan.
         edit(sheet.id, sheetDraft);
         setSheet(null);
     };
 
-    if (!rows) return <div className="h-48 animate-pulse rounded-2xl bg-muted" aria-busy="true" />;
+    if (load.status === 'error') {
+        return (
+            <PageError
+                title="Teslimat bölgeleri yüklenemedi"
+                message={getApiErrorMessage(load.error, 'Bağlantınızı kontrol edip tekrar deneyin.')}
+                onRetry={() => void load.reload()}
+                retrying={load.refreshing}
+            />
+        );
+    }
+    if (!rows) return <Skeleton role="status" aria-label="Yükleniyor" className="h-48 rounded-xl" />;
 
-    const numberCell = (value: number, onChange: (v: number) => void, label: string, step: number, changed: boolean, prefix?: string) => (
-        <div className={cn('flex items-center rounded-[10px]', changed && changedCell)}>
-            {prefix && <span className="pl-2.5 text-sm text-muted-foreground" aria-hidden="true">{prefix}</span>}
+    // Sayı hücresi: belirgin alan kutusu (bg-field, kenarlık), birim (₺ / dk) kutunun içinde sağda, değer kalın.
+    // Kenarlıksız şeffaf hücrede ücret düz soluk yazı gibi okunuyor, değiştirilebildiği anlaşılmıyordu.
+    const numberCell = (value: number, onChange: (v: number) => void, label: string, step: number, changed: boolean, unit: string) => (
+        <label className={cn(
+            'flex h-10 items-center gap-1 rounded-lg border border-input bg-field px-2.5 transition-colors',
+            'focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30',
+            changed && changedCell,
+        )}>
             <input
                 type="number"
                 inputMode="decimal"
@@ -236,237 +264,239 @@ export default function DeliveryZonesTab({ onDirtyChange }: Props) {
                 value={Number.isFinite(value) ? value : ''}
                 onChange={e => onChange(e.target.value === '' ? NaN : Number(e.target.value))}
                 aria-label={label}
-                className={cn(cellInput, 'min-w-16 tabular-nums', prefix && 'pl-1')}
+                className="w-full min-w-10 bg-transparent text-right text-body font-semibold tabular-nums text-foreground outline-none"
             />
-        </div>
+            <span className="shrink-0 text-label text-muted-foreground" aria-hidden="true">{unit}</span>
+        </label>
     );
 
     const sheetRowIndex = sheet?.mode === 'edit' ? rows.findIndex(r => r.id === sheet.id) : -1;
     const sheetRow = sheetRowIndex >= 0 ? rows[sheetRowIndex] : null;
+    // Pencere açıldığındaki değerden farklıysa dışarı tıklama/Escape kapatmaz.
+    const sheetBase: DeliveryZoneInput = sheetRow
+        ? { name: sheetRow.name, fee: sheetRow.fee, minOrderAmount: sheetRow.minOrderAmount, estimatedMinutes: sheetRow.estimatedMinutes, isActive: sheetRow.isActive }
+        : EMPTY;
+    const sheetDirty = JSON.stringify(sheetDraft) !== JSON.stringify(sheetBase);
+    const sheetLabel = 'text-xs font-semibold tracking-widest uppercase text-muted-foreground';
 
     return (
         <div className={cn('space-y-4', dirty && 'pb-24')}>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-label text-muted-foreground">
                 Müşteri sipariş verirken önce mahallesini seçer. Listede olmayan mahalleye sipariş verilemez.
             </p>
 
             {/* Masaüstü: sade tablo */}
-            <div className="hidden overflow-hidden rounded-2xl border border-border bg-card md:block">
-                <table className="w-full text-sm">
-                    <thead>
-                        <tr className="border-b border-border text-left text-xs uppercase tracking-widest text-muted-foreground">
-                            <th className="w-24 px-4 py-2.5 font-semibold">Sıra</th>
-                            <th className="px-2 py-2.5 font-semibold">Mahalle</th>
-                            <th className="w-32 px-2 py-2.5 font-semibold">Ücret</th>
-                            <th className="w-32 px-2 py-2.5 font-semibold">En az</th>
-                            <th className="w-24 px-2 py-2.5 font-semibold">Dk</th>
-                            <th className="w-20 px-2 py-2.5 font-semibold">Aktif</th>
-                            <th className="w-14 px-4 py-2.5"><span className="sr-only">Sil</span></th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
+            <div className={cn(cardVariants({ padding: 'none' }), 'hidden overflow-hidden md:block')}>
+                <DataTable>
+                    <DataTableHeader>
+                        <DataTableHead className="w-24">Sıra</DataTableHead>
+                        <DataTableHead className="px-2">Mahalle</DataTableHead>
+                        <DataTableHead className="w-36 px-2">Teslimat ücreti</DataTableHead>
+                        <DataTableHead className="w-36 px-2">En az sepet</DataTableHead>
+                        <DataTableHead className="w-28 px-2">Süre</DataTableHead>
+                        <DataTableHead className="w-20 px-2">Aktif</DataTableHead>
+                        <DataTableHead className="w-14"><span className="sr-only">Sil</span></DataTableHead>
+                    </DataTableHeader>
+                    <tbody>
                         {rows.length === 0 && (
-                            <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">Henüz bölge yok. Aşağıdan ekleyin.</td></tr>
+                            <DataTableEmptyRow colSpan={7}>Henüz bölge yok. Aşağıdan ekleyin.</DataTableEmptyRow>
                         )}
                         {rows.map((row, i) => (
-                            <tr key={row.id} className={cn(!row.isActive && 'text-muted-foreground')}>
-                                <td className="px-4 py-1.5">
+                            <DataTableRow key={row.id} variant="static" className={cn(!row.isActive && 'text-muted-foreground')}>
+                                <DataTableCell className="py-1.5">
                                     <div className="flex gap-1">
-                                        <button type="button" onClick={() => move(i, -1)} disabled={i === 0 || saving} aria-label={`${row.name} yukarı`}
-                                            className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-25"><ArrowUp className="h-4 w-4" /></button>
-                                        <button type="button" onClick={() => move(i, 1)} disabled={i === rows.length - 1 || saving} aria-label={`${row.name} aşağı`}
-                                            className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-25"><ArrowDown className="h-4 w-4" /></button>
+                                        <Button variant="ghost" size="icon-sm" onClick={() => move(i, -1)} disabled={i === 0 || saving} aria-label={`${row.name} yukarı`}
+                                            className="text-muted-foreground"><ArrowUp aria-hidden="true" /></Button>
+                                        <Button variant="ghost" size="icon-sm" onClick={() => move(i, 1)} disabled={i === rows.length - 1 || saving} aria-label={`${row.name} aşağı`}
+                                            className="text-muted-foreground"><ArrowDown aria-hidden="true" /></Button>
                                     </div>
-                                </td>
-                                <td className="px-2 py-1.5">
+                                </DataTableCell>
+                                <DataTableCell className="px-2 py-1.5">
                                     <input value={row.name} maxLength={80} onChange={e => edit(row.id, { name: e.target.value })} aria-label="Bölge adı"
                                         className={cn(cellInput, 'font-semibold', !row.isActive && 'text-muted-foreground', isChanged(row, 'name') && changedCell)} />
-                                </td>
-                                <td className="px-2 py-1.5">{numberCell(row.fee, fee => edit(row.id, { fee }), `${row.name} teslimat ücreti`, 0.5, isChanged(row, 'fee'), '₺')}</td>
-                                <td className="px-2 py-1.5">{numberCell(row.minOrderAmount, minOrderAmount => edit(row.id, { minOrderAmount }), `${row.name} en az sipariş`, 1, isChanged(row, 'minOrderAmount'), '₺')}</td>
-                                <td className="px-2 py-1.5">{numberCell(row.estimatedMinutes, estimatedMinutes => edit(row.id, { estimatedMinutes }), `${row.name} tahmini süre`, 5, isChanged(row, 'estimatedMinutes'))}</td>
-                                <td className="px-2 py-1.5">
+                                </DataTableCell>
+                                <DataTableCell className="px-2 py-1.5">{numberCell(row.fee, fee => edit(row.id, { fee }), `${row.name} teslimat ücreti`, 0.5, isChanged(row, 'fee'), '₺')}</DataTableCell>
+                                <DataTableCell className="px-2 py-1.5">{numberCell(row.minOrderAmount, minOrderAmount => edit(row.id, { minOrderAmount }), `${row.name} en az sipariş`, 1, isChanged(row, 'minOrderAmount'), '₺')}</DataTableCell>
+                                <DataTableCell className="px-2 py-1.5">{numberCell(row.estimatedMinutes, estimatedMinutes => edit(row.id, { estimatedMinutes }), `${row.name} tahmini süre`, 5, isChanged(row, 'estimatedMinutes'), 'dk')}</DataTableCell>
+                                <DataTableCell className="px-2 py-1.5">
                                     <span className={cn('inline-flex rounded-full p-1', isChanged(row, 'isActive') && changedCell)}>
                                         <Switch checked={row.isActive} disabled={saving} onCheckedChange={isActive => edit(row.id, { isActive })}
-                                            onClassName="bg-rb-gold" aria-label={`${row.name} aktif`} />
+                                            aria-label={`${row.name} aktif`} />
                                     </span>
-                                </td>
-                                <td className="px-4 py-1.5 text-right">
-                                    <button type="button" onClick={() => setDeleteTarget(row)} disabled={busyId === row.id || saving} aria-label={`${row.name} sil`}
-                                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-rb-red-bg hover:text-rb-red disabled:opacity-40">
-                                        <Trash2 className="h-4 w-4" />
-                                    </button>
-                                </td>
-                            </tr>
+                                </DataTableCell>
+                                <DataTableCell className="py-1.5 text-right">
+                                    <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(row)} disabled={busyId === row.id || saving} aria-label={`${row.name} sil`}
+                                        className="text-muted-foreground hover:bg-rb-red-bg hover:text-rb-red">
+                                        <Trash2 aria-hidden="true" />
+                                    </Button>
+                                </DataTableCell>
+                            </DataTableRow>
                         ))}
                     </tbody>
                     <tfoot>
                         {newRowOpen ? (
                             <tr className="border-t border-border bg-muted/40">
-                                <td className="px-4 py-2 text-xs font-semibold text-muted-foreground">Yeni</td>
-                                <td className="px-2 py-2">
-                                    <input value={draft.name} maxLength={80} placeholder="ör. Moda" autoFocus
+                                <DataTableCell className="py-2 text-xs font-semibold text-muted-foreground">Yeni</DataTableCell>
+                                <DataTableCell className="px-2 py-2">
+                                    <Input size="sm" value={draft.name} maxLength={80} placeholder="ör. Moda" autoFocus
                                         onChange={e => setDraft(d => ({ ...d, name: e.target.value }))}
                                         onKeyDown={e => { if (e.key === 'Enter') void addFromTable(); if (e.key === 'Escape') setNewRowOpen(false); }}
-                                        aria-label="Yeni bölge adı" className={cn(inputClass, 'py-1.5')} />
-                                </td>
+                                        aria-label="Yeni bölge adı" />
+                                </DataTableCell>
                                 {([['fee', 'Yeni bölge ücreti', 0.5], ['minOrderAmount', 'Yeni bölge en az sipariş', 1], ['estimatedMinutes', 'Yeni bölge tahmini süre', 5]] as const).map(([field, label, step]) => (
-                                    <td key={field} className="px-2 py-2">
-                                        <input type="number" inputMode="decimal" min={0} step={step} aria-label={label}
+                                    <DataTableCell key={field} className="px-2 py-2">
+                                        <Input size="sm" type="number" inputMode="decimal" min={0} step={step} aria-label={label}
                                             value={Number.isFinite(draft[field]) ? draft[field] : ''}
                                             onChange={e => setDraft(d => ({ ...d, [field]: e.target.value === '' ? NaN : Number(e.target.value) }))}
                                             onKeyDown={e => { if (e.key === 'Enter') void addFromTable(); }}
-                                            className={cn(inputClass, 'py-1.5 tabular-nums')} />
-                                    </td>
+                                            className="tabular-nums" />
+                                    </DataTableCell>
                                 ))}
-                                <td className="px-2 py-2">
-                                    <Switch checked={draft.isActive} onCheckedChange={isActive => setDraft(d => ({ ...d, isActive }))} onClassName="bg-rb-gold" aria-label="Yeni bölge aktif" />
-                                </td>
-                                <td className="px-4 py-2">
+                                <DataTableCell className="px-2 py-2">
+                                    <Switch checked={draft.isActive} onCheckedChange={isActive => setDraft(d => ({ ...d, isActive }))} aria-label="Yeni bölge aktif" />
+                                </DataTableCell>
+                                <DataTableCell className="py-2">
                                     <div className="flex justify-end gap-1">
-                                        <button type="button" onClick={() => void addFromTable()} disabled={adding}
-                                            className="inline-flex h-9 items-center gap-1 rounded-lg bg-rb-gold px-3 text-xs font-semibold text-rb-gold-foreground disabled:opacity-50">
+                                        <Button variant="secondary" onClick={() => void addFromTable()} loading={adding} className="px-3 font-semibold">
                                             {adding ? 'Ekleniyor…' : 'Ekle'}
-                                        </button>
-                                        <button type="button" onClick={() => { setNewRowOpen(false); setDraft(EMPTY); }} aria-label="Vazgeç"
-                                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted"><X className="h-4 w-4" /></button>
+                                        </Button>
+                                        <Button variant="ghost" size="icon" onClick={() => { setNewRowOpen(false); setDraft(EMPTY); }} aria-label="Vazgeç"
+                                            className="text-muted-foreground"><X aria-hidden="true" /></Button>
                                     </div>
-                                </td>
+                                </DataTableCell>
                             </tr>
                         ) : (
                             <tr className="border-t border-border">
-                                <td colSpan={7} className="px-2 py-1">
-                                    <button type="button" onClick={() => setNewRowOpen(true)}
-                                        className="flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-rb-accent hover:underline">
-                                        <Plus className="h-4 w-4" aria-hidden="true" />Mahalle ekle
-                                    </button>
+                                <td colSpan={7} className="px-3 py-1">
+                                    <Button variant="link" onClick={() => setNewRowOpen(true)} className="min-h-10 px-2 text-body font-semibold">
+                                        <Plus aria-hidden="true" />Mahalle ekle
+                                    </Button>
                                 </td>
                             </tr>
                         )}
                     </tfoot>
-                </table>
+                </DataTable>
             </div>
 
             {/* Telefon: bölge kartları; dokununca alttan düzenleme sayfası açılır */}
             <div className="flex flex-col gap-2.5 md:hidden">
                 {rows.length === 0 && (
-                    <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">Henüz bölge yok.</p>
+                    <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-body text-muted-foreground">Henüz bölge yok.</p>
                 )}
                 {rows.map(row => {
                     const changed = (['name', 'fee', 'minOrderAmount', 'estimatedMinutes', 'isActive'] as Field[]).some(f => isChanged(row, f));
                     return (
                         <button key={row.id} type="button" onClick={() => openEditSheet(row)}
                             className={cn(
-                                'flex min-h-16 w-full items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-left',
-                                changed ? 'border-rb-gold' : 'border-border',
+                                cardVariants({ padding: 'none', interactive: true }),
+                                'min-h-16 w-full flex-row items-center gap-3 px-4 py-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                                changed && 'border-rb-gold',
                                 !row.isActive && 'opacity-60'
                             )}>
                             <span className="min-w-0 flex-1">
-                                <span className="block truncate font-semibold text-foreground">{row.name || 'Adsız bölge'}</span>
-                                <span className="block truncate text-xs text-muted-foreground tabular-nums">{zoneSummary(row)}</span>
+                                <span className="block truncate text-body font-semibold text-foreground">{row.name || 'Adsız bölge'}</span>
+                                <span className="block truncate text-label text-muted-foreground tabular-nums">{zoneSummary(row)}</span>
                             </span>
                             {changed && <span className="text-xs font-semibold text-rb-gold">Değişti</span>}
-                            <span className={cn('h-2 w-2 shrink-0 rounded-full', row.isActive ? 'bg-rb-green' : 'bg-border')} aria-label={row.isActive ? 'Açık' : 'Kapalı'} />
-                            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                            <span className={cn('size-2 shrink-0 rounded-full', row.isActive ? 'bg-rb-green' : 'bg-border')} aria-label={row.isActive ? 'Açık' : 'Kapalı'} />
+                            <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                         </button>
                     );
                 })}
-                <button type="button" onClick={openCreateSheet}
-                    className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-sm font-semibold text-muted-foreground hover:text-foreground">
-                    <Plus className="h-4 w-4" aria-hidden="true" />Mahalle ekle
-                </button>
+                <Button variant="secondary" size="touch" onClick={openCreateSheet} className="border-dashed text-muted-foreground hover:text-foreground">
+                    <Plus aria-hidden="true" />Mahalle ekle
+                </Button>
             </div>
 
             {/* Tek toplu Kaydet çubuğu */}
             {dirty && (
-                <div role="status" className="fixed inset-x-3 bottom-3 z-20 flex items-center gap-3 rounded-2xl bg-sidebar px-4 py-3 text-sidebar-foreground shadow-2xl md:inset-x-auto md:right-6 md:bottom-6 md:min-w-[440px] md:max-w-[640px]">
-                    <span className="min-w-0 flex-1 truncate text-sm" title={changes.join('\n')}>
+                <div role="status" className="fixed inset-x-3 bottom-3 z-20 flex items-center gap-3 rounded-2xl bg-sidebar px-4 py-3 text-sidebar-foreground shadow-xl md:inset-x-auto md:right-6 md:bottom-6 md:min-w-[440px] md:max-w-[640px]">
+                    <span className="min-w-0 flex-1 truncate text-body" title={changes.join('\n')}>
                         {changes.length === 1 ? `1 değişiklik: ${changes[0]}` : `${changes.length} değişiklik`}
                     </span>
-                    <button type="button" onClick={() => setRows(saved)} disabled={saving}
-                        className="min-h-10 shrink-0 rounded-lg px-2 text-sm text-sidebar-foreground/60 hover:text-sidebar-foreground disabled:opacity-40">Geri al</button>
-                    <button type="button" onClick={saveAll} disabled={saving}
-                        className="h-10 shrink-0 rounded-xl bg-rb-gold px-4 text-sm font-semibold text-rb-gold-foreground disabled:opacity-50">
+                    <Button variant="on-dark" size="lg" onClick={() => setRows(saved)} disabled={saving}
+                        className="px-3">Geri al</Button>
+                    <Button variant="primary" size="lg" onClick={saveAll} loading={saving} className="rounded-xl px-4 font-semibold">
                         {saving ? 'Kaydediliyor…' : 'Kaydet'}
-                    </button>
+                    </Button>
                 </div>
             )}
 
             {sheet && (sheet.mode === 'create' || sheetRow) && (
-                <Modal onClose={() => setSheet(null)} closeOnOverlay={!adding} overlayClassName="z-80 items-end bg-black/55">
-                    <div className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[28px] bg-card shadow-2xl">
-                        <div className="shrink-0 border-b border-border px-4 pt-3 pb-3">
-                        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-border" aria-hidden="true" />
-                        <div className="flex items-start justify-between gap-3">
-                            <ModalTitle className="font-serif text-xl font-bold text-foreground">
-                                {sheet.mode === 'create' ? 'Mahalle ekle' : (sheetRow?.name || 'Bölge')}
-                            </ModalTitle>
-                            <button type="button" onClick={() => setSheet(null)} aria-label="Kapat"
-                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground"><X className="h-4 w-4" /></button>
-                        </div>
-                        </div>
+                <Modal onClose={() => setSheet(null)} closeOnOverlay={!adding} dirty={sheetDirty} overlayClassName="z-80 items-end bg-black/55">
+                    <div className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-card shadow-xl">
+                        <div className="mx-auto mt-3 h-1.5 w-10 shrink-0 rounded-full bg-border" aria-hidden="true" />
+                        <ModalHeader
+                            title={sheet.mode === 'create' ? 'Mahalle ekle' : (sheetRow?.name || 'Bölge')}
+                            onClose={() => setSheet(null)}
+                            closeDisabled={adding}
+                            className="px-4 pt-3 pb-3"
+                        />
 
-                        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3 text-sm">
-                            <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
-                                Mahalle adı
-                                <input value={sheetDraft.name} maxLength={80} placeholder="ör. Moda"
-                                    onChange={e => setSheetDraft(d => ({ ...d, name: e.target.value }))} className={cn(inputClass, 'h-11')} />
+                        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3">
+                            <label className="flex flex-col gap-1.5">
+                                <span className={sheetLabel}>Mahalle adı</span>
+                                <Input size="touch" value={sheetDraft.name} maxLength={80} placeholder="ör. Moda"
+                                    onChange={e => editSheet({ name: e.target.value })} />
                             </label>
                             <div className="grid grid-cols-2 gap-3">
                                 {([['fee', 'Teslimat ücreti', 0.5], ['minOrderAmount', 'En az sepet', 1]] as const).map(([field, label, step]) => (
-                                    <label key={field} className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
-                                        {label} (₺)
-                                        <input type="number" inputMode="decimal" min={0} step={step}
+                                    <label key={field} className="flex flex-col gap-1.5">
+                                        <span className={sheetLabel}>{label} (₺)</span>
+                                        <Input size="touch" type="number" inputMode="decimal" min={0} step={step}
                                             value={Number.isFinite(sheetDraft[field]) ? sheetDraft[field] : ''}
-                                            onChange={e => setSheetDraft(d => ({ ...d, [field]: e.target.value === '' ? NaN : Number(e.target.value) }))}
-                                            className={cn(inputClass, 'h-11 tabular-nums')} />
+                                            onChange={e => editSheet({ [field]: e.target.value === '' ? NaN : Number(e.target.value) })}
+                                            className="tabular-nums" />
                                     </label>
                                 ))}
                             </div>
-                            <div className="flex flex-col gap-1">
-                                <span className="text-xs font-semibold text-muted-foreground">Tahmini süre (dk)</span>
-                                <div className="grid grid-cols-5 gap-1.5">
+                            <div className="flex flex-col gap-1.5">
+                                <span className={sheetLabel}>Tahmini süre (dk)</span>
+                                <div className="grid grid-cols-5 gap-2">
                                     {MINUTE_CHIPS.map(m => (
-                                        <button key={m} type="button" onClick={() => setSheetDraft(d => ({ ...d, estimatedMinutes: m }))}
-                                            aria-pressed={sheetDraft.estimatedMinutes === m}
-                                            className={cn('h-11 rounded-lg border text-sm font-bold tabular-nums',
-                                                sheetDraft.estimatedMinutes === m ? 'border-rb-gold bg-rb-gold text-rb-gold-foreground' : 'border-border text-foreground')}>
+                                        <Chip key={m} size="touch" selected={sheetDraft.estimatedMinutes === m} onClick={() => editSheet({ estimatedMinutes: m })}
+                                            className="w-full px-0 tabular-nums">
                                             {m}
-                                        </button>
+                                        </Chip>
                                     ))}
-                                    <input type="number" inputMode="numeric" min={10} max={180} step={5} aria-label="Tahmini süre (dk)"
+                                    <Input size="touch" type="number" inputMode="numeric" min={10} max={180} step={5} aria-label="Tahmini süre (dk)"
                                         value={Number.isFinite(sheetDraft.estimatedMinutes) ? sheetDraft.estimatedMinutes : ''}
-                                        onChange={e => setSheetDraft(d => ({ ...d, estimatedMinutes: e.target.value === '' ? NaN : Number(e.target.value) }))}
-                                        className={cn(inputClass, 'h-11 px-2 text-center tabular-nums')} />
+                                        onChange={e => editSheet({ estimatedMinutes: e.target.value === '' ? NaN : Number(e.target.value) })}
+                                        className="px-2 text-center tabular-nums" />
                                 </div>
                             </div>
                             <div className="flex min-h-11 items-center justify-between">
-                                <Switch checked={sheetDraft.isActive} onCheckedChange={isActive => setSheetDraft(d => ({ ...d, isActive }))} onClassName="bg-rb-gold"
-                                    label={<span className="text-sm font-semibold text-foreground">{sheetDraft.isActive ? 'Sitede açık' : 'Kapalı'}</span>} />
+                                <Switch checked={sheetDraft.isActive} onCheckedChange={isActive => editSheet({ isActive })}
+                                    buttonClassName="min-h-11"
+                                    label={<span className="text-body font-semibold text-foreground">{sheetDraft.isActive ? 'Sitede açık' : 'Kapalı'}</span>} />
                                 {sheet.mode === 'edit' && sheetRow && (
-                                    <div className="flex gap-1">
-                                        <button type="button" onClick={() => move(sheetRowIndex, -1)} disabled={sheetRowIndex === 0} aria-label="Yukarı taşı"
-                                            className="flex h-11 w-11 items-center justify-center rounded-lg border border-border disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
-                                        <button type="button" onClick={() => move(sheetRowIndex, 1)} disabled={sheetRowIndex === rows.length - 1} aria-label="Aşağı taşı"
-                                            className="flex h-11 w-11 items-center justify-center rounded-lg border border-border disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>
+                                    <div className="flex gap-2">
+                                        <Button variant="secondary" size="icon-touch" onClick={() => move(sheetRowIndex, -1)} disabled={sheetRowIndex === 0} aria-label="Yukarı taşı">
+                                            <ArrowUp aria-hidden="true" />
+                                        </Button>
+                                        <Button variant="secondary" size="icon-touch" onClick={() => move(sheetRowIndex, 1)} disabled={sheetRowIndex === rows.length - 1} aria-label="Aşağı taşı">
+                                            <ArrowDown aria-hidden="true" />
+                                        </Button>
                                     </div>
                                 )}
                             </div>
-                            <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
+                            <p className="rounded-lg bg-muted px-3 py-2 text-label text-muted-foreground">
                                 Sitede görünecek: “{sheetDraft.name.trim() || 'Mahalle'} için teslimat {num(sheetDraft.fee)} ₺, en az sepet {num(sheetDraft.minOrderAmount)} ₺.”
                             </p>
+                            {sheetError && <p role="alert" className="text-label text-rb-red">{sheetError}</p>}
                         </div>
 
-                        <div className="flex shrink-0 flex-col gap-3 border-t border-border bg-card px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-sm">
+                        <div className="flex shrink-0 flex-col gap-3 border-t border-border bg-card px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
                             <div className="flex gap-2">
                                 {sheet.mode === 'edit' && sheetRow && (
-                                    <button type="button" onClick={() => { setDeleteTarget(sheetRow); setSheet(null); }} aria-label="Bölgeyi sil"
-                                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-rb-red/40 text-rb-red"><Trash2 className="h-4 w-4" /></button>
+                                    <Button variant="destructive" size="touch" onClick={() => { setDeleteTarget(sheetRow); setSheet(null); }} aria-label="Bölgeyi sil"
+                                        className="w-12 px-0">
+                                        <Trash2 aria-hidden="true" />
+                                    </Button>
                                 )}
-                                <button type="button" onClick={() => void confirmSheet()} disabled={adding}
-                                    className="h-12 flex-1 rounded-xl bg-rb-gold text-sm font-semibold text-rb-gold-foreground disabled:opacity-50">
+                                <Button variant="primary" size="touch" onClick={() => void confirmSheet()} loading={adding} className="flex-1">
                                     {sheet.mode === 'create' ? (adding ? 'Ekleniyor…' : 'Ekle') : 'Tamam'}
-                                </button>
+                                </Button>
                             </div>
                             {sheet.mode === 'edit' && (
                                 <p className="text-center text-xs text-muted-foreground">Değişiklik alttaki “Kaydet” ile siteye geçer.</p>
@@ -486,7 +516,7 @@ export default function DeliveryZonesTab({ onDirtyChange }: Props) {
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>Vazgeç</AlertDialogCancel>
-                        <Button variant="destructive" onClick={remove}>Sil</Button>
+                        <Button variant="danger" onClick={remove}>Sil</Button>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

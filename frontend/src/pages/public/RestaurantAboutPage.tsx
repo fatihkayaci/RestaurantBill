@@ -95,7 +95,7 @@ function AboutHero({ site }: { site: PublicSite }) {
                     </span>
                 )}
                 {edit && !c.aboutHeroUrl && (
-                    <span className="absolute right-6 top-6 whitespace-nowrap rounded-full border border-dashed border-[var(--site-border-strong)] bg-[var(--site-card)] px-4 py-2 font-[family-name:'DM_Sans',system-ui,sans-serif] text-[15px] font-semibold">
+                    <span className="absolute right-6 top-6 whitespace-nowrap rounded-full border border-dashed border-[var(--site-border-strong)] bg-[var(--site-card)] px-4 py-2 font-[family-name:'DM_Sans',system-ui,sans-serif] text-body font-semibold">
                         + Hakkımızda kapağı seç
                     </span>
                 )}
@@ -114,7 +114,7 @@ function AboutHero({ site }: { site: PublicSite }) {
                 )}
                 {(c.tagline || showEmpty) && (
                     <EditableText as="p" field="tagline" value={c.tagline} placeholder="Kısa giriş yazın"
-                        className="m-0 max-w-[520px] text-base leading-[1.65] text-[color-mix(in_srgb,var(--site-on-cover)_90%,transparent)] md:text-lg" />
+                        className="m-0 max-w-[520px] text-body leading-[1.65] text-[color-mix(in_srgb,var(--site-on-cover)_90%,transparent)] md:text-title" />
                 )}
             </div>
         </section>
@@ -146,7 +146,7 @@ function StoryPaper({ site }: { site: PublicSite }) {
                         {hasStory ? name : <>Bizi <span className="italic">menümüzden</span> tanıyın.</>}
                     </h2>
                 </div>
-                <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-5 text-base leading-[1.8] text-[#4A3A2C] md:text-lg">
+                <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-5 text-body leading-[1.8] text-[var(--site-sub)] md:text-title">
                     {hasStory ? (
                         <EditableText as="p" field="about" value={c.about} multiline placeholder="Hikâyenizi yazın: nasıl başladınız, neyi farklı yapıyorsunuz."
                             className={cn('m-0 whitespace-pre-line',
@@ -154,7 +154,7 @@ function StoryPaper({ site }: { site: PublicSite }) {
                     ) : (
                         <>
                             {place && <p className="m-0">{place}.</p>}
-                            <Link to="/menu" className="inline-flex h-12 items-center self-start rounded-full bg-[var(--site-paper)] px-6 text-[15px] font-extrabold text-[var(--site-on-paper)] no-underline">Menüyü gör</Link>
+                            <Link to="/menu" className="inline-flex h-12 items-center self-start rounded-full bg-[var(--site-paper)] px-6 text-body font-extrabold text-[var(--site-on-paper)] no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-text)]">Menüyü gör</Link>
                         </>
                     )}
                 </div>
@@ -168,7 +168,7 @@ function StoryPaper({ site }: { site: PublicSite }) {
                         ) : <QuoteText text={c.founderQuote} />}
                     </blockquote>
                     {(c.founderName || c.founderTitle || edit) && (
-                        <figcaption className="flex flex-wrap justify-center gap-x-1.5 text-[15px] font-bold">
+                        <figcaption className="flex flex-wrap justify-center gap-x-1.5 text-body font-bold">
                             —{' '}
                             {edit ? (
                                 <>
@@ -186,7 +186,7 @@ function StoryPaper({ site }: { site: PublicSite }) {
                     {facts.map(f => {
                         const cell = (
                             <div className="flex h-full flex-col items-center gap-2 px-3 pb-2 pt-8 text-center md:px-7 md:pt-10">
-                                <dt className="order-2 text-sm text-[var(--site-muted)]">{f.label}</dt>
+                                <dt className="order-2 text-label text-[var(--site-muted)]">{f.label}</dt>
                                 <dd className={cn(serif, 'order-1 m-0 text-[52px] font-semibold leading-none md:text-[64px]')}>{f.value}</dd>
                             </div>
                         );
@@ -241,7 +241,7 @@ function FounderAndValues({ site }: { site: PublicSite }) {
                         className={cn(serif, 'relative m-0 break-words text-[44px] leading-none md:text-[52px]')} />
                     {(c.founderTitle || showEmpty) && (
                         <EditableText as="p" field="founderTitle" value={c.founderTitle} placeholder="Unvanı"
-                            className="relative m-0 max-w-[440px] text-base leading-[1.7] text-[var(--site-on-menu-box-sub)]" />
+                            className="relative m-0 max-w-[440px] text-body leading-[1.7] text-[var(--site-on-menu-box-sub)]" />
                     )}
                 </section>
             )}
@@ -259,7 +259,7 @@ function FounderAndValues({ site }: { site: PublicSite }) {
                                                 className={cn(serif, 'm-0 break-words text-[28px] font-semibold leading-[1.05] md:text-[32px]')} />
                                             {(v.text || edit) && (
                                                 <EditableText as="p" field={`value:${i}:text`} value={v.text} placeholder="Tek cümle"
-                                                    className="m-0 text-[15px] leading-[1.65] text-[var(--site-sub)]" />
+                                                    className="m-0 text-body leading-[1.65] text-[var(--site-sub)]" />
                                             )}
                                         </div>
                                     </div>
@@ -299,7 +299,7 @@ function Team({ site }: { site: PublicSite }) {
                 </div>
                 <div className="flex max-w-[420px] flex-col gap-2">
                     <TeamEditorNote team={team} />
-                    <TeamIntro site={site} fallback="Mutfaktan salona, her akşam sizi ağırlayanlar." className="m-0 text-base leading-[1.7] text-[var(--site-sub)]" />
+                    <TeamIntro site={site} fallback="Mutfaktan salona, her akşam sizi ağırlayanlar." className="m-0 text-body leading-[1.7] text-[var(--site-sub)]" />
                 </div>
             </div>
             <ul className="m-0 grid list-none grid-cols-2 gap-x-3 gap-y-[22px] p-0 md:grid-cols-[repeat(auto-fill,minmax(220px,1fr))] md:gap-x-6 md:gap-y-7">
@@ -339,9 +339,9 @@ function TeamCard({ member, index, solo }: { member: SiteTeamMember; index: numb
                 <span aria-hidden="true" className="absolute -right-[70%] -top-[40%] aspect-square w-[150%] rounded-full border border-[rgba(243,231,211,0.14)]" />
             </TeamPhoto>
             <div className="flex min-w-0 flex-col gap-1.5">
-                <TeamRole member={member} className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--site-accent-text)] md:text-xs md:tracking-[0.2em]" />
-                <TeamName member={member} className={cn(serif, 'm-0 break-words text-xl leading-[1.05] md:text-[28px]')} />
-                <TeamNote member={member} className="m-0 text-[13px] leading-[1.5] text-[var(--site-sub)] md:text-[15px] md:leading-[1.6]" />
+                <TeamRole member={member} className="text-xs font-extrabold uppercase tracking-[0.16em] text-[var(--site-accent-text)] md:text-xs md:tracking-[0.2em]" />
+                <TeamName member={member} className={cn(serif, 'm-0 break-words text-title leading-[1.05] md:text-[28px]')} />
+                <TeamNote member={member} className="m-0 text-label leading-[1.5] text-[var(--site-sub)] md:text-body md:leading-[1.6]" />
             </div>
         </div>
     );
@@ -360,7 +360,7 @@ function Journey({ site }: { site: PublicSite }) {
             <div className="mb-8 flex flex-wrap items-baseline justify-between gap-3 md:mb-10">
                 <h2 id="hk-yol" className={cn(serif, 'm-0 text-[44px] leading-none md:text-[52px]')}>Yolculuğumuz</h2>
                 {edit && milestones.length < 2 && (
-                    <span className="font-[family-name:'DM_Sans',system-ui,sans-serif] text-sm text-[#7A4E0E]">En az 2 olunca görünür.</span>
+                    <span className="font-[family-name:'DM_Sans',system-ui,sans-serif] text-body text-[#7A4E0E]">En az 2 olunca görünür.</span>
                 )}
             </div>
             <ol className="m-0 grid list-none grid-cols-1 gap-8 p-0 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(220px,1fr))] lg:gap-0">
@@ -376,7 +376,7 @@ function Journey({ site }: { site: PublicSite }) {
                                 <EditableText field={`milestone:${i}:year`} value={m.year ? String(m.year) : ''} placeholder="Yıl"
                                     className={cn(serif, 'text-[40px] leading-none tabular-nums')} />
                                 <EditableText as="p" field={`milestone:${i}:text`} value={m.text} placeholder="Ne oldu?"
-                                    className="m-0 text-[15px] leading-relaxed text-[var(--site-sub)]" />
+                                    className="m-0 text-body leading-relaxed text-[var(--site-sub)]" />
                             </div>
                         </ListCard>
                     </li>
@@ -403,8 +403,8 @@ function Invitation({ site }: { site: PublicSite }) {
                     Hikâyemizin bir parçası olun,<br /><em className="italic">bir akşam bekleriz.</em>
                 </h2>
                 <div className="flex flex-wrap gap-2.5">
-                    {canReserve && <Link to={RESERVATION_PATH} className="inline-flex h-14 items-center rounded-full bg-[var(--site-mustard)] px-7 font-extrabold text-[var(--site-text)] no-underline transition-opacity hover:opacity-90">Masa ayırt</Link>}
-                    <Link to="/menu" className="inline-flex h-14 items-center rounded-full bg-[var(--site-card)] px-7 font-extrabold text-[var(--site-text)] no-underline transition-opacity hover:opacity-90">Menüyü gör</Link>
+                    {canReserve && <Link to={RESERVATION_PATH} className="inline-flex h-14 items-center rounded-full bg-[var(--site-mustard)] px-7 font-extrabold text-[var(--site-text)] no-underline transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-on-paper)]">Masa ayırt</Link>}
+                    <Link to="/menu" className="inline-flex h-14 items-center rounded-full bg-[var(--site-card)] px-7 font-extrabold text-[var(--site-text)] no-underline transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-on-paper)]">Menüyü gör</Link>
                 </div>
             </section>
         </ExternalHint>

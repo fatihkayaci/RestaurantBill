@@ -26,7 +26,7 @@ export function EditorGallery({ site }: { site: PublicSite }) {
     const igX = editTarget(edit, 'contact', 'Instagram');
     return (
         <section aria-label="Mekân fotoğrafları" className={cn(box, 'flex flex-col gap-4 p-5 sm:p-8')}>
-            <p className="m-0 font-[family-name:'DM_Sans',system-ui,sans-serif] text-sm text-[var(--site-sub)]">Mekân fotoğrafları ve Instagram (ana sayfada görünmez; Mekân sayfasında ve paylaşımda kullanılır).</p>
+            <p className="m-0 font-[family-name:'DM_Sans',system-ui,sans-serif] text-label text-[var(--site-sub)]">Mekân fotoğrafları ve Instagram (ana sayfada görünmez; Mekân sayfasında ve paylaşımda kullanılır).</p>
             {photos.length > 0 ? (
                 <div className="grid grid-cols-3 gap-2 md:grid-cols-6">
                     {photos.map((url, i) => {

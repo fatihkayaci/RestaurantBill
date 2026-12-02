@@ -23,3 +23,12 @@ export function pickFeatured(products: PublicProduct[], count: number, photoOnly
     const rest = pool.filter(p => !p.isFeatured).sort((a, b) => Number(Boolean(b.imageUrl)) - Number(Boolean(a.imageUrl)));
     return [...featured, ...rest].slice(0, count);
 }
+
+/**
+ * Kategorinin kapak görseli: restoranın kategoriye verdiği görsel; yoksa kategorinin fotoğraflı ilk ürünü; o da yoksa boş.
+ * Site, QR menü ve online sipariş kategoriyi aynı yoldan gösterir.
+ */
+export function categoryCover(category: { imageUrl?: string; products: readonly { imageUrl: string }[] } | undefined): string {
+    if (!category) return '';
+    return category.imageUrl || category.products.find(p => p.imageUrl)?.imageUrl || '';
+}

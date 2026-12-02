@@ -87,6 +87,12 @@ public class PublicCategoryDto
     public string Name { get; set; } = string.Empty;
     /// <summary>Müşteri menüsündeki görünüm: "auto" (fotoğraf oranına göre), "cards", "list".</summary>
     public string MenuDisplay { get; set; } = "auto";
+    /// <summary>
+    /// Kategorinin kendi kapak görseli (tam CDN adresi); yoksa boş: istemci kapak olarak fotoğraflı ilk ürüne düşer.
+    /// </summary>
+    public string ImageUrl { get; set; } = string.Empty;
+    /// <summary>Görsel hazır görsel kütüphanesinden (paylaşılan anahtar): "Temsili görsel" etiketi çıkar.</summary>
+    public bool IsStockImage { get; set; }
     /// <summary>Servis penceresine göre şu an sipariş edilebilir mi (şubenin yerel saati; pencere yoksa true).</summary>
     public bool AvailableNow { get; set; } = true;
     /// <summary>"12:00'ye kadar", "18:00'den itibaren", "Hafta içi 08:00–12:00"; pencere yoksa boş.</summary>

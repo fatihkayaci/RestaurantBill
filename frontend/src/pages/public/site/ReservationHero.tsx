@@ -44,7 +44,7 @@ export function ReservationHero({ site, kicker, title, accent, titleProps, child
                 </span>
             )}
             {edit && withCover && !photo && (
-                <span className="absolute left-6 top-6 whitespace-nowrap rounded-full border border-dashed border-[var(--site-paper-line-strong)] bg-[var(--site-card)] px-4 py-2 font-[family-name:'DM_Sans',system-ui,sans-serif] text-[15px] font-semibold text-[var(--site-text)]">
+                <span className="absolute left-6 top-6 whitespace-nowrap rounded-full border border-dashed border-[var(--site-paper-line-strong)] bg-[var(--site-card)] px-4 py-2 font-[family-name:'DM_Sans',system-ui,sans-serif] text-body font-semibold text-[var(--site-text)]">
                     + Rezervasyon kapağı seç
                 </span>
             )}

@@ -57,7 +57,7 @@ export default function DistanceSalesAgreementPage() {
                     hizmetler ve tüketicinin onayı ile cayma hakkı süresi dolmadan ifasına başlanan hizmetlerde cayma hakkı
                     istisnai olarak kullanılamayabilir. Bununla birlikte Satıcı, bu yasal istisnadan bağımsız olarak
                     Alıcı lehine kendi ticari politikası kapsamında{" "}
-                    <Link to="/iptal-ve-iade" className="underline font-medium">
+                    <Link to="/iptal-ve-iade" className="rounded-sm font-medium text-rb-gold underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
                         İptal ve İade Politikası
                     </Link>{" "}
                     sayfasında açıklanan şartlarla 14 gün içinde cayma ve kullanılmayan süre için iade imkânı

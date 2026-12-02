@@ -1,10 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { cardVariants } from '@/components/ui/card';
+import { Field, FieldGroup } from '@/components/ui/field';
+import { Input, NativeSelect } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { reservationSettingsService } from '@/features/customerSite/api/reservationSettingsService';
 import { formatDuration, type ReservationDay, type ReservationRules } from '@/features/customerSite/types';
 import { getApiErrorMessage } from '@/lib/apiError';
-import { inputClass, labelClass } from '@/lib/formStyles';
 import { cn } from '@/lib/utils';
 import { AllDayPill, CopyToAllButton, TimeSelect } from './HoursFields';
 import { DAY_MINUTES, timeOptions, toMinutes, toTime } from './hoursTime';
@@ -167,10 +170,10 @@ export default function ReservationRulesForm({ rules, onSaved }: Props) {
     };
 
     return (
-        <section aria-labelledby="reservation-settings-title" className="flex flex-col rounded-2xl border border-border bg-card">
+        <section aria-labelledby="reservation-settings-title" className={cardVariants({ padding: 'none' })}>
             <div className="border-b border-border px-4 pb-4 pt-5 sm:px-5">
-                <h2 id="reservation-settings-title" className={labelClass}>Rezervasyon kuralları</h2>
-                <p className="text-sm text-muted-foreground">
+                <h2 id="reservation-settings-title" className="mb-1.5 text-xs font-semibold tracking-widest uppercase text-muted-foreground">Rezervasyon kuralları</h2>
+                <p className="text-label text-muted-foreground">
                     Restoran sitesindeki rezervasyon saatleri ve kuralları.
                     {!rules.isCustomized && ' Şu an varsayılan değerler kullanılıyor.'}
                 </p>
@@ -179,17 +182,16 @@ export default function ReservationRulesForm({ rules, onSaved }: Props) {
             <form id="reservation-settings" onSubmit={submit} className="space-y-6 px-4 py-5 sm:px-5">
                 <div className="flex items-start justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
                     <span className="flex flex-col gap-0.5">
-                        <span className="text-sm font-semibold text-foreground">Online rezervasyon {enabled ? 'açık' : 'kapalı'}</span>
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-body font-semibold text-foreground">Online rezervasyon {enabled ? 'açık' : 'kapalı'}</span>
+                        <span className="text-label text-muted-foreground">
                             Kapalıyken sitede rezervasyon bölümü görünmez, yeni talep ve personel rezervasyonu alınmaz. Mevcut rezervasyonlar korunur.
                         </span>
                     </span>
                     <Switch checked={enabled} onCheckedChange={setEnabled} aria-label="Online rezervasyon" buttonClassName="mt-0.5 shrink-0" />
                 </div>
 
-                <fieldset className={cn('space-y-2', !enabled && 'opacity-60')}>
-                    <legend className={labelClass}>Haftalık rezervasyon saatleri</legend>
-                    <p className="text-xs text-muted-foreground">
+                <FieldGroup legend="Haftalık rezervasyon saatleri" className={cn('space-y-2', !enabled && 'opacity-60')}>
+                    <p className="text-label text-muted-foreground">
                         Müşteri, ilk ve son rezervasyon saati arasındaki saatleri seçebilir (ikisi de dahil). Saatler, seçili saat aralığına göre listelenir.
                     </p>
                     <div className="divide-y divide-border rounded-lg border border-border">
@@ -203,12 +205,12 @@ export default function ReservationRulesForm({ rules, onSaved }: Props) {
                             return (
                                 <div key={d.day} className="px-3 py-2.5">
                                     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                                        <span className="w-24 text-sm font-semibold text-foreground">{name}</span>
+                                        <span className="w-24 text-body font-semibold text-foreground">{name}</span>
                                         <Switch
                                             checked={d.isOpen}
                                             onCheckedChange={isOpen => updateDay(i, { isOpen })}
                                             aria-label={`${name} rezervasyon alınsın`}
-                                            label={<span className="w-11 text-xs text-muted-foreground">{d.isOpen ? 'Açık' : 'Kapalı'}</span>}
+                                            label={<span className="w-11 text-label text-muted-foreground">{d.isOpen ? 'Açık' : 'Kapalı'}</span>}
                                         />
                                         {d.isOpen && (
                                             <AllDayPill on={allDay} onToggle={on => toggleAllDay(i, on)} ariaLabel={`${name} 24 saat rezervasyon`} />
@@ -238,90 +240,67 @@ export default function ReservationRulesForm({ rules, onSaved }: Props) {
                                             />
                                         </div>
                                     )}
-                                    {summary && !error && <p className="mt-1.5 text-xs text-muted-foreground">{summary}</p>}
-                                    {error && <p id={errorId} className="mt-1.5 text-xs text-destructive">{error}</p>}
+                                    {summary && !error && <p className="mt-1.5 text-label text-muted-foreground">{summary}</p>}
+                                    {error && <p id={errorId} role="alert" className="mt-1.5 text-label text-rb-red">{error}</p>}
                                 </div>
                             );
                         })}
                     </div>
-                </fieldset>
+                </FieldGroup>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                        <label htmlFor="rez-aralik" className={labelClass}>Saat aralığı</label>
-                        <select id="rez-aralik" className={inputClass} value={slotInterval} onChange={e => setSlotInterval(Number(e.target.value))}>
+                    <Field label="Saat aralığı">
+                        <NativeSelect value={slotInterval} onChange={e => setSlotInterval(Number(e.target.value))}>
                             {INTERVALS.map(v => <option key={v} value={v}>{v} dakikada bir</option>)}
-                        </select>
-                    </div>
-                    <div>
-                        <label htmlFor="rez-sure" className={labelClass}>Masada kalma süresi</label>
-                        <select id="rez-sure" className={inputClass} value={duration} onChange={e => setDuration(Number(e.target.value))}>
+                        </NativeSelect>
+                    </Field>
+                    <Field label="Masada kalma süresi">
+                        <NativeSelect value={duration} onChange={e => setDuration(Number(e.target.value))}>
                             {DURATIONS.map(v => <option key={v} value={v}>{formatDuration(v)}</option>)}
-                        </select>
-                    </div>
-                    <div>
-                        <label htmlFor="rez-gun" className={labelClass}>En fazla kaç gün sonrası</label>
-                        <input
-                            id="rez-gun"
+                        </NativeSelect>
+                    </Field>
+                    <Field label="En fazla kaç gün sonrası" error={errors.maxDaysAhead}>
+                        <Input
                             type="number"
                             inputMode="numeric"
                             min={DAYS_AHEAD.min}
                             max={DAYS_AHEAD.max}
                             value={maxDaysAhead}
                             onChange={e => { setMaxDaysAhead(e.target.value); setErrors(x => ({ ...x, maxDaysAhead: undefined })); }}
-                            className={cn(inputClass, errors.maxDaysAhead && 'border-destructive')}
+                            className="tabular-nums"
                         />
-                        {errors.maxDaysAhead && <p className="mt-1 text-xs text-destructive">{errors.maxDaysAhead}</p>}
-                    </div>
-                    <div>
-                        <label htmlFor="rez-kisi" className={labelClass}>En fazla kişi sayısı</label>
-                        <input
-                            id="rez-kisi"
+                    </Field>
+                    <Field label="En fazla kişi sayısı" error={errors.maxPartySize}>
+                        <Input
                             type="number"
                             inputMode="numeric"
                             min={PARTY.min}
                             max={PARTY.max}
                             value={maxPartySize}
                             onChange={e => { setMaxPartySize(e.target.value); setErrors(x => ({ ...x, maxPartySize: undefined })); }}
-                            className={cn(inputClass, errors.maxPartySize && 'border-destructive')}
+                            className="tabular-nums"
                         />
-                        {errors.maxPartySize && <p className="mt-1 text-xs text-destructive">{errors.maxPartySize}</p>}
-                    </div>
+                    </Field>
                 </div>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-label text-muted-foreground">
                     Süre, yeni rezervasyonların bitiş saatini belirler; önceden alınmış rezervasyonların saatleri değişmez.
                 </p>
             </form>
 
-            <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-b-2xl border-t border-border bg-card px-4 py-4 sm:px-5">
+            <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-border bg-card px-4 py-4 shadow-sm sm:px-5">
                 {rules.isCustomized ? (
-                    <button
-                        type="button"
-                        onClick={resetToDefaults}
-                        disabled={saving}
-                        className="text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline disabled:opacity-50"
-                    >
+                    <Button variant="ghost" onClick={resetToDefaults} disabled={saving} className="text-muted-foreground">
                         Varsayılana dön
-                    </button>
+                    </Button>
                 ) : <span />}
-                <div className="flex items-center gap-3">
-                    {dirty && <span className="text-sm text-muted-foreground">Kaydedilmemiş değişiklik var</span>}
-                    <button
-                        type="button"
-                        onClick={discard}
-                        disabled={!dirty || saving}
-                        className="rounded-lg border border-border px-4 py-2 text-sm text-foreground transition-colors hover:bg-muted disabled:opacity-40"
-                    >
+                <div className="flex items-center gap-2">
+                    {dirty && <span className="text-label text-muted-foreground">Kaydedilmemiş değişiklik var</span>}
+                    <Button variant="secondary" onClick={discard} disabled={!dirty || saving}>
                         Geri al
-                    </button>
-                    <button
-                        type="submit"
-                        form="reservation-settings"
-                        disabled={!dirty || saving}
-                        className="rounded-lg bg-rb-gold px-4 py-2 text-sm font-semibold text-rb-gold-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
-                    >
+                    </Button>
+                    <Button variant="primary" type="submit" form="reservation-settings" disabled={!dirty} loading={saving}>
                         {saving ? 'Kaydediliyor…' : 'Kaydet'}
-                    </button>
+                    </Button>
                 </div>
             </div>
         </section>

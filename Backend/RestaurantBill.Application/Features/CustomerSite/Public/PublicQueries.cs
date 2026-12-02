@@ -50,6 +50,8 @@ public class GetPublicSiteQueryHandler(IAppDbContext db, ITenantResolver tenant,
             Id = c.Id,
             Name = c.Name,
             MenuDisplay = c.MenuDisplay == CategoryMenuDisplay.Cards ? "cards" : c.MenuDisplay == CategoryMenuDisplay.List ? "list" : "auto",
+            ImageUrl = BranchSiteDto.ImageUrl(cdnBaseUrl, c.ImageUrl),
+            IsStockImage = StorageKeys.IsShared(c.ImageUrl),
             AvailableNow = c.IsAvailableAt(localNow),
             AvailabilityLabel = c.AvailabilityLabel(),
         }).ToList();

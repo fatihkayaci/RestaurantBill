@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
     CalendarCheck, CalendarPlus, Check, ChefHat, Clock, MapPin, Minus, Navigation, Phone, Plus, ShoppingBag, X,
@@ -12,7 +12,7 @@ import {
 } from '@/features/customerSite/types';
 import { RESERVATION_LOOKUP_PATH, formatTurkishPhoneInput } from '@/features/customerSite/reservationCode';
 import { getApiErrorMessage } from '@/lib/apiError';
-import { formatPrice } from '@/lib/format';
+import { formatPrice, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import MenuBrowser from './components/MenuBrowser';
 import { customerFontsHref, customerRootStyle } from './customerTheme';
@@ -36,15 +36,52 @@ const REFRESH_MS = 60_000;
 // Geri sayım dakikada bir ilerler.
 const TICK_MS = 30_000;
 
+/** Klavye odağı (DESIGN.md §5): açık yüzeyde koyu, koyu yüzeyde açık 2 px çizgi. */
+const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-text)]';
+const focusRingDark = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-on-paper)]';
 const card = 'rounded-[24px] bg-[var(--site-card)] md:rounded-[32px]';
 const eyebrowClass = 'text-xs font-medium uppercase tracking-[0.2em] text-[var(--site-sub)]';
-const primaryButton = 'flex h-12 items-center justify-center gap-2 rounded-full bg-[var(--site-accent)] px-6 text-[15px] font-semibold text-[var(--site-on-accent)] no-underline transition-opacity hover:opacity-90 disabled:opacity-50';
-const secondaryButton = 'flex h-12 items-center justify-center gap-2 rounded-full border border-[var(--site-border)] bg-[var(--site-card)] px-5 text-[15px] font-semibold text-[var(--site-text)] no-underline transition-colors hover:border-[var(--site-text)] disabled:opacity-50';
+const primaryButton = 'flex h-12 items-center justify-center gap-2 rounded-full bg-[var(--site-accent)] px-6 text-body font-semibold text-[var(--site-on-accent)] no-underline transition-opacity hover:opacity-90 disabled:opacity-50 ' + focusRing;
+const secondaryButton = 'flex h-12 items-center justify-center gap-2 rounded-full border border-[var(--site-border)] bg-[var(--site-card)] px-5 text-body font-semibold text-[var(--site-text)] no-underline transition-colors hover:border-[var(--site-text)] disabled:opacity-50 ' + focusRing;
 
 /** UTC anının cihazdaki yerel günü: "2026-11-14". */
 function localDateOf(iso: string): string {
     const d = new Date(iso);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Alttan açılan sepetin klavye davranışı (pencereyle birlikte çizilir) (portal yok: sitenin renk değişkenleri sayfanın kökünde): açılınca odak
+ * pencereye geçer, Tab içeride döner, Escape kapatır (gönderim sürerken kapatmaz), kapanınca odak açan düğmeye döner,
+ * açıkken sayfa kaymaz. Sepet ve notlar sayfanın durumunda kalır; kapatmak bir şey kaybettirmez.
+ */
+function SheetKeys({ onClose, panelRef, locked }: { onClose: () => void; panelRef: RefObject<HTMLDivElement | null>; locked: boolean }) {
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape' && !locked) onClose();
+            if (e.key !== 'Tab' || !panelRef.current) return;
+            const focusable = [...panelRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled])')];
+            if (focusable.length === 0) return;
+            const first = focusable[0], last = focusable[focusable.length - 1];
+            const active = document.activeElement;
+            if (e.shiftKey && (active === first || active === panelRef.current)) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && (active === last || !panelRef.current.contains(active))) { e.preventDefault(); first.focus(); }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [onClose, panelRef, locked]);
+
+    useEffect(() => {
+        const previous = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        const opener = document.activeElement as HTMLElement | null;
+        panelRef.current?.focus();
+        return () => {
+            document.body.style.overflow = previous;
+            opener?.focus?.();
+        };
+    }, [panelRef]);
+    return null;
 }
 
 function useNow(intervalMs: number) {
@@ -73,7 +110,12 @@ export default function ReservationDetailPage() {
     const [sendError, setSendError] = useState<string | null>(null);
     const [cancellingPreOrder, setCancellingPreOrder] = useState(false);
     const [freeSlots, setFreeSlots] = useState<DaySlot[] | null>(null);
+    // Boş saatler yüklenemedi: "boş saat kalmadı" yerine hata yazılır.
+    const [freeSlotsFailed, setFreeSlotsFailed] = useState(false);
+    // "Tekrar dene": ilk yükleme yeniden yapılır.
+    const [loadAttempt, setLoadAttempt] = useState(0);
     const now = useNow(TICK_MS);
+    const cartPanelRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -94,7 +136,7 @@ export default function ReservationDetailPage() {
                 .catch(() => { /* bir sonraki turda yeniden denenir */ });
         }, REFRESH_MS);
         return () => { cancelled = true; window.clearInterval(timer); };
-    }, [token]);
+    }, [token, loadAttempt]);
 
     // Onaylanmayan rezervasyonda aynı günün boş saatleri hemen sunulur.
     const rejectedDay = detail?.status === RESERVATION_REJECTED ? `${detail.branchId}|${detail.date}` : null;
@@ -103,8 +145,8 @@ export default function ReservationDetailPage() {
         const [branchId, date] = rejectedDay.split('|');
         let cancelled = false;
         publicService.getDaySlots(branchId, date)
-            .then(slots => { if (!cancelled) setFreeSlots(slots.filter(s => !s.full)); })
-            .catch(() => { if (!cancelled) setFreeSlots([]); });
+            .then(slots => { if (!cancelled) { setFreeSlotsFailed(false); setFreeSlots(slots.filter(s => !s.full)); } })
+            .catch(() => { if (!cancelled) { setFreeSlotsFailed(true); setFreeSlots([]); } });
         return () => { cancelled = true; };
     }, [rejectedDay]);
 
@@ -229,9 +271,10 @@ export default function ReservationDetailPage() {
                     <CalendarCheck className="h-6 w-6" />
                 </span>
                 <h1 className={cn(serif, 'm-0 mt-5 text-[40px] leading-none tracking-[-0.02em]')}>Rezervasyon <span className="italic">açılamadı.</span></h1>
-                <p className="mt-3 max-w-sm text-base text-[var(--site-sub)]">{loadError}</p>
+                <p className="mt-3 max-w-sm text-body text-[var(--site-sub)]">{loadError}</p>
                 <div className="mt-7 flex flex-wrap justify-center gap-3">
-                    <Link to={RESERVATION_LOOKUP_PATH} className={primaryButton}>Kodla sorgula</Link>
+                    <button type="button" onClick={() => { setLoadError(null); setLoadAttempt(n => n + 1); }} className={primaryButton}>Tekrar dene</button>
+                    <Link to={RESERVATION_LOOKUP_PATH} className={secondaryButton}>Kodla sorgula</Link>
                     <Link to="/" className={secondaryButton}>Restoran sayfası</Link>
                 </div>
             </main>
@@ -266,7 +309,7 @@ export default function ReservationDetailPage() {
     // Ön sipariş henüz açılmadıysa vaat kartı; açılış saati geçtiyse sunucunun nedeni (kapandı, kapalı…) yazılır.
     const preOrderNotYet = detail.status === RESERVATION_CONFIRMED && window_.enabled && !window_.canPreOrder
         && !activePreOrder && new Date(window_.opensAt).getTime() > now;
-    const fieldClass = 'w-full rounded-xl border border-[var(--site-border-strong)] bg-[var(--site-bg)] px-3 text-[15px] text-[var(--site-text)] placeholder:text-[var(--site-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--site-accent)]';
+    const fieldClass = 'w-full rounded-xl border border-[var(--site-border-strong)] bg-[var(--site-bg)] px-3 text-body text-[var(--site-text)] placeholder:text-[var(--site-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--site-accent)]';
 
     const addToCalendar = () => downloadIcs({
         uid: detail.code || token.slice(0, 12),
@@ -291,7 +334,7 @@ export default function ReservationDetailPage() {
                             <CancelArea detail={detail} onCancelled={data => setDetail(data)} />
                         </ReservationCard>
                         {detail.status === RESERVATION_PENDING && <PendingSteps detail={detail} />}
-                        {detail.status === RESERVATION_REJECTED && <RejectedNext detail={detail} slots={freeSlots} phone={detail.restaurantPhone} />}
+                        {detail.status === RESERVATION_REJECTED && <RejectedNext detail={detail} slots={freeSlots} failed={freeSlotsFailed} phone={detail.restaurantPhone} />}
                     </div>
 
                     <aside aria-label="Rezervasyon kodu ve adres" className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1">
@@ -308,7 +351,7 @@ export default function ReservationDetailPage() {
 
                         {!preOrderNotYet && !showMenu && window_.enabled && !pending && preOrder?.status !== ORDER_REQUEST_APPROVED
                             && detail.status === RESERVATION_CONFIRMED && window_.reason && (
-                            <p className={cn(card, 'm-0 flex items-start gap-2 p-5 text-[15px]')}>
+                            <p className={cn(card, 'm-0 flex items-start gap-2 p-5 text-body')}>
                                 <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--site-sub)]" aria-hidden="true" />
                                 {window_.reason}
                             </p>
@@ -317,11 +360,11 @@ export default function ReservationDetailPage() {
                         {showMenu && (
                             <div className={cn(card, 'flex flex-col gap-1 p-5 sm:p-8')}>
                                 <h2 className={cn(serif, 'm-0 text-[30px] leading-tight md:text-[40px]')}>{editing ? <>Ön siparişinizi <em className="font-semibold italic text-[var(--site-terracotta-text)]">değiştirin.</em></> : <>Ön sipariş <em className="font-semibold italic text-[var(--site-terracotta-text)]">verin.</em></>}</h2>
-                                <p className="m-0 mt-1 text-[15px] leading-relaxed text-[var(--site-sub)]">
+                                <p className="m-0 mt-1 text-body leading-relaxed text-[var(--site-sub)]">
                                     Gelmeden siparişinizi verin; masanıza oturduğunuzda mutfağa iletilir, beklemezsiniz. Masanıza oturana kadar değiştirebilir ya da iptal edebilirsiniz. Ödeme restoranda alınır.
                                 </p>
                                 {editing && (
-                                    <button type="button" onClick={() => { setEditing(false); setCart({}); }} className="mt-1 inline-flex min-h-11 items-center self-start text-sm font-bold text-[var(--site-sub)] underline">
+                                    <button type="button" onClick={() => { setEditing(false); setCart({}); }} className={cn('mt-1 inline-flex min-h-11 items-center self-start rounded-sm text-label font-bold text-[var(--site-sub)] underline', focusRing)}>
                                         Vazgeç
                                     </button>
                                 )}
@@ -340,38 +383,41 @@ export default function ReservationDetailPage() {
             {showMenu && itemCount > 0 && (
                 <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--site-border)] bg-[var(--site-bg)] px-4 pb-5 pt-3">
                     <div className="mx-auto max-w-2xl">
-                        <p className="mb-2.5 text-center text-[13px] text-[var(--site-muted)]">Ön siparişiniz masanıza oturduğunuzda mutfağa iletilir.</p>
+                        <p className="mb-2.5 text-center text-label text-[var(--site-muted)]">Ön siparişiniz masanıza oturduğunuzda mutfağa iletilir.</p>
                         <button
                             type="button"
                             onClick={() => setCartOpen(true)}
-                            className="flex h-14 w-full items-center justify-between rounded-full bg-[var(--site-accent)] px-6 text-[var(--site-on-accent)] transition-opacity hover:opacity-90"
+                            className={cn('flex h-14 w-full items-center justify-between rounded-full bg-[var(--site-accent)] px-6 text-[var(--site-on-accent)] transition-opacity hover:opacity-90', focusRing)}
                         >
-                            <span className="flex items-center gap-2.5 text-base font-semibold">
+                            <span className="flex items-center gap-2.5 text-body font-semibold">
                                 <ShoppingBag className="h-5 w-5" aria-hidden="true" />
                                 Sepeti gör · {itemCount} ürün
                             </span>
-                            <span className={cn(headingFont, 'text-lg font-bold')}>{formatPrice(total)} ₺</span>
+                            <span className={cn(headingFont, 'text-title font-bold')}>{formatPrice(total)} ₺</span>
                         </button>
                     </div>
                 </div>
             )}
 
             {showMenu && cartOpen && (
-                <div className="fixed inset-0 z-30 flex flex-col justify-end bg-black/60" onClick={() => setCartOpen(false)}>
+                <div className="fixed inset-0 z-30 flex flex-col justify-end bg-black/60" onClick={() => { if (!sending) setCartOpen(false); }}>
+                    <SheetKeys onClose={() => setCartOpen(false)} panelRef={cartPanelRef} locked={sending} />
                     <div
+                        ref={cartPanelRef}
+                        tabIndex={-1}
                         role="dialog"
                         aria-modal="true"
                         aria-label="Ön sipariş sepeti"
-                        className="mx-auto flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border-t border-[var(--site-border)] bg-[var(--site-card)] animate-in slide-in-from-bottom duration-200"
+                        className="mx-auto flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border-t border-[var(--site-border)] bg-[var(--site-card)] outline-none animate-in slide-in-from-bottom duration-200"
                         onClick={e => e.stopPropagation()}
                     >
                         <div className="flex shrink-0 items-center justify-between border-b border-[var(--site-border)] px-5 py-4">
-                            <h2 className={cn(headingFont, 'text-2xl font-bold')}>Ön siparişiniz</h2>
+                            <h2 className={cn(headingFont, 'text-heading font-bold')}>Ön siparişiniz</h2>
                             <button
                                 type="button"
                                 onClick={() => setCartOpen(false)}
                                 aria-label="Sepeti kapat"
-                                className="flex h-11 w-11 items-center justify-center rounded-full text-[var(--site-sub)] hover:bg-[var(--site-raised)]"
+                                className={cn('flex h-11 w-11 items-center justify-center rounded-full text-[var(--site-sub)] hover:bg-[var(--site-raised)]', focusRing)}
                             >
                                 <X className="h-5 w-5" aria-hidden="true" />
                             </button>
@@ -379,23 +425,23 @@ export default function ReservationDetailPage() {
 
                         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3">
                             {lines.length === 0 ? (
-                                <p className="py-8 text-center text-base text-[var(--site-sub)]">Sepetiniz boş.</p>
+                                <p className="py-8 text-center text-body text-[var(--site-sub)]">Sepetiniz boş.</p>
                             ) : (
                                 <ul className="divide-y divide-[var(--site-border)]">
                                     {lines.map(line => (
                                         <li key={line.product.id} className="py-3">
                                             <div className="flex items-center gap-3">
-                                                <ImageSlot src={line.product.imageUrl} alt="" restaurant={restaurant} logoTextClassName="text-[9px]" className="h-12 w-12 shrink-0 rounded-xl" />
+                                                <ImageSlot src={line.product.imageUrl} alt="" restaurant={restaurant} logoTextClassName="text-xs" className="h-12 w-12 shrink-0 rounded-xl" />
                                                 <div className="min-w-0 flex-1">
-                                                    <p className="text-[15px] font-semibold">{line.product.name}</p>
-                                                    <p className="text-sm tabular-nums text-[var(--site-sub)]">{formatPrice(line.product.price * line.quantity)} ₺</p>
+                                                    <p className="text-body font-semibold">{line.product.name}</p>
+                                                    <p className="text-label tabular-nums text-[var(--site-sub)]">{formatPrice(line.product.price * line.quantity)} ₺</p>
                                                 </div>
                                                 <div className="flex shrink-0 items-center gap-1 rounded-full bg-[var(--site-raised)] p-0.5">
-                                                    <button type="button" onClick={() => remove(line.product)} aria-label={`${line.product.name} bir azalt`} className="flex h-11 w-11 items-center justify-center rounded-full text-[var(--site-text)]">
+                                                    <button type="button" onClick={() => remove(line.product)} aria-label={`${line.product.name} bir azalt`} className={cn('flex h-11 w-11 items-center justify-center rounded-full text-[var(--site-text)]', focusRing)}>
                                                         <Minus className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
                                                     </button>
-                                                    <span className="min-w-5 text-center text-base font-bold">{line.quantity}</span>
-                                                    <button type="button" onClick={() => add(line.product)} aria-label={`${line.product.name} bir artır`} className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--site-accent)] text-[var(--site-on-accent)]">
+                                                    <span className="min-w-5 text-center text-body font-bold">{line.quantity}</span>
+                                                    <button type="button" onClick={() => add(line.product)} aria-label={`${line.product.name} bir artır`} className={cn('flex h-11 w-11 items-center justify-center rounded-full bg-[var(--site-accent)] text-[var(--site-on-accent)]', focusRing)}>
                                                         <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
                                                     </button>
                                                 </div>
@@ -414,7 +460,7 @@ export default function ReservationDetailPage() {
                                 </ul>
                             )}
 
-                            <label htmlFor="on-siparis-notu" className="mt-3 block text-sm font-semibold">Sipariş notu</label>
+                            <label htmlFor="on-siparis-notu" className="mt-3 block text-body font-semibold">Sipariş notu</label>
                             <textarea
                                 id="on-siparis-notu"
                                 value={orderNote}
@@ -427,15 +473,15 @@ export default function ReservationDetailPage() {
                         </div>
 
                         <div className="shrink-0 border-t border-[var(--site-border)] p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-                            {sendError && <p role="alert" className="mb-3 rounded-xl border border-[var(--site-error-line)] bg-[var(--site-error-bg)] p-3 text-sm font-medium text-[var(--site-error)]">{sendError}</p>}
+                            {sendError && <p role="alert" className="mb-3 rounded-xl border border-[var(--site-error-line)] bg-[var(--site-error-bg)] p-3 text-body font-medium text-[var(--site-error)]">{sendError}</p>}
                             <button
                                 type="button"
                                 onClick={send}
                                 disabled={sending || lines.length === 0}
-                                className="flex h-14 w-full items-center justify-between rounded-full bg-[var(--site-accent)] px-6 text-[var(--site-on-accent)] transition-opacity hover:opacity-90 disabled:opacity-50"
+                                className={cn('flex h-14 w-full items-center justify-between rounded-full bg-[var(--site-accent)] px-6 text-[var(--site-on-accent)] transition-opacity hover:opacity-90 disabled:opacity-50', focusRing)}
                             >
-                                <span className="text-base font-semibold">{sending ? 'Gönderiliyor…' : editing ? 'Değişikliği kaydet' : 'Ön siparişi gönder'}</span>
-                                <span className={cn(headingFont, 'text-lg font-bold')}>{formatPrice(total)} ₺</span>
+                                <span className="text-body font-semibold">{sending ? 'Gönderiliyor…' : editing ? 'Değişikliği kaydet' : 'Ön siparişi gönder'}</span>
+                                <span className={cn(headingFont, 'text-title font-bold')}>{formatPrice(total)} ₺</span>
                             </button>
                             <p className="mt-2 text-center text-xs text-[var(--site-muted)]">Fiyatlar restoranın güncel menüsünden hesaplanır. Ödeme restoranda, masa hesabınızla alınır.</p>
                         </div>
@@ -493,7 +539,7 @@ function ReservationCard({ detail, now, address, onCalendar, children }: {
                     <span className="text-xs font-extrabold uppercase tracking-[0.2em] text-[var(--site-muted)]">Rezervasyon kartınız</span>
                     <h1 id="rez-baslik" className={cn(serif, 'm-0 break-words text-[36px] font-extrabold leading-[0.98] tracking-[-0.02em] sm:text-[44px] md:text-[52px] [&_.italic]:font-semibold [&_.italic]:text-[var(--site-terracotta-text)]')}>{headline.title}</h1>
                 </div>
-                <span className={cn('inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-extrabold', tone.badge)}>
+                <span className={cn('inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-body font-extrabold', tone.badge)}>
                     <span aria-hidden="true" className={cn('h-2 w-2 rounded-full', tone.dot)} />{badge.text}
                 </span>
             </div>
@@ -503,7 +549,7 @@ function ReservationCard({ detail, now, address, onCalendar, children }: {
                 <div className={cn('flex min-w-0 flex-[1_1_240px] flex-col gap-1.5 px-6 py-6 md:px-[30px] md:py-7', tone.ticket)}>
                     {detail.code && <span className="font-mono text-xs font-extrabold uppercase tracking-[0.2em]">{detail.code}</span>}
                     <span className={cn(serif, 'text-[44px] font-extrabold leading-none md:text-[54px]')}>{parts.day} {parts.month}</span>
-                    <span className={cn(serif, 'text-[20px] font-semibold italic md:text-[22px]')}>{parts.weekday}{countdown && <span className="not-italic font-[family-name:var(--site-sans,Manrope,system-ui,sans-serif)] text-sm font-bold"> · {countdown}</span>}</span>
+                    <span className={cn(serif, 'text-title font-semibold italic md:text-heading')}>{parts.weekday}{countdown && <span className="not-italic font-[family-name:var(--site-sans,Manrope,system-ui,sans-serif)] text-body font-bold"> · {countdown}</span>}</span>
                 </div>
                 <div aria-hidden="true" className="hidden w-0 border-l-[3px] border-dashed border-[var(--site-card)] sm:block" />
                 <dl className="m-0 grid min-w-0 flex-[1_1_240px] grid-cols-2 gap-[18px] px-6 py-6 md:px-[30px] md:py-7">
@@ -514,23 +560,23 @@ function ReservationCard({ detail, now, address, onCalendar, children }: {
                 </dl>
             </div>
 
-            <p className={cn('m-0 rounded-[18px] px-5 py-4 text-[15px] leading-relaxed', tone.note)}>{note}</p>
+            <p className={cn('m-0 rounded-[18px] px-5 py-4 text-body leading-relaxed', tone.note)}>{note}</p>
 
             {upcoming && (
                 <div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
                     <button type="button" onClick={onCalendar}
-                        className="flex h-[54px] items-center justify-center gap-2 rounded-full bg-[var(--site-paper)] px-5 font-extrabold text-[var(--site-on-paper)] transition-opacity hover:opacity-90">
+                        className={cn('flex h-[54px] items-center justify-center gap-2 rounded-full bg-[var(--site-paper)] px-5 font-extrabold text-[var(--site-on-paper)] transition-opacity hover:opacity-90', focusRing)}>
                         <CalendarPlus className="h-[17px] w-[17px]" aria-hidden="true" />Takvime ekle
                     </button>
                     {address && (
                         <a href={directionsUrl(address)} target="_blank" rel="noopener noreferrer"
-                            className="flex h-[54px] items-center justify-center gap-2 rounded-full bg-[var(--site-bg)] px-5 font-extrabold text-[var(--site-text)] no-underline transition-opacity hover:opacity-90">
+                            className={cn('flex h-[54px] items-center justify-center gap-2 rounded-full bg-[var(--site-bg)] px-5 font-extrabold text-[var(--site-text)] no-underline transition-opacity hover:opacity-90', focusRing)}>
                             <Navigation className="h-4 w-4" aria-hidden="true" />Yol tarifi
                         </a>
                     )}
                     {phone && (
                         <a href={telHref(phone)} aria-label={`Restoranı ara: ${phone}`}
-                            className="flex h-[54px] items-center justify-center gap-2 rounded-full bg-[var(--site-bg)] px-5 font-extrabold text-[var(--site-text)] no-underline transition-opacity hover:opacity-90">
+                            className={cn('flex h-[54px] items-center justify-center gap-2 rounded-full bg-[var(--site-bg)] px-5 font-extrabold text-[var(--site-text)] no-underline transition-opacity hover:opacity-90', focusRing)}>
                             <Phone className="h-4 w-4" aria-hidden="true" />Ara
                         </a>
                     )}
@@ -545,7 +591,7 @@ function TicketField({ label, value, size }: { label: string; value: string; siz
     return (
         <div className="flex min-w-0 flex-col gap-0.5">
             <dt className="text-xs font-extrabold uppercase tracking-[0.14em] text-[var(--site-muted)]">{label}</dt>
-            <dd className={cn(serif, 'm-0 truncate font-extrabold leading-tight tabular-nums', size === 'lg' ? 'text-[30px]' : 'text-[22px]')}>{value}</dd>
+            <dd className={cn(serif, 'm-0 truncate font-extrabold leading-tight tabular-nums', size === 'lg' ? 'text-[30px]' : 'text-heading')}>{value}</dd>
         </div>
     );
 }
@@ -562,7 +608,7 @@ function PendingSteps({ detail }: { detail: ReservationDetail }) {
     return (
         <ol aria-label="Sonraki adımlar" className={cn(card, 'm-0 flex list-none flex-col gap-3 p-5')}>
             {steps.map(step => (
-                <li key={step.label} aria-current={step.state === 'current' ? 'step' : undefined} className="flex items-center gap-3 text-[15px]">
+                <li key={step.label} aria-current={step.state === 'current' ? 'step' : undefined} className="flex items-center gap-3 text-body">
                     <span aria-hidden="true" className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-full border',
                         step.state === 'done' ? 'border-[var(--site-text)] bg-[var(--site-paper)] text-[var(--site-on-paper)]'
                             : step.state === 'current' ? 'border-[var(--site-accent)] text-[var(--site-accent-text)]' : 'border-[var(--site-border)] text-[var(--site-muted)]')}>
@@ -578,12 +624,14 @@ function PendingSteps({ detail }: { detail: ReservationDetail }) {
 }
 
 // Onaylanmayan rezervasyon: aynı günün boş saatleri, yeni saat seçimi ve arama.
-function RejectedNext({ detail, slots, phone }: { detail: ReservationDetail; slots: DaySlot[] | null; phone: string }) {
+function RejectedNext({ detail, slots, failed, phone }: { detail: ReservationDetail; slots: DaySlot[] | null; failed: boolean; phone: string }) {
     const day = dayWord(detail.date);
     return (
         <section aria-labelledby="rez-bos-saatler" className={cn(card, 'flex flex-col gap-4 p-5')}>
             {slots === null ? (
                 <div className="h-10 animate-pulse rounded-xl bg-[var(--site-raised)]" aria-busy="true" aria-label="Boş saatler yükleniyor" />
+            ) : failed ? (
+                <p id="rez-bos-saatler" role="alert" className="m-0 text-label font-semibold text-[var(--site-error)]">{day} için boş saatler yüklenemedi. Yeni saat seçebilir ya da restoranı arayabilirsiniz.</p>
             ) : slots.length > 0 ? (
                 <div>
                     <h2 id="rez-bos-saatler" className={cn(eyebrowClass, 'm-0')}>{day} için boş saatler</h2>
@@ -591,7 +639,7 @@ function RejectedNext({ detail, slots, phone }: { detail: ReservationDetail; slo
                         {slots.slice(0, 8).map(slot => (
                             <li key={slot.time}>
                                 <Link to={reservationHref({ date: detail.date, time: slot.time, partySize: detail.partySize })}
-                                    className={cn(serif, 'flex h-11 items-center rounded-xl border border-[var(--site-border)] bg-[var(--site-card)] px-4 text-[20px] tabular-nums text-[var(--site-text)] no-underline hover:border-[var(--site-text)]')}>
+                                    className={cn(serif, 'flex h-11 items-center rounded-xl border border-[var(--site-border)] bg-[var(--site-card)] px-4 text-title tabular-nums text-[var(--site-text)] no-underline hover:border-[var(--site-text)]', focusRing)}>
                                     {slot.time}
                                 </Link>
                             </li>
@@ -599,7 +647,7 @@ function RejectedNext({ detail, slots, phone }: { detail: ReservationDetail; slo
                     </ul>
                 </div>
             ) : (
-                <p id="rez-bos-saatler" className="m-0 text-sm text-[var(--site-sub)]">{day} için boş saat kalmadı. Başka bir gün deneyin.</p>
+                <p id="rez-bos-saatler" className="m-0 text-label text-[var(--site-sub)]">{day} için boş saat kalmadı. Başka bir gün deneyin.</p>
             )}
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <Link to={reservationHref()} className={primaryButton}>Yeni saat seç</Link>
@@ -620,8 +668,8 @@ function CodeCard({ detail, address, restaurant }: { detail: ReservationDetail; 
                 <div className="flex flex-col gap-2">
                     <span className="text-xs font-extrabold uppercase tracking-[0.2em] text-[var(--site-mustard-text)]">Rezervasyon kodu</span>
                     <span className="font-mono text-[30px] font-bold tracking-[0.14em]">{detail.code}</span>
-                    <p className="m-0 text-sm leading-relaxed text-[var(--site-on-paper-sub)]">
-                        Bu kod ve telefon numaranızla rezervasyonunuzu <Link to={RESERVATION_LOOKUP_PATH} className="font-bold text-[var(--site-on-paper)] underline underline-offset-4">sorgulayabilirsiniz</Link>.
+                    <p className="m-0 text-body leading-relaxed text-[var(--site-on-paper-sub)]">
+                        Bu kod ve telefon numaranızla rezervasyonunuzu <Link to={RESERVATION_LOOKUP_PATH} className={cn('rounded-sm font-bold text-[var(--site-on-paper)] underline underline-offset-4', focusRingDark)}>sorgulayabilirsiniz</Link>.
                     </p>
                 </div>
             )}
@@ -630,7 +678,7 @@ function CodeCard({ detail, address, restaurant }: { detail: ReservationDetail; 
                     <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[var(--site-mustard-text)]" aria-hidden="true" />
                     <div className="min-w-0">
                         <p className="m-0 font-extrabold">{restaurant}</p>
-                        <p className="m-0 mt-0.5 text-[15px] leading-snug text-[var(--site-on-paper-sub)]">{address}</p>
+                        <p className="m-0 mt-0.5 text-body leading-snug text-[var(--site-on-paper-sub)]">{address}</p>
                     </div>
                 </div>
             )}
@@ -650,7 +698,7 @@ function CancelArea({ detail, onCancelled }: { detail: ReservationDetail; onCanc
 
     const deadline = new Date(detail.cancelDeadline);
     const deadlineText = Number.isNaN(deadline.getTime()) ? null
-        : `${dayWord(localDateOf(detail.cancelDeadline))} ${deadline.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}`;
+        : `${dayWord(localDateOf(detail.cancelDeadline))} ${formatTime(deadline)}`;
 
     const submit = async (event: FormEvent) => {
         event.preventDefault();
@@ -675,9 +723,9 @@ function CancelArea({ detail, onCancelled }: { detail: ReservationDetail; onCanc
 
     if (!detail.canCancel) {
         return (
-            <p className="m-0 text-sm text-[var(--site-muted)]">
+            <p className="m-0 text-label text-[var(--site-muted)]">
                 Rezervasyona 2 saatten az kaldı; iptal ya da değişiklik için restoranı arayın
-                {detail.restaurantPhone && <>: <a href={telHref(detail.restaurantPhone)} className="inline-flex min-h-11 items-center font-bold text-[var(--site-text)]">{detail.restaurantPhone}</a></>}.
+                {detail.restaurantPhone && <>: <a href={telHref(detail.restaurantPhone)} className={cn('inline-flex min-h-11 items-center rounded-sm font-bold text-[var(--site-text)]', focusRing)}>{detail.restaurantPhone}</a></>}.
             </p>
         );
     }
@@ -686,7 +734,7 @@ function CancelArea({ detail, onCancelled }: { detail: ReservationDetail; onCanc
         return (
             <div className="flex flex-col gap-0.5">
                 <button type="button" onClick={() => { setOpen(true); setError(null); }}
-                    className="inline-flex min-h-11 items-center self-start bg-transparent p-0 font-extrabold text-[var(--site-terracotta-text)] underline underline-offset-4">
+                    className={cn('inline-flex min-h-11 items-center self-start rounded-sm bg-transparent p-0 font-extrabold text-[var(--site-terracotta-text)] underline underline-offset-4', focusRing)}>
                     Rezervasyonu iptal et
                 </button>
                 <p className="m-0 text-xs text-[var(--site-muted)]">Rezervasyona 2 saat kalana kadar online iptal edebilirsiniz.</p>
@@ -698,7 +746,7 @@ function CancelArea({ detail, onCancelled }: { detail: ReservationDetail; onCanc
         <form onSubmit={submit} noValidate className="flex flex-col gap-3 rounded-[18px] border-2 border-[var(--site-terracotta-text)] px-5 py-[18px]">
             <div>
                 <p className="m-0 font-bold">Rezervasyon iptal edilsin mi? Bu işlem geri alınamaz.</p>
-                <p className="m-0 mt-0.5 text-sm text-[var(--site-sub)]">
+                <p className="m-0 mt-0.5 text-label text-[var(--site-sub)]">
                     Onay için rezervasyonda yazdığınız telefon numarasını girin.{deadlineText && ` Son online iptal: ${deadlineText}.`}
                 </p>
             </div>
@@ -713,16 +761,17 @@ function CancelArea({ detail, onCancelled }: { detail: ReservationDetail; onCanc
                 placeholder="05xx xxx xx xx"
                 maxLength={16}
                 aria-invalid={error ? true : undefined}
-                className="h-12 w-full rounded-[14px] border border-[var(--site-border-strong)] bg-[var(--site-bg)] px-4 text-base tabular-nums focus:border-[var(--site-text)] focus:outline-none focus:ring-2 focus:ring-[var(--site-accent)]/40"
+                aria-describedby={error ? 'iptal-hata' : undefined}
+                className="h-12 w-full rounded-[14px] border border-[var(--site-border-strong)] bg-[var(--site-bg)] px-4 text-body tabular-nums focus:border-[var(--site-text)] focus:outline-none focus:ring-2 focus:ring-[var(--site-accent)]/40"
             />
-            {error && <p role="alert" className="m-0 text-sm font-semibold text-[var(--site-error)]">{error}</p>}
+            {error && <p id="iptal-hata" role="alert" className="m-0 text-label font-semibold text-[var(--site-error)]">{error}</p>}
             <div className="flex flex-wrap justify-end gap-2">
                 <button type="button" onClick={() => setOpen(false)} disabled={busy}
-                    className="h-12 rounded-full border border-[var(--site-border-strong)] bg-transparent px-5 font-bold text-[var(--site-text)] disabled:opacity-50">
+                    className={cn('h-12 rounded-full border border-[var(--site-border-strong)] bg-transparent px-5 font-bold text-[var(--site-text)] disabled:opacity-50', focusRing)}>
                     Vazgeç
                 </button>
                 <button type="submit" disabled={busy}
-                    className="h-12 rounded-full bg-[var(--site-error)] px-5 font-extrabold text-white transition-opacity hover:opacity-90 disabled:opacity-50">
+                    className={cn('h-12 rounded-full bg-[var(--site-error)] px-5 font-extrabold text-white transition-opacity hover:opacity-90 disabled:opacity-50', focusRing)}>
                     {busy ? 'İptal ediliyor…' : 'Evet, iptal et'}
                 </button>
             </div>
@@ -745,7 +794,7 @@ function PreOrderPromise({ detail, site }: { detail: ReservationDetail; site: Pu
                 <div className="min-w-0">
                     <p className={cn(eyebrowClass, 'm-0')}>Ön sipariş</p>
                     <h2 id="on-siparis-vaat" className={cn(serif, 'm-0 mt-1 text-[26px] leading-tight')}>{opens} itibarıyla açılır.</h2>
-                    <p className="m-0 mt-1 text-sm leading-relaxed text-[var(--site-sub)]">Siz oturunca mutfağa gider, beklemezsiniz. Ödeme restoranda, masa hesabınızla.</p>
+                    <p className="m-0 mt-1 text-label leading-relaxed text-[var(--site-sub)]">Siz oturunca mutfağa gider, beklemezsiniz. Ödeme restoranda, masa hesabınızla.</p>
                 </div>
             </div>
             {strip.length > 0 && (
@@ -795,22 +844,22 @@ function PreOrderSummary({ detail, productsById, restaurant, onEdit, onCancel, c
             <div className="flex items-start gap-3">
                 <span className="mt-0.5 shrink-0">{heading.icon}</span>
                 <div>
-                    <p className={cn(active ? cn(serif, 'text-[24px] leading-tight') : 'text-base font-semibold')}>{heading.title}</p>
-                    {heading.text && <p className="mt-0.5 text-sm leading-relaxed text-[var(--site-sub)]">{heading.text}</p>}
+                    <p className={cn(active ? cn(serif, 'text-heading leading-tight') : 'text-body font-semibold')}>{heading.title}</p>
+                    {heading.text && <p className="mt-0.5 text-label leading-relaxed text-[var(--site-sub)]">{heading.text}</p>}
                 </div>
             </div>
 
             {active && (
                 <>
-                    <ul className="flex flex-col divide-y divide-[var(--site-line)] text-[15px]">
+                    <ul className="flex flex-col divide-y divide-[var(--site-line)] text-body">
                         {preOrder.items.map((item, i) => {
                             const product = productsById.get(item.productId ?? '');
                             return (
                                 <li key={`${item.productId}-${i}`} className="flex items-center gap-3 py-2.5">
-                                    <ImageSlot src={product?.imageUrl} alt="" restaurant={restaurant} logoTextClassName="text-[9px]" className="h-12 w-12 shrink-0 rounded-xl" />
+                                    <ImageSlot src={product?.imageUrl} alt="" restaurant={restaurant} logoTextClassName="text-xs" className="h-12 w-12 shrink-0 rounded-xl" />
                                     <span className="min-w-0 flex-1">
                                         <span className="font-semibold tabular-nums">{item.quantity}×</span> {item.productName}
-                                        {item.note && <span className="block text-sm text-[var(--site-sub)]">{item.note}</span>}
+                                        {item.note && <span className="block text-label text-[var(--site-sub)]">{item.note}</span>}
                                     </span>
                                     <span className="shrink-0 tabular-nums">{formatPrice(item.unitPrice * item.quantity)} ₺</span>
                                 </li>
@@ -821,7 +870,7 @@ function PreOrderSummary({ detail, productsById, restaurant, onEdit, onCancel, c
                             <span className="tabular-nums">{formatPrice(preOrder.total)} ₺</span>
                         </li>
                     </ul>
-                    {preOrder.note && <p className="text-sm"><span className="font-semibold">Not:</span> {preOrder.note}</p>}
+                    {preOrder.note && <p className="text-body"><span className="font-semibold">Not:</span> {preOrder.note}</p>}
                 </>
             )}
 
@@ -838,12 +887,12 @@ function PreOrderSummary({ detail, productsById, restaurant, onEdit, onCancel, c
 
             {confirming && (
                 <div role="alertdialog" aria-label="Ön sipariş iptali" className="flex flex-col gap-2.5 rounded-xl bg-[var(--site-bg)] p-3.5">
-                    <p className="m-0 text-[15px] font-semibold">Ön siparişiniz iptal edilsin mi?</p>
-                    <p className="m-0 text-sm text-[var(--site-sub)]">Rezervasyonunuz kalır; yalnız ön sipariş mutfağa gitmez.</p>
+                    <p className="m-0 text-body font-semibold">Ön siparişiniz iptal edilsin mi?</p>
+                    <p className="m-0 text-label text-[var(--site-sub)]">Rezervasyonunuz kalır; yalnız ön sipariş mutfağa gitmez.</p>
                     <div className="grid grid-cols-2 gap-2">
                         <button type="button" onClick={() => setConfirming(false)} disabled={cancelling} className={secondaryButton}>Vazgeç</button>
                         <button type="button" onClick={() => { onCancel(); setConfirming(false); }} disabled={cancelling}
-                            className="flex h-12 items-center justify-center rounded-full bg-[var(--site-error)] px-4 text-[15px] font-semibold text-white hover:opacity-90 disabled:opacity-50">
+                            className={cn('flex h-12 items-center justify-center rounded-full bg-[var(--site-error)] px-4 text-body font-semibold text-white hover:opacity-90 disabled:opacity-50', focusRing)}>
                             {cancelling ? 'İptal ediliyor…' : 'Evet, iptal et'}
                         </button>
                     </div>

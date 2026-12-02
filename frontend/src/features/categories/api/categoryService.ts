@@ -33,4 +33,23 @@ export const categoryService = {
     deleteCategory: async (id: string) => {
         await api.delete(`/category/${id}`);
     },
+    /** Kapak görselini yükler (ürün görseliyle aynı kurallar); tam CDN adresini döner. */
+    uploadImage: async (id: string, file: Blob, fileName = 'crop.jpg') => {
+        const formData = new FormData();
+        formData.append('file', file, fileName);
+        const response = await api.post<string>(`/category/${id}/image`, formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+            timeout: 30000
+        });
+        return response.data;
+    },
+    /** Hazır görsel kütüphanesinden seçer: dosya yüklenmez. Tam CDN adresini döner. */
+    setStockImage: async (id: string, stockImageId: string) => {
+        const response = await api.post<string>(`/category/${id}/stock-image`, { stockImageId });
+        return response.data;
+    },
+    /** Kapak görselini kaldırır: site ve menüler yeniden fotoğraflı ilk ürüne düşer. */
+    removeImage: async (id: string) => {
+        await api.delete(`/category/${id}/image`);
+    },
 };

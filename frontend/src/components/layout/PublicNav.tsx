@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useTheme } from "next-themes";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import sophramLogo from "@/assets/sophram-logo.svg";
+import { Button } from "@/components/ui/button";
 
 export type PublicNavLink = { label: string; href: string };
 
@@ -23,11 +24,11 @@ export default function PublicNav({ links = [] }: PublicNavProps) {
     }, [menuOpen]);
 
     return (
-        <nav className="sticky top-0 z-50 backdrop-blur-md bg-[#f5f0e8]/95 dark:bg-[#18140f]/95 border-b border-border">
+        <nav className="sticky top-0 z-50 backdrop-blur-md bg-background/95 border-b border-border">
             <div className="px-5 sm:px-8 lg:px-15 py-1.5 flex items-center justify-between gap-6">
-                <Link to="/" className="flex items-center shrink-0" onClick={() => setMenuOpen(false)}>
+                <Link to="/" className="flex items-center shrink-0 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50" onClick={() => setMenuOpen(false)}>
                     <img src={sophramLogo} alt="" className="h-12 sm:h-14 w-auto" />
-                    <span className="font-serif text-xl font-bold">Sophram</span>
+                    <span className="font-serif text-title font-bold">Sophram</span>
                 </Link>
 
                 {links.length > 0 && (
@@ -36,7 +37,7 @@ export default function PublicNav({ links = [] }: PublicNavProps) {
                             <a
                                 key={link.label}
                                 href={link.href}
-                                className="text-[13px] font-medium text-[#6b5e52] dark:text-[#a89880] hover:text-[#2a1f14] dark:hover:text-[#f2ede4] transition-colors"
+                                className="rounded-sm text-label font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
                             >
                                 {link.label}
                             </a>
@@ -45,31 +46,30 @@ export default function PublicNav({ links = [] }: PublicNavProps) {
                 )}
 
                 <div className="flex items-center gap-2 shrink-0">
-                    <button
-                        type="button"
+                    <Button
+                        variant="ghost"
+                        size="icon-touch"
                         onClick={() => setTheme(isDark ? "light" : "dark")}
                         aria-label={isDark ? "Açık temaya geç" : "Koyu temaya geç"}
-                        className="w-9 h-9 rounded-lg flex items-center justify-center text-[#6b5e52] dark:text-[#a89880] hover:bg-black/5 dark:hover:bg-white/8 transition-colors"
+                        className="text-muted-foreground"
                     >
-                        {isDark ? <Sun size={18} /> : <Moon size={18} />}
-                    </button>
-                    <Link
-                        to="/login"
-                        className="px-4 py-2 rounded-lg bg-rb-gold text-[13px] font-bold text-[#1c1510] hover:bg-[#d6b97f] transition-colors"
-                    >
-                        Giriş Yap
-                    </Link>
+                        {isDark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+                    </Button>
+                    <Button asChild variant="primary" size="lg" className="px-4 font-semibold">
+                        <Link to="/login">Giriş Yap</Link>
+                    </Button>
                     {links.length > 0 && (
-                        <button
-                            type="button"
+                        <Button
+                            variant="ghost"
+                            size="icon-touch"
                             onClick={() => setMenuOpen((o) => !o)}
                             aria-label={menuOpen ? "Menüyü kapat" : "Menüyü aç"}
                             aria-expanded={menuOpen}
                             aria-controls="public-nav-menu"
-                            className="lg:hidden w-9 h-9 rounded-lg flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/8 transition-colors"
+                            className="lg:hidden"
                         >
-                            {menuOpen ? <X size={20} /> : <Menu size={20} />}
-                        </button>
+                            {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+                        </Button>
                     )}
                 </div>
             </div>
@@ -84,7 +84,7 @@ export default function PublicNav({ links = [] }: PublicNavProps) {
                             key={link.label}
                             href={link.href}
                             onClick={() => setMenuOpen(false)}
-                            className="py-3 text-[15px] font-medium border-b last:border-b-0 border-border"
+                            className="py-3 text-body font-medium border-b last:border-b-0 border-border outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                         >
                             {link.label}
                         </a>

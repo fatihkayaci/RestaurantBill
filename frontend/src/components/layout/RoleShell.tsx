@@ -80,14 +80,12 @@ export default function RoleShell({
                         <div className="min-w-0">
                             <p className={cn(
                                 'text-sidebar-foreground font-serif font-bold leading-tight truncate',
-                                large ? 'text-xl sm:text-2xl' : 'text-base'
+                                large ? 'text-title sm:text-heading' : 'text-body'
                             )}>
                                 {restaurantName || 'Sophram'}
                             </p>
-                            <p className={cn(
-                                'text-rb-amber font-semibold tracking-widest uppercase mt-0.5',
-                                large ? 'text-xs' : 'text-xs'
-                            )}>
+                            {/* Rol adı normal yazımla: büyük harf yalnız form etiketinde (DESIGN.md §8). */}
+                            <p className="mt-0.5 text-xs font-semibold text-rb-amber">
                                 {roleLabel}
                             </p>
                         </div>
@@ -109,7 +107,7 @@ export default function RoleShell({
             <div id="online-order-strip-slot" />
 
             {offline && (
-                <div role="status" className="flex items-center justify-center gap-2 bg-rb-red px-4 py-2 text-sm font-semibold text-rb-red-foreground">
+                <div role="status" className="flex items-center justify-center gap-2 bg-rb-red px-4 py-2 text-label font-semibold text-rb-red-foreground sm:text-body">
                     <WifiOff className="h-4 w-4" aria-hidden="true" />
                     {hubStatus === 'reconnecting'
                         ? 'Bağlantı koptu, yeniden bağlanılıyor. Yeni siparişler gecikebilir.'

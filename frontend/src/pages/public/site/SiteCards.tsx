@@ -47,7 +47,7 @@ export function GlassStatusPill({ open, children, className, tone = 'glass', ...
 }) {
     const light = tone === 'light';
     return (
-        <span {...rest} className={cn('inline-flex items-center gap-2 self-start rounded-full border px-3.5 py-2 text-[13px] font-semibold md:gap-2.5 md:px-[18px] md:self-auto md:py-2.5 md:text-sm',
+        <span {...rest} className={cn('inline-flex items-center gap-2 self-start rounded-full border px-3.5 py-2 text-label font-semibold md:gap-2.5 md:px-[18px] md:self-auto md:py-2.5 md:text-body',
             light ? 'border-[var(--site-border-mid)] bg-[var(--site-card)] text-[var(--site-text)]' : 'border-white/30 bg-white/15 text-white backdrop-blur-[10px]', className)}>
             {open !== null && <span aria-hidden="true" className={cn('h-[7px] w-[7px] shrink-0 rounded-full md:h-2 md:w-2',
                 open ? (light ? 'bg-[#2FA866]' : 'bg-[#5EE08F]') : (light ? 'bg-[#C8472C]' : 'bg-[#F4A28C]'))} />}
@@ -80,7 +80,7 @@ export function HeroStatusPill({ site, className }: { site: PublicSite; classNam
 /** Kart içindeki "● Şu an açık / kapalı" rozeti. */
 export function OpenBadge({ open, className }: { open: boolean; className?: string }) {
     return (
-        <span className={cn('inline-flex items-center gap-2 self-start rounded-full px-3 py-1.5 text-[13px] font-semibold',
+        <span className={cn('inline-flex items-center gap-2 self-start rounded-full px-3 py-1.5 text-label font-semibold',
             open ? 'bg-[var(--site-ok-bg)] text-[var(--site-ok)]' : 'bg-[var(--site-error-bg)] text-[var(--site-error)]', className)}>
             <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full bg-current" />
             {open ? 'Şu an açık' : 'Şu an kapalı'}
@@ -105,16 +105,16 @@ export function HoursBlock({ site, compact = false, weekHref, valueClassName }: 
         return (
             <div className="flex flex-col gap-1.5">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                    <span className="text-[15px] font-semibold">{uniform ? 'Her gün' : `Bugün · ${row.label}`}</span>
+                    <span className="text-body font-semibold">{uniform ? 'Her gün' : `Bugün · ${row.label}`}</span>
                     <span className={value}>{row.text}</span>
                 </div>
-                {!uniform && weekHref && <a href={weekHref} className="inline-flex min-h-11 items-center self-start text-sm font-bold underline underline-offset-4">Tüm hafta →</a>}
+                {!uniform && weekHref && <a href={weekHref} className="inline-flex min-h-11 items-center self-start rounded-sm text-body font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current">Tüm hafta →</a>}
             </div>
         );
     }
 
     return (
-        <table className="w-full border-collapse text-[15px]">
+        <table className="w-full border-collapse text-body">
             <caption className="sr-only">Haftalık çalışma saatleri</caption>
             <tbody>
                 {rows.map(r => (

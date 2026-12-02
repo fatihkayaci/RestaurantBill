@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { CalendarDays, ChevronLeft, Repeat, Search } from 'lucide-react';
 import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
+import { Input, Textarea } from '@/components/ui/input';
+import { PageError } from '@/components/ui/page-state';
+import { Skeleton } from '@/components/ui/skeleton';
 import type { Product } from '@/features/products/types';
 import type { SetMenu } from '@/features/setMenus/types';
 import type { Order } from '@/features/orders/types';
@@ -65,7 +70,7 @@ export default function AddItemsView(props: Props) {
 
 function AddItemsScreen({ table, order, onBack, backLabel, onReserve, onSent, onTableOpened }: Props) {
     const tableId = String(table.id);
-    const { menu, loading } = useWaiterMenu();
+    const { menu, loading, error: menuError, reload: reloadMenu } = useWaiterMenu();
     const { categories, products, setMenus } = menu;
 
     const [initialDraft] = useState(() => readDraft(tableId));
@@ -222,23 +227,24 @@ function AddItemsScreen({ table, order, onBack, backLabel, onReserve, onSent, on
     const pickerLine = picker?.lineId ? setMenuLines.find(l => l.id === picker.lineId) ?? null : null;
 
     return (
-        <div className="relative flex h-full min-h-0 flex-col bg-[#F5F0E8] dark:bg-background">
+        <div className="relative flex h-full min-h-0 flex-col bg-background">
             <header className="flex shrink-0 flex-col gap-3 px-4 pt-3 pb-2.5">
                 <div className="flex items-center gap-2">
-                    <button
-                        type="button"
+                    <Button
+                        variant="ghost"
+                        size="icon-touch"
                         onClick={onBack}
                         aria-label={backLabel ?? `${table.name} masasına dön`}
-                        className="-ml-2 flex size-12 items-center justify-center rounded-full text-foreground hover:bg-muted"
+                        className="-ml-2 rounded-full"
                     >
                         <ChevronLeft className="size-6" aria-hidden="true" />
-                    </button>
+                    </Button>
                     <div className="flex min-w-0 flex-col">
-                        <span className="truncate text-[13px] font-medium text-rb-text-sub">{table.name} · {table.regionName}</span>
-                        <h2 className="font-serif text-[28px] font-bold leading-none text-foreground">Ürün ekle</h2>
+                        <span className="truncate text-label font-medium text-muted-foreground">{table.name} · {table.regionName}</span>
+                        <h2 className="font-serif text-display font-bold leading-none text-foreground">Ürün ekle</h2>
                     </div>
                     {previousRound.length > 0 && (
-                        <HeaderButton onClick={repeatLastRound} disabled={loading} icon={<Repeat className="size-4.5" aria-hidden="true" />}>
+                        <HeaderButton onClick={repeatLastRound} disabled={loading || menuError != null} icon={<Repeat className="size-4.5" aria-hidden="true" />}>
                             Aynısından
                         </HeaderButton>
                     )}
@@ -250,13 +256,14 @@ function AddItemsScreen({ table, order, onBack, backLabel, onReserve, onSent, on
                 </div>
                 <label className="relative block">
                     <span className="sr-only">Ürün ara</span>
-                    <Search className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-rb-text-sub" aria-hidden="true" />
-                    <input
+                    <Search className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                    <Input
+                        size="touch"
                         type="search"
                         value={query}
                         onChange={e => setQuery(e.target.value)}
                         placeholder="Ürün ara (ör. latte)"
-                        className="h-12 w-full rounded-2xl border border-border bg-card pr-3 pl-11 text-base text-foreground outline-none placeholder:text-rb-text-muted focus:ring-2 focus:ring-ring"
+                        className="rounded-xl pl-11"
                     />
                 </label>
                 {!query && <CategoryChips options={categoryOptions} selectedId={categoryId} onSelect={setPickedCategory} />}
@@ -264,15 +271,23 @@ function AddItemsScreen({ table, order, onBack, backLabel, onReserve, onSent, on
 
             <main className="min-h-0 flex-1 overflow-y-auto px-4 pt-1 pb-4">
                 {loading ? (
-                    <div className="flex flex-col gap-2">
-                        {[...Array(6)].map((_, i) => <div key={i} className="h-18 animate-pulse rounded-2xl bg-muted" />)}
+                    <div role="status" aria-label="Menü yükleniyor" className="flex flex-col gap-2">
+                        {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-18 rounded-xl" />)}
                     </div>
+                ) : menuError != null ? (
+                    // Menü hiç alınamadı: "ürün yok" değil, hata + Tekrar dene (sepet ve taslak korunur).
+                    <PageError size="touch"
+                        title="Menü yüklenemedi"
+                        message={getApiErrorMessage(menuError, 'Bağlantınızı kontrol edip tekrar deneyin.')}
+                        onRetry={reloadMenu}
+                        className="mt-2"
+                    />
                 ) : visible.length === 0 ? (
-                    <p className="py-10 text-center text-sm text-rb-text-sub">{query ? `"${query}" için ürün bulunamadı.` : 'Bu kategoride ürün yok.'}</p>
+                    <p className="py-10 text-center text-body text-muted-foreground">{query ? `"${query}" için ürün bulunamadı.` : 'Bu kategoride ürün yok.'}</p>
                 ) : (
                     <>
                     {closedCategories.has(categoryId) && (
-                        <p role="status" className="mb-2 rounded-2xl bg-rb-amber-bg px-3.5 py-2.5 text-sm font-semibold text-rb-amber">
+                        <p role="status" className="mb-2 rounded-xl bg-rb-amber-bg px-3.5 py-2.5 text-body font-semibold text-rb-amber">
                             {categoryName.get(categoryId)} şu an servis saati dışında{closedCategories.get(categoryId) ? ` (${closedCategories.get(categoryId)})` : ''}. Müşteri QR'dan sipariş edemez; siz yine ekleyebilirsiniz.
                         </p>
                     )}
@@ -306,17 +321,16 @@ function AddItemsScreen({ table, order, onBack, backLabel, onReserve, onSent, on
                     </>
                 )}
                 {cartCount > 0 && (
-                    <label className="mt-4 block">
-                        <span className="mb-1.5 block text-[13px] font-semibold text-rb-text-sub">Sipariş notu (isteğe bağlı)</span>
-                        <textarea
+                    <Field label="Sipariş notu (isteğe bağlı)" className="mt-4">
+                        <Textarea
                             value={orderNote}
                             onChange={e => setOrderNote(e.target.value)}
                             rows={2}
                             maxLength={500}
                             placeholder="Tüm masa için, ör. çocuk sandalyesi"
-                            className="w-full resize-none rounded-2xl border border-border bg-card px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring"
+                            className="resize-none text-base"
                         />
-                    </label>
+                    </Field>
                 )}
             </main>
 
@@ -354,14 +368,9 @@ function HeaderButton({ onClick, disabled, icon, children }: {
     children: ReactNode;
 }) {
     return (
-        <button
-            type="button"
-            onClick={onClick}
-            disabled={disabled}
-            className="ml-auto inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50"
-        >
+        <Button variant="secondary" onClick={onClick} disabled={disabled} className="ml-auto h-11 rounded-full px-3.5 text-body font-semibold">
             {icon}
             {children}
-        </button>
+        </Button>
     );
 }

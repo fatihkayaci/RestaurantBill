@@ -8,6 +8,11 @@ interface Props {
     onClose: () => void;
     /** Gönderim sürerken kapatılamaz. */
     locked?: boolean;
+    /**
+     * Kaydedilmemiş giriş var (doldurulmuş form, seçim, not): arka plana dokunuş ve Escape kapatmaz; yalnız kapat düğmesi
+     * ya da formun kendi düğmeleri (DESIGN.md "Pencere" dirty kuralı).
+     */
+    dirty?: boolean;
     footer?: ReactNode;
     children: ReactNode;
     /**
@@ -17,15 +22,15 @@ interface Props {
 }
 
 // Müşteri sitesinin alttan açılan penceresi. Portal kullanılmaz: sitenin renk değişkenleri (siteRootStyle) sayfanın kök
-// kutusunda tanımlı, pencere onun içinde kalmalı. Escape, kapat düğmesi ve arka plana dokunuş kapatır; odak içeride döner;
+// kutusunda tanımlı, pencere onun içinde kalmalı. Escape, kapat düğmesi ve arka plana dokunuş kapatır (dirty iken yalnız kapat düğmesi); odak içeride döner;
 // açıkken sayfa kaymaz; alt kenar telefonun güvenli alanını bırakır.
-export default function Sheet({ title, onClose, locked = false, footer, children, bottom = false }: Props) {
+export default function Sheet({ title, onClose, locked = false, dirty = false, footer, children, bottom = false }: Props) {
     const titleId = useId();
     const panelRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape' && !locked) onClose();
+            if (e.key === 'Escape' && !locked && !dirty) onClose();
             // Odak pencerenin içinde döner (Tab / Shift+Tab).
             if (e.key !== 'Tab' || !panelRef.current) return;
             const focusable = [...panelRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])')];
@@ -37,7 +42,7 @@ export default function Sheet({ title, onClose, locked = false, footer, children
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [onClose, locked]);
+    }, [onClose, locked, dirty]);
 
     useEffect(() => {
         const previous = document.body.style.overflow;
@@ -51,7 +56,7 @@ export default function Sheet({ title, onClose, locked = false, footer, children
     }, []);
 
     return (
-        <div className={cn('fixed inset-0 z-40 flex flex-col justify-end bg-black/60', bottom ? 'items-center' : 'sm:items-center sm:justify-center sm:p-4')} onClick={() => { if (!locked) onClose(); }}>
+        <div className={cn('fixed inset-0 z-40 flex flex-col justify-end bg-black/60', bottom ? 'items-center' : 'sm:items-center sm:justify-center sm:p-4')} onClick={() => { if (!locked && !dirty) onClose(); }}>
             <div
                 ref={panelRef}
                 role="dialog"
@@ -63,13 +68,13 @@ export default function Sheet({ title, onClose, locked = false, footer, children
                 onClick={e => e.stopPropagation()}
             >
                 <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--site-border)] px-5 py-4">
-                    <h2 id={titleId} className={cn(headingFont, 'min-w-0 truncate text-2xl font-bold')}>{title}</h2>
+                    <h2 id={titleId} className={cn(headingFont, 'min-w-0 truncate text-heading font-bold')}>{title}</h2>
                     <button
                         type="button"
                         onClick={onClose}
                         disabled={locked}
                         aria-label="Kapat"
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--site-sub)] hover:bg-[var(--site-raised)] disabled:opacity-40"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--site-sub)] hover:bg-[var(--site-raised)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] disabled:opacity-40"
                     >
                         <X className="h-5 w-5" aria-hidden="true" />
                     </button>

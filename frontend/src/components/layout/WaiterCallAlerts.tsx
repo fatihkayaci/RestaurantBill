@@ -91,7 +91,7 @@ export default function WaiterCallAlerts({ variant }: Props) {
                     id: `bill-request-${event.tableId}`,
                     title: `${event.tableName} · hesap istiyor`,
                     description: hintText ? `${hintText} · ${origin}` : origin,
-                    tone: 'accent',
+                    tone: 'info',
                     icon: <Receipt aria-hidden="true" />,
                     persistent: true,
                     sound: playWaiterCallSound,

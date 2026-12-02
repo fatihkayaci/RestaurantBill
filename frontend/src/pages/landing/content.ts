@@ -20,13 +20,14 @@ import {
 
 export type Tone = "accent" | "green" | "amber" | "purple" | "gold" | "orange";
 
-export const TONE: Record<Tone, { color: string; bg: string }> = {
-    accent: { color: "var(--rb-accent)", bg: "var(--rb-accent-bg)" },
-    green: { color: "var(--rb-green)", bg: "var(--rb-green-bg)" },
-    amber: { color: "var(--rb-amber)", bg: "var(--rb-amber-bg)" },
-    purple: { color: "var(--rb-purple)", bg: "var(--rb-purple-bg)" },
-    gold: { color: "var(--rb-gold)", bg: "var(--rb-gold-bg)" },
-    orange: { color: "var(--rb-orange)", bg: "var(--rb-orange-bg)" },
+// color: ikon rengi; text: aynı tonun yazı için koyulaştırılmış hali (açık zeminde ≥4,5:1). Mor için ayrı yazı tonu yok, zaten yeterli.
+export const TONE: Record<Tone, { color: string; text: string; bg: string }> = {
+    accent: { color: "var(--rb-accent)", text: "var(--rb-accent-text)", bg: "var(--rb-accent-bg)" },
+    green: { color: "var(--rb-green)", text: "var(--rb-green-text)", bg: "var(--rb-green-bg)" },
+    amber: { color: "var(--rb-amber)", text: "var(--rb-amber-text)", bg: "var(--rb-amber-bg)" },
+    purple: { color: "var(--rb-purple)", text: "var(--rb-purple)", bg: "var(--rb-purple-bg)" },
+    gold: { color: "var(--rb-gold)", text: "var(--rb-gold-text)", bg: "var(--rb-gold-bg)" },
+    orange: { color: "var(--rb-orange)", text: "var(--rb-orange-text)", bg: "var(--rb-orange-bg)" },
 };
 
 export const NAV_LINKS = [

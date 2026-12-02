@@ -26,7 +26,7 @@ interface Props {
 }
 
 // Kartın "yanması": iş bekleyen masada renkli halka + yavaş nabız (index.css: .table-alert-glow). Öncelik sırası:
-// QR sipariş (altın) > garson çağrısı (kırmızı) > hesap isteği (mavi) > hazır ürün (yeşil).
+// QR sipariş (altın) > garson çağrısı (kırmızı) > hesap isteği (bilgi rengi) > hazır ürün (yeşil).
 type Glow = 'qr' | 'call' | 'bill' | 'ready';
 
 export default function WaiterTableCard({ table, now, selected, qrCount, reservationLabel, large, ready, draft, called, billAlert, onClick }: Props) {
@@ -49,70 +49,70 @@ export default function WaiterTableCard({ table, now, selected, qrCount, reserva
             data-glow={glow ?? undefined}
             aria-label={`${table.name}, ${style.label}${amount ? `, ${amount}` : ''}${overdue ? ', gecikme var' : ''}${qrCount ? `, ${qrCount} yeni QR sipariş onay bekliyor` : ''}${called ? ', garson çağırıyor' : ''}${billAlert ? ', hesap istiyor' : ''}${ready ? ', ürün hazır' : ''}${draft ? ', gönderilmemiş taslak var' : ''}${table.qrOrderingLocked ? ', QR siparişi kilitli' : ''}`}
             className={cn(
-                'flex flex-col gap-2 rounded-[18px] p-3 pl-3.5 text-left text-foreground transition-transform active:scale-[0.98]',
+                'flex flex-col gap-2 rounded-2xl p-3 pl-3.5 text-left text-foreground transition-transform outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.98]',
                 large ? 'min-h-37 gap-2.5 px-4 py-3.5' : 'min-h-32',
                 style.card,
                 glow && 'table-alert-glow',
-                selected && 'outline-[3px] outline-offset-2 outline-foreground',
+                selected && 'outline-[3px] outline-offset-2 outline-selected',
             )}
         >
             <div className="flex w-full items-start justify-between gap-1.5">
                 <div className="flex min-w-0 flex-col">
-                    <span className="truncate text-xs font-medium text-rb-text-sub">{table.regionName}</span>
-                    <span className={cn('truncate font-serif font-bold leading-none', large ? 'text-[28px]' : 'text-[26px]')}>{table.name}</span>
+                    <span className="truncate text-xs font-medium text-muted-foreground">{table.regionName}</span>
+                    <span className={cn('truncate font-serif font-bold leading-none', large ? 'text-display' : 'text-heading')}>{table.name}</span>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
                     {qrCount > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-rb-gold px-2 py-0.5 text-xs font-bold text-rb-gold-foreground shadow-sm">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-rb-gold px-2 py-0.5 text-xs font-semibold text-rb-gold-foreground">
                             <QrCode className="size-3.5" strokeWidth={2.6} aria-hidden="true" />
                             {qrCount > 1 ? `${qrCount} yeni sipariş` : 'Yeni sipariş'}
                         </span>
                     )}
                     {called && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-rb-red px-2 py-0.5 text-xs font-bold text-rb-red-foreground">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-rb-red px-2 py-0.5 text-xs font-semibold text-rb-red-foreground">
                             <HandPlatter className="size-3.5" strokeWidth={2.6} aria-hidden="true" />Çağırıyor
                         </span>
                     )}
                     {billAlert && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-rb-accent px-2 py-0.5 text-xs font-bold text-rb-accent-foreground">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-rb-info px-2 py-0.5 text-xs font-semibold text-rb-info-foreground">
                             <Receipt className="size-3.5" strokeWidth={2.6} aria-hidden="true" />Hesap
                         </span>
                     )}
                     {ready && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-rb-green px-1.5 py-0.5 text-xs font-bold text-rb-green-foreground">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-rb-green-strong px-1.5 py-0.5 text-xs font-semibold text-rb-green-foreground">
                             <BellRing className="size-3" strokeWidth={2.6} aria-hidden="true" />Hazır
                         </span>
                     )}
                     {overdue && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-rb-red px-1.5 py-0.5 text-xs font-bold text-rb-red-foreground">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-rb-red px-1.5 py-0.5 text-xs font-semibold text-rb-red-foreground">
                             <AlertCircle className="size-3" strokeWidth={2.6} aria-hidden="true" />Gecikme
                         </span>
                     )}
                     {draft && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-rb-gold-bg px-1.5 py-0.5 text-xs font-bold text-rb-gold">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-rb-gold-bg px-1.5 py-0.5 text-xs font-semibold text-rb-gold">
                             <NotebookPen className="size-3" strokeWidth={2.6} aria-hidden="true" />Taslak
                         </span>
                     )}
                 </div>
             </div>
             <span className="flex items-center gap-1.5 self-start">
-                <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-bold', style.pill)}>
+                <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold', style.pill)}>
                     <span className={cn('size-1.5 rounded-full', style.dot)} aria-hidden="true" />
                     {style.label}
                 </span>
                 {/* Personel masada QR siparişini kilitledi. */}
                 {table.qrOrderingLocked && (
-                    <span title="QR siparişi kilitli" className="inline-flex items-center gap-1 rounded-full bg-foreground/10 px-1.5 py-0.5 text-xs font-bold text-foreground">
+                    <span title="QR siparişi kilitli" className="inline-flex items-center gap-1 rounded-full bg-foreground/10 px-1.5 py-0.5 text-xs font-semibold text-foreground">
                         <Lock className="size-3" strokeWidth={2.6} aria-hidden="true" />QR
                     </span>
                 )}
             </span>
             <div className="mt-auto flex w-full items-end justify-between gap-2">
-                <span className={cn('inline-flex min-w-0 items-center gap-1 text-[13px] font-medium', overdue ? 'text-rb-red' : 'text-rb-text-sub')}>
+                <span className={cn('inline-flex min-w-0 items-center gap-1 text-label font-medium tabular-nums', overdue ? 'text-rb-red' : 'text-muted-foreground')}>
                     {busy && <Clock className="size-3.5 shrink-0" aria-hidden="true" />}
                     <span className="truncate">{meta}</span>
                 </span>
-                {amount && <span className="shrink-0 text-[17px] font-bold">{amount}</span>}
+                {amount && <span className="shrink-0 text-title font-bold tabular-nums">{amount}</span>}
             </div>
         </button>
     );

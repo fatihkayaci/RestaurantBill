@@ -13,6 +13,17 @@ import { productService } from "@/features/products/api/productService";
 import { categoryService } from "@/features/categories/api/categoryService";
 import { regionService } from "@/features/regions/api/regionService";
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Chip, chipVariants } from '@/components/ui/chip';
+import { Field } from '@/components/ui/field';
+import { Input, NativeSelect, Textarea } from '@/components/ui/input';
+import { Modal, ModalBody, ModalFooter, ModalHeader, ModalPanel, ModalTitle } from '@/components/ui/modal';
+import { PageHeader } from '@/components/ui/page-header';
+import { InlineError, PageError } from '@/components/ui/page-state';
+import { QueryState } from '@/components/ui/query-state';
+import { Skeleton, SkeletonCards, SkeletonList } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useLoader } from '@/lib/useLoader';
 import { Check, X, Pencil, QrCode, Image as ImageIcon, LayoutGrid, Trash2, Layers, Lock, Minus, Plus, MoreHorizontal, Receipt, BellRing, Clock, Search, Unlock, Ban } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { SortModeButton } from '@/components/dnd/SortMode';
@@ -38,10 +49,9 @@ import { customerRequestService } from '@/features/customerSite/api/customerRequ
 import type { OrderRequest } from '@/features/customerSite/types';
 import { countRequestsByTable, useOrderRequestSignals } from '@/features/customerSite/useOrderRequestSignals';
 import { TABLE_ALERT_EVENT, type TableAlertDetail, type TableAlertKind } from '../waiter/waiterEvents';
-import { formatPrice, formatElapsed } from '@/lib/format';
+import { formatPrice, formatElapsed, formatTime } from '@/lib/format';
 import { foldSearch } from '@/features/delivery/deliveryText';
 import { getApiErrorMessage } from '@/lib/apiError';
-import { inputClass, labelClass } from '@/lib/formStyles';
 
 type PanelTab = 'orders' | 'new-order' | 'reservation';
 
@@ -49,45 +59,44 @@ const ORDER_ITEM_STATUS_LABELS: Record<number, string> = {
     1: "Bekliyor", 2: "Hazırlanıyor", 3: "Hazır", 4: "Servis Edildi",
 };
 const ORDER_ITEM_STATUS_TEXT_COLOR: Record<number, string> = {
-    1: "text-rb-amber", 2: "text-rb-accent", 3: "text-rb-green", 4: "text-muted-foreground",
+    1: "text-rb-amber", 2: "text-rb-orange", 3: "text-rb-green", 4: "text-muted-foreground",
 };
 
-// Masa kartındaki QR / düzenle / sil düğmeleri: küçük ikon; fareyle 36 px, dokunmatikte 44 px alan.
-const TABLE_ICON_BTN = "flex h-9 w-9 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-black/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-white/10";
+// Masa kartındaki QR / düzenle / sil düğmeleri: Button ghost icon (36 px), dokunmatikte 44 px.
+const TABLE_ICON_BTN = "text-muted-foreground pointer-coarse:size-11";
 
-// Masa grid kartlarının renk/etiket şeması — waiter tarafındaki tasarımla birebir aynı.
+// Masa grid kartlarının renk/etiket şeması (token'larla; garson kartıyla aynı tonlar: boş yeşil, dolu turuncu, rezerve amber).
+// Rozet metni normal yazım (büyük harf yok). Turuncu için Badge varyantı yok: sınıfla verilir.
 const STATUS_CARD = {
     1: {
-        bg:     'bg-[#ECECE2] dark:bg-[rgba(69,200,122,0.05)]',
-        border: 'border-[#b8e8cd] dark:border-rb-green/25',
-        badge:  'bg-rb-green-bg text-rb-green',
-        hint:   'text-rb-accent font-semibold',
-        label:  'BOŞ',
+        bg:     'bg-rb-green-bg',
+        border: 'border-rb-green/25',
+        badge:  'success',
+        hint:   'text-rb-gold font-semibold',
+        label:  'Boş',
     },
     2: {
-        bg:     'bg-[#F3EAE0] dark:bg-[rgba(240,120,64,0.05)]',
-        border: 'border-[#f5c5aa] dark:border-rb-orange/25',
-        badge:  'bg-rb-orange-bg text-rb-orange',
+        bg:     'bg-rb-orange-bg',
+        border: 'border-rb-orange/25',
+        badge:  'busy',
         hint:   'text-muted-foreground',
-        label:  'DOLU',
+        label:  'Dolu',
     },
     3: {
-        bg:     'bg-[#F5EEDA] dark:bg-[rgba(232,184,53,0.05)]',
-        border: 'border-[#f0d98a] dark:border-rb-amber/25',
-        badge:  'bg-rb-amber-bg text-rb-amber',
+        bg:     'bg-rb-amber-bg',
+        border: 'border-rb-amber/25',
+        badge:  'warning',
         hint:   'text-rb-amber font-medium',
-        label:  'REZERVE',
+        label:  'Rezerve',
     },
 } as const;
 
-const PANEL_STATUS_CONFIG: Record<number, { label: string; cls: string }> = {
-    1: { label: 'BOŞ', cls: 'bg-rb-green-bg text-rb-green' },
-    2: { label: 'DOLU', cls: 'bg-rb-orange-bg text-rb-orange' },
-    3: { label: 'REZERVE', cls: 'bg-rb-amber-bg text-rb-amber' },
+const PANEL_STATUS_CONFIG: Record<number, { label: string; variant: 'success' | 'busy' | 'warning' }> = {
+    1: { label: 'Boş', variant: 'success' },
+    2: { label: 'Dolu', variant: 'busy' },
+    3: { label: 'Rezerve', variant: 'warning' },
 };
 
-
-const clockTime = (iso: string) => new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 
 /**
  * "Hesap istendi" şeridi: kartta ve masa panelinin üstünde. Dolu amber zemin + fiş simgesi + yazı + süre; renk tek
@@ -104,9 +113,9 @@ function BillRequestedBar({ since, now, variant = 'card', hint, action }: {
     const elapsed = formatElapsed(since, now);
     if (variant === 'card') {
         return (
-            <div className="flex items-center gap-1.5 rounded-lg bg-rb-amber px-2.5 py-1.5 text-rb-amber-foreground shadow-sm" title={`Hesap istendi: ${clockTime(since)}`}>
+            <div className="flex items-center gap-1.5 rounded-lg bg-rb-amber px-2.5 py-1.5 text-rb-amber-foreground" title={`Hesap istendi: ${formatTime(since)}`}>
                 <Receipt className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="min-w-0 flex-1 truncate text-xs font-extrabold uppercase tracking-[0.6px]">Hesap istendi</span>
+                <span className="min-w-0 flex-1 truncate text-xs font-bold">Hesap istendi</span>
                 {hint}
                 <span className="shrink-0 text-xs font-bold tabular-nums">{elapsed}</span>
             </div>
@@ -116,10 +125,10 @@ function BillRequestedBar({ since, now, variant = 'card', hint, action }: {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-rb-amber px-4 py-3 text-rb-amber-foreground">
             <Receipt className="h-5 w-5 shrink-0" aria-hidden="true" />
             <div className="min-w-0 flex-1">
-                <p className="text-sm font-extrabold">
+                <p className="text-body font-bold">
                     Hesap istendi · <span className="tabular-nums">{elapsed} önce</span>
                 </p>
-                <p className="text-xs font-medium opacity-90">İstek saati {clockTime(since)}</p>
+                <p className="text-xs font-medium tabular-nums opacity-90">İstek saati {formatTime(since)}</p>
             </div>
             {hint}
             {action}
@@ -145,7 +154,6 @@ function formatTimeDigits(rawValue: string): string {
 
 export default function Tables() {
     const [tables, setTables] = useState<Table[]>([]);
-    const [loaded, setLoaded] = useState(false);
     const [now, setNow] = useState(() => Date.now());
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editTable, setEditTable] = useState<Table | null>(null);
@@ -155,6 +163,8 @@ export default function Tables() {
     const [bulkCreateOpen, setBulkCreateOpen] = useState(false);
     // Masa QR'ından gelen, onay bekleyen müşteri siparişleri (garsonu olmayan işletmede sahibi onaylar).
     const [orderRequests, setOrderRequests] = useState<OrderRequest[]>([]);
+    // QR sipariş istekleri alınamadıysa "istek yok" gibi görünmesin: üstte ince hata şeridi.
+    const [orderRequestsFailed, setOrderRequestsFailed] = useState(false);
     // QR'dan garson çağıran / hesap isteyen masalar (kart masa açılana ya da 10 dk geçene kadar yanar).
     const [tableAlerts, setTableAlerts] = useState<Map<string, { kind: TableAlertKind; at: number }>>(() => new Map());
     const [newTableName, setNewTableName] = useState('');
@@ -162,6 +172,7 @@ export default function Tables() {
     // Kapasite (kişi): rezervasyon sayfasında masa kartında gösterilir; boş = girilmemiş.
     const [newTableCapacity, setNewTableCapacity] = useState('');
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+    const [savingTable, setSavingTable] = useState(false);
     const tableNameInputRef = useRef<HTMLInputElement>(null);
     const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
     const [tableDeleteError, setTableDeleteError] = useState<string | null>(null);
@@ -174,6 +185,8 @@ export default function Tables() {
     const [editRegion, setEditRegion] = useState<Region | null>(null);
     const [newRegionName, setNewRegionName] = useState('');
     const [regionFieldError, setRegionFieldError] = useState('');
+    // Çip satırındaki satır içi "Bölge ekle" alanının hatası (alanın altında yazılır).
+    const [addRegionError, setAddRegionError] = useState('');
     const [savingRegion, setSavingRegion] = useState(false);
     const [regionDeleteTargetId, setRegionDeleteTargetId] = useState<string | null>(null);
     const [regionDeleteError, setRegionDeleteError] = useState<string | null>(null);
@@ -203,6 +216,10 @@ export default function Tables() {
 
     const [activeTab, setActiveTab] = useState<PanelTab>('new-order');
     const [panelLoading, setPanelLoading] = useState(true);
+    // Panel verisi (menü, sipariş, rezervasyon) alınamadı: "Ürün bulunamadı / Aktif sipariş yok" yerine hata + Tekrar dene.
+    const [panelError, setPanelError] = useState<unknown>(null);
+    const [panelReloadKey, setPanelReloadKey] = useState(0);
+    const [paymentDirty, setPaymentDirty] = useState(false);
 
     const [categories, setCategories] = useState<Category[]>([]);
     const [products, setProducts] = useState<Product[]>([]);
@@ -229,6 +246,7 @@ export default function Tables() {
     const [reservationContact, setReservationContact] = useState('');
     const [reservationTime, setReservationTime] = useState('');
     const [reservationNote, setReservationNote] = useState('');
+    const [reservationErrors, setReservationErrors] = useState<{ name?: string; time?: string }>({});
     const [savingReservation, setSavingReservation] = useState(false);
     const [activeReservation, setActiveReservation] = useState<Reservation | null>(null);
     const [arriving, setArriving] = useState(false);
@@ -246,13 +264,17 @@ export default function Tables() {
 
     const loadOrderRequests = () => {
         customerRequestService.getPendingOrderRequests()
-            .then(setOrderRequests)
-            .catch(console.error);
+            .then(list => { setOrderRequests(list); setOrderRequestsFailed(false); })
+            .catch(err => { console.error(err); setOrderRequestsFailed(true); });
     };
 
+    // Masalar + bölgeler: yükleniyor (iskelet) / hata + Tekrar dene / boş / veri ayrımı.
+    const load = useLoader(async () => {
+        await Promise.all([refreshTables(), refreshRegions()]);
+    });
+    const ready = load.status === 'ready';
+
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- refresh calls are async; setState happens after the await, not synchronously.
-        Promise.all([refreshTables(), refreshRegions()]).catch(console.error).finally(() => setLoaded(true));
         loadOrderRequests();
     }, []);
 
@@ -351,6 +373,8 @@ export default function Tables() {
         if (capacity !== null && (!Number.isInteger(capacity) || capacity < 1 || capacity > 50)) errors.capacity = '1 ile 50 kişi arasında olmalı.';
         if (Object.keys(errors).length > 0) { setFieldErrors(errors); return; }
         setFieldErrors({});
+        if (savingTable) return;
+        setSavingTable(true);
 
         try {
             if (editTable) {
@@ -370,6 +394,8 @@ export default function Tables() {
             if (axios.isAxiosError(err)) {
                 setFieldErrors({ name: err.response?.data?.error ?? err.response?.data?.message ?? 'Masa kaydedilemedi.' });
             }
+        } finally {
+            setSavingTable(false);
         }
     };
 
@@ -414,21 +440,24 @@ export default function Tables() {
         setEditRegion(null);
         setNewRegionName('');
         setRegionFieldError('');
+        setAddRegionError('');
         setIsAddingRegion(true);
     };
 
     const cancelAddRegion = () => {
         setIsAddingRegion(false);
         setNewRegionName('');
+        setAddRegionError('');
     };
 
     const handleSaveRegion = async () => {
         if (!newRegionName.trim()) {
-            if (isAddingRegion) { toast.error('Bölge adı boş olamaz.'); return; }
+            if (isAddingRegion) { setAddRegionError('Bölge adı boş olamaz.'); return; }
             setRegionFieldError('Bölge adı boş olamaz.');
             return;
         }
         setRegionFieldError('');
+        setAddRegionError('');
         setSavingRegion(true);
         try {
             if (editRegion) {
@@ -492,6 +521,8 @@ export default function Tables() {
             setReservationTime('');
             setReservationNote('');
             setActiveReservation(null);
+            setReservationErrors({});
+            setPanelError(null);
             setPanelLoading(true);
         }
     }
@@ -513,15 +544,13 @@ export default function Tables() {
                 // Masa açılınca "Tümü" seçili gelir.
                 setSelectedCategoryId(null);
 
-                try {
-                    const order = await orderService.getOrderByTableId(table.id.toString());
-                    if (order) {
-                        setTableOrder(order);
-                        setOrderNote(order.note ?? '');
-                        setActiveTab('orders');
-                    }
-                } catch {
-                    // Aktif sipariş yok, "Yeni Sipariş" sekmesi açık kalır
+                // Aktif sipariş yoksa sunucu boş döner ("Yeni Sipariş" sekmesi açık kalır). İstek hatası ise yutulmaz:
+                // eskiden "Aktif sipariş bulunmuyor" gibi görünüp dolu masaya yeniden masa açtırabiliyordu; şimdi panel hatası.
+                const order = await orderService.getOrderByTableId(table.id.toString());
+                if (order) {
+                    setTableOrder(order);
+                    setOrderNote(order.note ?? '');
+                    setActiveTab('orders');
                 }
 
                 if (table.status === 3) {
@@ -530,6 +559,7 @@ export default function Tables() {
                 }
             } catch (err) {
                 console.error(err);
+                setPanelError(err);
             } finally {
                 setPanelLoading(false);
             }
@@ -539,7 +569,13 @@ export default function Tables() {
     useEffect(() => {
         if (loadedSelectedTableId === undefined) return;
         loadPanelData();
-    }, [loadedSelectedTableId]);
+    }, [loadedSelectedTableId, panelReloadKey]);
+
+    const retryPanel = () => {
+        setPanelError(null);
+        setPanelLoading(true);
+        setPanelReloadKey(k => k + 1);
+    };
 
     const closePanel = () => {
         setSelectedTableId(null);
@@ -554,6 +590,7 @@ export default function Tables() {
         setCartNoteEditorFor(null);
         setEditingItemNoteId(null);
         setProductQuery('');
+        setPaymentDirty(false);
     };
 
     const increaseNewItem = (product: Product) => {
@@ -657,14 +694,13 @@ export default function Tables() {
 
     const handleSaveReservation = async () => {
         if (!selectedTable) return;
-        if (!reservationName.trim() || !reservationTime) {
-            toast.error('Ad soyad ve rezervasyon saati zorunludur.');
-            return;
-        }
-        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(reservationTime)) {
-            toast.error('Rezervasyon saati SS:DD formatında olmalıdır (örn. 19:30).');
-            return;
-        }
+        // Doğrulama alanın altında (toast değil).
+        const errors: { name?: string; time?: string } = {};
+        if (!reservationName.trim()) errors.name = 'Ad soyad zorunludur.';
+        if (!reservationTime) errors.time = 'Rezervasyon saati zorunludur.';
+        else if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(reservationTime)) errors.time = 'SS:DD biçiminde yazın (örn. 19:30).';
+        setReservationErrors(errors);
+        if (errors.name || errors.time) return;
         setSavingReservation(true);
         try {
             await tableService.reservationTable(selectedTable.id.toString(), reservationName, reservationContact, reservationTime, reservationNote);
@@ -753,40 +789,53 @@ export default function Tables() {
                 : ['orders', 'new-order'];
 
     const canSort = regions.length > 1 || tables.length > 1;
-    const secondaryBtn = "flex min-h-11 items-center gap-1.5 border border-border bg-card hover:bg-muted text-foreground text-sm font-medium px-4 rounded-lg transition-colors md:min-h-9";
     const showBulkQr = !sorting && tables.length > 0;
     const showBulkCreate = !sorting && regions.length > 0;
-    // Telefonda (md altı) yalnız "Düzenle" ve "+ Masa Ekle" açıkta; toplu işlemler "⋯" menüsünde.
+
+    // Kaydedilmemiş masa formu dışarı tıklama / Escape ile kapanmaz.
+    const tableFormDirty = editTable
+        ? newTableName !== editTable.name
+            || newTableRegionId !== editTable.regionId
+            || newTableCapacity !== (editTable.capacity ? String(editTable.capacity) : '')
+        : newTableName.trim() !== '' || newTableCapacity.trim() !== '';
+    // Masa panelinde yarım iş (sepet, arama, not, rezervasyon formu) varken dışarı tıklama / Escape paneli kapatmaz.
+    const panelDirty = newItems.length > 0
+        || productQuery !== ''
+        || cartNoteEditorFor !== null
+        || editingItemNoteId !== null
+        || !!(reservationName || reservationContact || reservationTime || reservationNote)
+        || isSendingOrder || savingReservation || arriving || cancelingReservation;
+
+    const closeTableModal = () => setIsModalOpen(false);
+    const closeRegionModal = () => setIsRegionModalOpen(false);
+    const closePayment = () => { setPaymentOrder(null); setPaymentDirty(false); };
+
+    // Telefonda (md altı) yalnız "Düzenle" ve "Masa Ekle" açıkta; toplu işlemler "⋯" menüsünde.
     const header = (
-            <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                    <h1 className="text-2xl font-serif font-bold text-foreground">Masalar</h1>
-                    <p className="text-sm text-muted-foreground mt-0.5">{tables.length} masa</p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                    {canSort && <SortModeButton active={sorting} onToggle={() => setSorting(v => !v)} />}
+        <PageHeader
+            title="Masalar"
+            description={ready ? `${tables.length} masa` : undefined}
+            actions={
+                <>
+                    {ready && canSort && <SortModeButton active={sorting} onToggle={() => setSorting(v => !v)} />}
                     {showBulkQr && (
-                        <button onClick={() => setBulkQrOpen(true)} className={cn(secondaryBtn, "hidden md:flex")}>
-                            <QrCode className="w-4 h-4" aria-hidden="true" />
+                        <Button variant="secondary" size="lg" onClick={() => setBulkQrOpen(true)} className="hidden md:inline-flex">
+                            <QrCode aria-hidden="true" />
                             Toplu QR
-                        </button>
+                        </Button>
                     )}
                     {showBulkCreate && (
-                        <button onClick={() => setBulkCreateOpen(true)} className={cn(secondaryBtn, "hidden md:flex")}>
-                            <Layers className="w-4 h-4" aria-hidden="true" />
+                        <Button variant="secondary" size="lg" onClick={() => setBulkCreateOpen(true)} className="hidden md:inline-flex">
+                            <Layers aria-hidden="true" />
                             Toplu Masa Ekle
-                        </button>
+                        </Button>
                     )}
                     {(showBulkQr || showBulkCreate) && (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                <button
-                                    type="button"
-                                    aria-label="Diğer işlemler"
-                                    className="flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-card text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
-                                >
-                                    <MoreHorizontal className="w-5 h-5" aria-hidden="true" />
-                                </button>
+                                <Button variant="secondary" size="icon-lg" aria-label="Diğer işlemler" className="pointer-coarse:size-11 md:hidden">
+                                    <MoreHorizontal className="size-5" aria-hidden="true" />
+                                </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" sideOffset={6} className="w-52">
                                 {showBulkQr && (
@@ -804,16 +853,15 @@ export default function Tables() {
                             </DropdownMenuContent>
                         </DropdownMenu>
                     )}
-                    {!sorting && (
-                        <button
-                            onClick={openCreateModal}
-                            className="flex min-h-11 items-center gap-1.5 bg-rb-gold hover:opacity-90 text-rb-gold-foreground text-sm font-medium px-4 rounded-lg transition-colors md:min-h-9"
-                        >
-                            + Masa Ekle
-                        </button>
+                    {ready && !sorting && (
+                        <Button variant="primary" size="lg" onClick={openCreateModal}>
+                            <Plus aria-hidden="true" />
+                            Masa Ekle
+                        </Button>
                     )}
-                </div>
-            </div>
+                </>
+            }
+        />
     );
 
     // Sıralama modu: masa kartları yerine sürüklenebilir bölge ve masa listeleri. Normal modda sürükleme masa taşımadır.
@@ -826,340 +874,389 @@ export default function Tables() {
         );
     }
 
+    const panelStatus = selectedTable ? (PANEL_STATUS_CONFIG[selectedTable.status] ?? PANEL_STATUS_CONFIG[1]) : null;
+    const panelBillSince = selectedTable && selectedTable.status === 2 ? (selectedTable.billRequestedAt ?? tableOrder?.billRequestedAt) : null;
+
     return (
         <div className="space-y-5">
             {header}
 
+            {orderRequestsFailed && (
+                <InlineError
+                    message="QR sipariş istekleri alınamadı; onay bekleyen sipariş görünmüyor olabilir."
+                    onRetry={loadOrderRequests}
+                />
+            )}
             <CustomerOrderRequests requests={orderRequests} onChanged={() => { loadOrderRequests(); void refreshTables(); }} />
 
-            {/* Bölge Sekmeleri: telefonda tek satır, yatay kayar; sm ve üstünde satırlara sarar. */}
-            <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 *:shrink-0">
-                <button
-                    onClick={() => setSelectedRegionId('all')}
-                    className={cn(
-                        "px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors",
-                        selectedRegionId === 'all'
-                            ? "bg-rb-accent text-rb-accent-foreground"
-                            : "border border-border text-muted-foreground hover:text-foreground"
-                    )}
-                >
-                    Tümü ({tables.length})
-                </button>
-                {regionCounts.map(({ region, count }) => (
-                    <div
-                        key={region.id}
-                        className={cn(
-                            "flex items-center gap-1 pl-4 pr-1.5 py-1 rounded-full text-sm font-medium whitespace-nowrap transition-colors",
-                            selectedRegionId === region.id
-                                ? "bg-rb-accent text-rb-accent-foreground"
-                                : "border border-border text-muted-foreground hover:text-foreground"
-                        )}
-                    >
-                        <button onClick={() => setSelectedRegionId(region.id)} className="py-0.5">
-                            {region.name} ({count})
-                        </button>
-                        <button
-                            onClick={() => openRegionModal(region)}
-                            aria-label={`${region.name} bölgesini düzenle`}
-                            className={cn(
-                                "p-1 rounded-full transition-colors",
-                                selectedRegionId === region.id ? "hover:bg-white/20" : "hover:bg-muted"
-                            )}
-                        >
-                            <Pencil className="h-3 w-3" />
-                        </button>
-                        <button
-                            onClick={() => setRegionDeleteTargetId(region.id)}
-                            aria-label={`${region.name} bölgesini sil`}
-                            className={cn(
-                                "p-1 rounded-full transition-colors",
-                                selectedRegionId === region.id ? "hover:bg-white/20" : "hover:bg-muted"
-                            )}
-                        >
-                            <Trash2 className="h-3 w-3" />
-                        </button>
-                    </div>
-                ))}
-                {isAddingRegion ? (
-                    <div className="flex items-center gap-1.5">
-                        <input
-                            autoFocus
-                            value={newRegionName}
-                            onChange={e => setNewRegionName(e.target.value)}
-                            onKeyDown={e => {
-                                if (e.key === 'Enter') handleSaveRegion();
-                                if (e.key === 'Escape') cancelAddRegion();
-                            }}
-                            placeholder="Bölge adı..."
-                            className="px-4 py-1.5 rounded-full text-sm border border-rb-accent bg-background text-foreground focus:outline-none w-40"
-                        />
-                        <button
-                            onClick={handleSaveRegion}
-                            disabled={savingRegion}
-                            className="p-1.5 rounded-full bg-rb-green-bg text-rb-green hover:opacity-80 transition-colors disabled:opacity-50"
-                        >
-                            <Check className="h-4 w-4" />
-                        </button>
-                        <button
-                            onClick={cancelAddRegion}
-                            className="p-1.5 rounded-full bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                        >
-                            <X className="h-4 w-4" />
-                        </button>
-                    </div>
-                ) : (
-                    <button
-                        onClick={startAddRegion}
-                        className="px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap border border-dashed border-border text-muted-foreground hover:text-foreground hover:border-foreground/40 transition-colors"
-                    >
-                        + Bölge Ekle
-                    </button>
-                )}
-            </div>
-
-            {regions.length > 0 && (
-                <SuggestedChips
-                    options={REGION_SUGGESTIONS}
-                    existingNames={regions.map(r => r.name)}
-                    onPick={quickAddRegion}
-                    storageKey="tables.regionSuggestionsOpen"
-                />
-            )}
-
-            {loaded && tables.length === 0 && (
-                <EmptyState
-                    icon={LayoutGrid}
-                    title={regions.length === 0 ? 'Önce bir bölge oluştur' : 'Henüz masa tanımlanmadı'}
-                    description={regions.length === 0
-                        ? 'Salon, Bahçe gibi masa grupları. Her masa bir bölgeye bağlıdır; sık kullanılanlardan tek tıkla başla ya da kendi bölgeni yaz.'
-                        : 'Masaları ekle; garsonlar bu masalara sipariş açar.'}
-                    quickAdds={regions.length === 0 ? { options: REGION_SUGGESTIONS, onPick: quickAddRegion } : undefined}
-                    action={regions.length === 0
-                        ? { label: 'Kendi bölgeni ekle', onClick: startAddRegion }
-                        : { label: 'İlk masayı ekle', onClick: openCreateModal }}
-                    hint={regions.length === 0
-                        ? 'Kurulum listesinde 3. adım · sonra masa, kasa, personel'
-                        : 'Kurulum listesinde 4. adım · sonra kasa, personel'}
-                />
-            )}
-
-            {/* Table Grid — bölgelere göre gruplanmış, waiter tarafındaki tasarımla aynı renk/hover davranışı */}
-            {/* Dolu masayı başka masanın üstüne sürükleyince taşı / birleştir / yer değiştir sorulur. */}
-            {tables.length > 0 && tables.some(t => t.status === 2) && (
-                <p className="text-xs text-muted-foreground">
-                    <span className="sm:hidden">İpucu: dolu masayı basılı tutup başka masaya bırakın; taşıma, birleştirme ya da yer değiştirme sorulur.</span>
-                    <span className="hidden sm:inline">İpucu: dolu masayı tutup başka masanın üstüne bırakın (telefonda basılı tutun); taşıma, birleştirme ya da yer değiştirme sorulur. Sırayı değiştirmek için "Düzenle".</span>
-                </p>
-            )}
-            {tables.length > 0 && (
-            <TableDragTransferProvider tables={tables} enabled onDone={() => { void refreshTables(); }}>
-            <div className="space-y-5">
-            {tableGroups.map(group => {
-                return (
-                <div key={group.region?.id ?? 'all'} className="space-y-3">
-                    {showRegionSections && (
-                        <h2 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">
-                            {group.region?.name} ({group.tables.length})
-                        </h2>
-                    )}
-                    {group.tables.length === 0 && (
-                        <SearchEmptyState
-                            noun="masa"
-                            title="Bu bölgede masa yok"
-                            description="Masa eklerken bu bölgeyi seç ya da tüm masalara dön."
-                            onClear={() => setSelectedRegionId('all')}
-                            clearLabel="Tüm masaları göster"
-                        />
-                    )}
-                    {/* Sütun sayısı alan genişliğine göre: kart en az 13rem (208 px); daha dar alanda tek sütun. */}
-                    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-4">
-                        {group.tables.map(table => {
-                            const cfg = STATUS_CARD[table.status as 1 | 2 | 3] ?? STATUS_CARD[1];
-                            const qrCount = qrByTable.get(table.id) ?? 0;
-                            const alertKind = tableAlertOf(table.id);
-                            // Kartın "yanması" (index.css: .table-alert-glow): QR sipariş altın, çağrı kırmızı, hesap mavi.
-                            const glow = qrCount > 0 ? 'qr' : alertKind;
-                            const billRequested = table.status === 2 && !!table.billRequestedAt;
-                            const readyCount = table.status === 2 ? table.readyItemCount ?? 0 : 0;
-                            return (
-                                <DraggableTable key={table.id} table={table} className="grid min-w-0 rounded-2xl">
-                                <div
-                                    onClick={() => handleTableClick(table)}
-                                    data-glow={glow ?? undefined}
-                                    className={cn(
-                                        "min-w-0 rounded-2xl border py-4 px-4 flex flex-col gap-1.5 cursor-pointer min-h-27",
-                                        "transition-all duration-150 hover:-translate-y-0.75 hover:shadow-[0_10px_30px_rgba(0,0,0,0.1)]",
-                                        "dark:hover:shadow-[0_10px_30px_rgba(0,0,0,0.35)] active:scale-[0.98]",
-                                        cfg.bg, cfg.border,
-                                        // Hesap istenen masa ızgarada uzaktan seçilsin: kalın amber çerçeve (yanıp sönen halka varsa o öndedir).
-                                        billRequested && 'border-2 border-rb-amber dark:border-rb-amber',
-                                        glow && 'table-alert-glow'
-                                    )}
-                                >
-                                    {/* 1. satır: ad (gerekirse iki satıra sarar) + durum rozeti. 2. satır: QR kilidi + QR/düzenle/sil.
-                                        Böylece dar kartta da ikonlar ve rozet adın üstüne binmez. Bölge adı yazılmaz: kartlar zaten
-                                        bölge başlığı ya da seçili bölge sekmesi altında. */}
-                                    <div className="flex items-start justify-between gap-2">
-                                        <span className="min-w-0 font-serif text-[21px] font-bold text-foreground leading-[1.15] line-clamp-2 wrap-anywhere" title={table.name}>
-                                            {table.name}
-                                        </span>
-                                        <span className={cn("mt-0.5 shrink-0 text-xs font-bold px-2 py-0.5 rounded-md leading-tight tracking-[0.6px] uppercase", cfg.badge)}>
-                                            {cfg.label}
-                                        </span>
-                                    </div>
-
-                                    {/* Hesap istendi: kartın en baskın öğesi (dolu şerit + simge + süre + kalın çerçeve). */}
-                                    {billRequested && (
-                                        <BillRequestedBar since={table.billRequestedAt!} now={now}
-                                            hint={<BillHintBadge paymentHint={table.billPaymentHint} splitCount={table.billSplitCount} />} />
-                                    )}
-
-                                    <div className="flex items-center justify-between gap-2">
-                                        <div className="flex min-w-0 flex-wrap gap-1">
-                                            {table.qrOrderingLocked && (
-                                                <span title="QR siparişi kilitli" className="inline-flex items-center gap-1 rounded-full bg-foreground/10 px-2 py-0.5 text-xs font-bold text-foreground">
-                                                    <Lock className="h-3 w-3" aria-hidden="true" />QR kilitli
-                                                </span>
-                                            )}
-                                        </div>
-                                        <div className="-mr-2 flex shrink-0 items-center">
-                                            <button
-                                                onClick={e => { e.stopPropagation(); setQrTable(table); }}
-                                                aria-label={`${table.name} QR kodu`}
-                                                title="Müşteri QR kodu"
-                                                className={TABLE_ICON_BTN}
-                                            >
-                                                <QrCode className="h-4 w-4" />
-                                            </button>
-                                            <button
-                                                onClick={e => { e.stopPropagation(); openEditModal(table); }}
-                                                aria-label={`${table.name} masasını düzenle`}
-                                                title="Düzenle"
-                                                className={TABLE_ICON_BTN}
-                                            >
-                                                <Pencil className="h-4 w-4" />
-                                            </button>
-                                            <button
-                                                onClick={e => { e.stopPropagation(); setDeleteTargetId(table.id); }}
-                                                aria-label={`${table.name} masasını sil`}
-                                                title="Sil"
-                                                className={cn(TABLE_ICON_BTN, "hover:text-destructive")}
-                                            >
-                                                <Trash2 className="h-4 w-4" />
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    {(qrCount > 0 || alertKind === 'call' || readyCount > 0) && (
-                                        <div className="flex flex-wrap gap-1">
-                                            {qrCount > 0 && (
-                                                <span className="inline-flex items-center gap-1 rounded-full bg-rb-gold px-2 py-0.5 text-xs font-bold text-rb-gold-foreground shadow-sm">
-                                                    <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
-                                                    {qrCount > 1 ? `${qrCount} yeni sipariş` : 'Yeni sipariş'}
-                                                </span>
-                                            )}
-                                            {alertKind === 'call' && (
-                                                <span className="inline-flex items-center rounded-full bg-rb-red px-2 py-0.5 text-xs font-bold text-rb-red-foreground">
-                                                    Garson çağırıyor
-                                                </span>
-                                            )}
-                                            {/* Genel Bakış'taki "Masa durumu" etiketiyle aynı metin, simge ve renk (TableFlags). */}
-                                            {readyCount > 0 && (
-                                                <span className="inline-flex max-w-full items-center gap-1 rounded-md border border-current/25 bg-rb-accent-bg px-1.5 py-0.5 text-xs font-bold tabular-nums text-rb-accent">
-                                                    <BellRing className="h-3 w-3 shrink-0" aria-hidden="true" />
-                                                    <span className="truncate">{readyCount} hazır, servis bekliyor</span>
-                                                </span>
-                                            )}
-                                        </div>
-                                    )}
-
-                                    <div className="flex-1 flex flex-col justify-end gap-1">
-                                        {table.status === 1 && (
-                                            <span className={cn("text-xs tracking-[0.2px] mt-1", cfg.hint)}>
-                                                ↑ Sipariş oluştur
-                                            </span>
-                                        )}
-                                        {table.status === 2 && (
-                                            <>
-                                                <div className="flex flex-wrap items-center justify-between gap-x-2 mt-1">
-                                                    <span className={cn("text-xs", cfg.hint)}>Aktif sipariş</span>
-                                                    <span className="text-sm font-bold text-foreground">{formatPrice(table.activeOrderTotal)} ₺</span>
-                                                </div>
-                                                {(table.paidAmount ?? 0) > 0 && (
-                                                    <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs font-semibold">
-                                                        <span className="text-rb-green">Ödenen {formatPrice(table.paidAmount ?? 0)} ₺</span>
-                                                        <span className="text-foreground">Kalan {formatPrice(table.activeOrderTotal - (table.paidAmount ?? 0))} ₺</span>
-                                                    </div>
-                                                )}
-                                                {/* Tek süre: masanın açık kaldığı süre; açılış saati üzerine gelince (title) görünür. */}
-                                                {(table.createdByUserName || table.occupiedSince) && (
-                                                    <div className="flex items-center justify-between gap-x-2 text-xs text-muted-foreground">
-                                                        <span className="min-w-0 truncate">
-                                                            {table.createdByUserName && <>Garson: {table.createdByUserName}</>}
-                                                        </span>
-                                                        {table.occupiedSince && (
-                                                            <span
-                                                                className="inline-flex shrink-0 items-center gap-1 tabular-nums"
-                                                                title={`Açılış: ${clockTime(table.occupiedSince)}`}
-                                                            >
-                                                                <Clock className="h-3 w-3" aria-hidden="true" />
-                                                                <span className="sr-only">Açık kalma süresi </span>
-                                                                {formatElapsed(table.occupiedSince, now)}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                )}
-                                            </>
-                                        )}
-                                        {table.status === 3 && (
-                                            <span className={cn("text-xs", cfg.hint)}>
-                                                Rezervasyon mevcut
-                                            </span>
-                                        )}
-                                    </div>
-                                </div>
-                                </DraggableTable>
-                            );
-                        })}
-                    </div>
-                </div>
-                );
-            })}
-            </div>
-            </TableDragTransferProvider>
-            )}
-
-            {/* Masa Ekle / Düzenle Modal */}
-            {isModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center">
-                    <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsModalOpen(false)} />
-                    <div className="relative bg-white dark:bg-[#26221e] rounded-2xl shadow-xl w-full max-w-md mx-4 flex flex-col overflow-hidden max-h-[calc(100dvh-2rem)] sm:max-h-[90vh]">
-                        <div className="shrink-0 px-6 pt-6 pb-4 border-b border-border flex items-center justify-between">
-                            <h2 className="text-xl font-bold text-foreground">
-                                {editTable ? 'Masayı Düzenle' : 'Masa Ekle'}
-                            </h2>
-                            <button onClick={() => setIsModalOpen(false)} className="text-muted-foreground hover:text-foreground transition-colors">
-                                <X className="h-5 w-5" />
-                            </button>
+            <QueryState
+                state={load}
+                errorTitle="Masalar yüklenemedi"
+                loading={
+                    <div className="space-y-5">
+                        <div className="flex gap-2" aria-hidden="true">
+                            <Skeleton className="h-9 w-24 rounded-full" />
+                            <Skeleton className="h-9 w-28 rounded-full" />
+                            <Skeleton className="h-9 w-24 rounded-full" />
                         </div>
-                        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5 space-y-4">
-                            <div>
-                                <label className={labelClass}>Masa Adı</label>
-                                <input
+                        <SkeletonCards
+                            count={8}
+                            className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,14.5rem),1fr))] gap-4"
+                            cardClassName="h-27 rounded-2xl"
+                        />
+                    </div>
+                }
+            >
+                {() => (
+                    <>
+                        {/* Bölge çipleri: telefonda tek satır, yatay kayar; sm ve üstünde satırlara sarar. */}
+                        <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 *:shrink-0">
+                            <Chip selected={selectedRegionId === 'all'} count={tables.length} onClick={() => setSelectedRegionId('all')}>
+                                Tümü
+                            </Chip>
+                            {regionCounts.map(({ region, count }) => {
+                                const on = selectedRegionId === region.id;
+                                return (
+                                    // Çip + düzenle/sil: görünüm Chip ile aynı (chipVariants), içinde üç ayrı düğme (MenuPage kategori çipleri gibi).
+                                    <div key={region.id} className={cn(chipVariants({ selected: on }), "gap-0.5 pr-0.5 pl-0")}>
+                                        <button
+                                            type="button"
+                                            aria-pressed={on}
+                                            onClick={() => setSelectedRegionId(region.id)}
+                                            className="flex h-full items-center gap-1.5 rounded-full pl-3.5 pr-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                                        >
+                                            {region.name}
+                                            <span className={cn("tabular-nums", on ? "opacity-75" : "text-muted-foreground")}>{count}</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => openRegionModal(region)}
+                                            aria-label={`${region.name} bölgesini düzenle`}
+                                            className={cn(
+                                                "flex size-8 items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                                                on ? "hover:bg-background/20" : "hover:bg-muted"
+                                            )}
+                                        >
+                                            <Pencil className="size-3.5" aria-hidden="true" />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setRegionDeleteTargetId(region.id)}
+                                            aria-label={`${region.name} bölgesini sil`}
+                                            className={cn(
+                                                "flex size-8 items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                                                on ? "hover:bg-background/20" : "hover:bg-muted"
+                                            )}
+                                        >
+                                            <Trash2 className="size-3.5" aria-hidden="true" />
+                                        </button>
+                                    </div>
+                                );
+                            })}
+                            {isAddingRegion ? (
+                                <div className="flex items-center gap-1">
+                                    <Input
+                                        size="sm"
+                                        autoFocus
+                                        value={newRegionName}
+                                        onChange={e => { setNewRegionName(e.target.value); if (addRegionError) setAddRegionError(''); }}
+                                        onKeyDown={e => {
+                                            if (e.key === 'Enter') handleSaveRegion();
+                                            if (e.key === 'Escape') cancelAddRegion();
+                                        }}
+                                        placeholder="Bölge adı..."
+                                        aria-label="Yeni bölge adı"
+                                        aria-invalid={addRegionError ? true : undefined}
+                                        aria-describedby={addRegionError ? 'new-region-error' : undefined}
+                                        className="w-40 rounded-full"
+                                    />
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        onClick={handleSaveRegion}
+                                        loading={savingRegion}
+                                        aria-label="Bölgeyi kaydet"
+                                        className="rounded-full text-rb-green"
+                                    >
+                                        {!savingRegion && <Check aria-hidden="true" />}
+                                    </Button>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        onClick={cancelAddRegion}
+                                        aria-label="Vazgeç"
+                                        className="rounded-full text-muted-foreground"
+                                    >
+                                        <X aria-hidden="true" />
+                                    </Button>
+                                </div>
+                            ) : (
+                                <Button
+                                    variant="secondary"
+                                    onClick={startAddRegion}
+                                    className="rounded-full border-dashed px-3.5 text-body text-muted-foreground hover:text-foreground"
+                                >
+                                    <Plus aria-hidden="true" />
+                                    Bölge Ekle
+                                </Button>
+                            )}
+                        </div>
+                        {isAddingRegion && addRegionError && (
+                            <p id="new-region-error" role="alert" className="text-label text-rb-red">{addRegionError}</p>
+                        )}
+
+                        {regions.length > 0 && (
+                            <SuggestedChips
+                                options={REGION_SUGGESTIONS}
+                                existingNames={regions.map(r => r.name)}
+                                onPick={quickAddRegion}
+                                storageKey="tables.regionSuggestionsOpen"
+                            />
+                        )}
+
+                        {tables.length === 0 && (
+                            <EmptyState
+                                icon={LayoutGrid}
+                                title={regions.length === 0 ? 'Önce bir bölge oluştur' : 'Henüz masa tanımlanmadı'}
+                                description={regions.length === 0
+                                    ? 'Salon, Bahçe gibi masa grupları. Her masa bir bölgeye bağlıdır; sık kullanılanlardan tek tıkla başla ya da kendi bölgeni yaz.'
+                                    : 'Masaları ekle; garsonlar bu masalara sipariş açar.'}
+                                quickAdds={regions.length === 0 ? { options: REGION_SUGGESTIONS, onPick: quickAddRegion } : undefined}
+                                action={regions.length === 0
+                                    ? { label: 'Kendi bölgeni ekle', onClick: startAddRegion }
+                                    : { label: 'İlk masayı ekle', onClick: openCreateModal }}
+                                hint={regions.length === 0
+                                    ? 'Kurulum listesinde 3. adım · sonra masa, kasa, personel'
+                                    : 'Kurulum listesinde 4. adım · sonra kasa, personel'}
+                            />
+                        )}
+
+                        {/* Dolu masayı başka masanın üstüne sürükleyince taşı / birleştir / yer değiştir sorulur. */}
+                        {tables.length > 0 && tables.some(t => t.status === 2) && (
+                            <p className="text-xs text-muted-foreground">
+                                <span className="sm:hidden">İpucu: dolu masayı basılı tutup başka masaya bırakın; taşıma, birleştirme ya da yer değiştirme sorulur.</span>
+                                <span className="hidden sm:inline">İpucu: dolu masayı tutup başka masanın üstüne bırakın (telefonda basılı tutun); taşıma, birleştirme ya da yer değiştirme sorulur. Sırayı değiştirmek için "Düzenle".</span>
+                            </p>
+                        )}
+                        {tables.length > 0 && (
+                            <TableDragTransferProvider tables={tables} enabled onDone={() => { void refreshTables(); }}>
+                                <div className="space-y-5">
+                                    {tableGroups.map(group => (
+                                        <div key={group.region?.id ?? 'all'} className="space-y-3">
+                                            {showRegionSections && (
+                                                <h2 className="text-label font-semibold text-muted-foreground">
+                                                    {group.region?.name} <span className="tabular-nums">({group.tables.length})</span>
+                                                </h2>
+                                            )}
+                                            {group.tables.length === 0 && (
+                                                <SearchEmptyState
+                                                    noun="masa"
+                                                    title="Bu bölgede masa yok"
+                                                    description="Masa eklerken bu bölgeyi seç ya da tüm masalara dön."
+                                                    onClear={() => setSelectedRegionId('all')}
+                                                    clearLabel="Tüm masaları göster"
+                                                />
+                                            )}
+                                            {/* Sütun sayısı alan genişliğine göre: kart en az 13rem (208 px); daha dar alanda tek sütun. */}
+                                            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,14.5rem),1fr))] gap-4">
+                                                {group.tables.map(table => {
+                                                    const cfg = STATUS_CARD[table.status as 1 | 2 | 3] ?? STATUS_CARD[1];
+                                                    const qrCount = qrByTable.get(table.id) ?? 0;
+                                                    const alertKind = tableAlertOf(table.id);
+                                                    // Kartın "yanması" (index.css: .table-alert-glow): QR sipariş altın, çağrı kırmızı, hesap bilgi rengi.
+                                                    const glow = qrCount > 0 ? 'qr' : alertKind;
+                                                    const billRequested = table.status === 2 && !!table.billRequestedAt;
+                                                    const readyCount = table.status === 2 ? table.readyItemCount ?? 0 : 0;
+                                                    const cardLabel = [
+                                                        table.name,
+                                                        cfg.label,
+                                                        table.status === 2 ? `${formatPrice(table.activeOrderTotal)} ₺` : null,
+                                                        billRequested ? 'hesap istendi' : null,
+                                                        qrCount > 0 ? `${qrCount} yeni QR sipariş` : null,
+                                                        alertKind === 'call' ? 'garson çağırıyor' : null,
+                                                        readyCount > 0 ? `${readyCount} ürün servis bekliyor` : null,
+                                                        table.qrOrderingLocked ? 'QR siparişi kilitli' : null,
+                                                    ].filter(Boolean).join(', ');
+                                                    return (
+                                                        <DraggableTable key={table.id} table={table} className="grid min-w-0 rounded-2xl">
+                                                            {/* Kartın tamamı tek tıklanabilir yüzey: altta tam kaplayan <button> (odak halkalı); QR/düzenle/sil
+                                                                düğmeleri onun üstünde (z-10). İç içe düğme olmasın diye kart <div>. */}
+                                                            <div
+                                                                data-glow={glow ?? undefined}
+                                                                className={cn(
+                                                                    "relative min-w-0 rounded-2xl border p-4 flex flex-col gap-2 min-h-36",
+                                                                    "transition-all duration-150 hover:-translate-y-0.75 hover:shadow-md active:scale-[0.98]",
+                                                                    cfg.bg, cfg.border,
+                                                                    // Hesap istenen masa ızgarada uzaktan seçilsin: kalın amber çerçeve (yanıp sönen halka varsa o öndedir).
+                                                                    billRequested && 'border-2 border-rb-amber',
+                                                                    glow && 'table-alert-glow'
+                                                                )}
+                                                            >
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleTableClick(table)}
+                                                                    aria-label={cardLabel}
+                                                                    title={table.name}
+                                                                    className="absolute inset-0 cursor-pointer rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                                                                />
+                                                                {/* 1. satır: ad (gerekirse iki satıra sarar) + durum rozeti. 2. satır: QR kilidi + QR/düzenle/sil.
+                                                                    Böylece dar kartta da ikonlar ve rozet adın üstüne binmez. Bölge adı yazılmaz: kartlar zaten
+                                                                    bölge başlığı ya da seçili bölge çipi altında. */}
+                                                                <div className="flex items-start justify-between gap-2">
+                                                                    <span className="min-w-0 font-serif text-title font-bold text-foreground leading-tight line-clamp-2 wrap-anywhere">
+                                                                        {table.name}
+                                                                    </span>
+                                                                    <Badge variant={cfg.badge} className="mt-0.5 font-semibold">
+                                                                        {cfg.label}
+                                                                    </Badge>
+                                                                </div>
+
+                                                                {/* Hesap istendi: kartın en baskın öğesi (dolu şerit + simge + süre + kalın çerçeve). */}
+                                                                {billRequested && (
+                                                                    <BillRequestedBar since={table.billRequestedAt!} now={now}
+                                                                        hint={<BillHintBadge paymentHint={table.billPaymentHint} splitCount={table.billSplitCount} />} />
+                                                                )}
+
+                                                                {table.qrOrderingLocked && (
+                                                                    <div className="flex min-w-0 flex-wrap gap-1">
+                                                                        <Badge variant="neutral" className="font-semibold text-foreground">
+                                                                            <Lock aria-hidden="true" />QR kilitli
+                                                                        </Badge>
+                                                                    </div>
+                                                                )}
+
+                                                                {(qrCount > 0 || alertKind === 'call' || readyCount > 0) && (
+                                                                    <div className="flex flex-wrap gap-1">
+                                                                        {qrCount > 0 && (
+                                                                            <span className="inline-flex items-center gap-1 rounded-full bg-rb-gold px-2 py-0.5 text-xs font-semibold text-rb-gold-foreground">
+                                                                                <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                                                                                {qrCount > 1 ? `${qrCount} yeni sipariş` : 'Yeni sipariş'}
+                                                                            </span>
+                                                                        )}
+                                                                        {alertKind === 'call' && (
+                                                                            <span className="inline-flex items-center rounded-full bg-rb-red px-2 py-0.5 text-xs font-semibold text-rb-red-foreground">
+                                                                                Garson çağırıyor
+                                                                            </span>
+                                                                        )}
+                                                                        {/* Genel Bakış'taki "Masa durumu" etiketiyle aynı metin, simge ve renk (DashboardTablesShared: rb-info). */}
+                                                                        {readyCount > 0 && (
+                                                                            <Badge variant="info" className="max-w-full font-semibold tabular-nums">
+                                                                                <BellRing aria-hidden="true" />
+                                                                                <span className="truncate">{readyCount} hazır, servis bekliyor</span>
+                                                                            </Badge>
+                                                                        )}
+                                                                    </div>
+                                                                )}
+
+                                                                {/* Alt satır: masa bilgisi solda, işlemler (⋯) sağ altta aynı hizada. */}
+                                                                <div className="flex-1 flex items-end gap-1">
+                                                                <div className="min-w-0 flex-1 flex flex-col justify-end gap-1">
+                                                                    {table.status === 1 && (
+                                                                        <span className={cn("text-label mt-1", cfg.hint)}>
+                                                                            ↑ Sipariş oluştur
+                                                                        </span>
+                                                                    )}
+                                                                    {/* Dolu masa: bilgiler alt alta (tutar, ödenen/kalan, garson, süre); yan yana sıkışmasın.
+                                                                        "Dolu" rozeti durumu zaten söylüyor; "Aktif sipariş" yalnız ekran okuyucuya. */}
+                                                                    {table.status === 2 && (
+                                                                        <div className="mt-1 flex min-w-0 flex-col gap-0.5">
+                                                                            <span className="text-title font-bold leading-tight tabular-nums text-foreground">
+                                                                                <span className="sr-only">Aktif sipariş </span>{formatPrice(table.activeOrderTotal)} ₺
+                                                                            </span>
+                                                                            {(table.paidAmount ?? 0) > 0 && (
+                                                                                <span className="text-label font-semibold tabular-nums">
+                                                                                    <span className="text-rb-green">Ödenen {formatPrice(table.paidAmount ?? 0)} ₺</span>
+                                                                                    <span className="text-muted-foreground"> · </span>
+                                                                                    <span className="text-foreground">Kalan {formatPrice(table.activeOrderTotal - (table.paidAmount ?? 0))} ₺</span>
+                                                                                </span>
+                                                                            )}
+                                                                            {table.createdByUserName && (
+                                                                                <span className="min-w-0 truncate text-label text-muted-foreground">
+                                                                                    Garson: {table.createdByUserName}
+                                                                                </span>
+                                                                            )}
+                                                                            {/* Tek süre: masanın açık kaldığı süre; açılış saati ekran okuyucuya da okunur. */}
+                                                                            {table.occupiedSince && (
+                                                                                <span className="inline-flex items-center gap-1 text-label tabular-nums text-muted-foreground">
+                                                                                    <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                                                                                    <span className="sr-only">Açılış {formatTime(table.occupiedSince)}, açık kalma süresi </span>
+                                                                                    {formatElapsed(table.occupiedSince, now)}
+                                                                                </span>
+                                                                            )}
+                                                                        </div>
+                                                                    )}
+                                                                    {table.status === 3 && (
+                                                                        <span className={cn("text-label", cfg.hint)}>
+                                                                            Rezervasyon mevcut
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                                    {/* QR / düzenle / sil tek "⋯" menüsünde: kartın kendisi masayı açar, yanlışlıkla silme ya da
+                                                                        QR penceresi açma olmasın (üç ikon kartın dokunulan yerine çok yakındı). */}
+                                                                    <div className="relative z-10 -mb-2 -mr-2 flex shrink-0">
+                                                                        <DropdownMenu>
+                                                                            <DropdownMenuTrigger asChild>
+                                                                                <Button
+                                                                                    variant="ghost"
+                                                                                    size="icon"
+                                                                                    onClick={e => e.stopPropagation()}
+                                                                                    aria-label={`${table.name} için işlemler`}
+                                                                                    title="QR, düzenle, sil"
+                                                                                    className={TABLE_ICON_BTN}
+                                                                                >
+                                                                                    <MoreHorizontal aria-hidden="true" />
+                                                                                </Button>
+                                                                            </DropdownMenuTrigger>
+                                                                            <DropdownMenuContent align="end" sideOffset={6} className="w-48" onClick={e => e.stopPropagation()}>
+                                                                                <DropdownMenuItem onSelect={() => setQrTable(table)} className="min-h-11 gap-2.5 cursor-pointer">
+                                                                                    <QrCode className="w-4 h-4" aria-hidden="true" />
+                                                                                    Müşteri QR kodu
+                                                                                </DropdownMenuItem>
+                                                                                <DropdownMenuItem onSelect={() => openEditModal(table)} className="min-h-11 gap-2.5 cursor-pointer">
+                                                                                    <Pencil className="w-4 h-4" aria-hidden="true" />
+                                                                                    Düzenle
+                                                                                </DropdownMenuItem>
+                                                                                <DropdownMenuSeparator />
+                                                                                <DropdownMenuItem onSelect={() => setDeleteTargetId(table.id)} className="min-h-11 gap-2.5 cursor-pointer text-rb-red focus:text-rb-red">
+                                                                                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                                                                                    Sil
+                                                                                </DropdownMenuItem>
+                                                                            </DropdownMenuContent>
+                                                                        </DropdownMenu>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </DraggableTable>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </TableDragTransferProvider>
+                        )}
+                    </>
+                )}
+            </QueryState>
+
+            {/* Masa Ekle / Düzenle */}
+            {isModalOpen && (
+                <Modal onClose={closeTableModal} dirty={tableFormDirty || savingTable}>
+                    <ModalPanel size="md">
+                        <ModalHeader title={editTable ? 'Masayı Düzenle' : 'Masa Ekle'} onClose={closeTableModal} closeDisabled={savingTable} />
+                        <ModalBody>
+                            <Field label="Masa Adı" error={fieldErrors.name} required>
+                                <Input
                                     ref={tableNameInputRef}
-                                    className={cn(inputClass, fieldErrors.name && "border-destructive")}
                                     value={newTableName}
                                     onChange={e => setNewTableName(e.target.value)}
                                     onKeyDown={e => e.key === 'Enter' && handleSubmit(!editTable)}
                                     placeholder="Masa 1"
                                     autoFocus
                                 />
-                                {fieldErrors.name && <p className="text-xs text-destructive mt-1">{fieldErrors.name}</p>}
-                            </div>
-                            <div>
-                                <label className={labelClass}>Bölge</label>
-                                <select
-                                    className={cn(inputClass, fieldErrors.regionId && "border-destructive")}
+                            </Field>
+                            <Field label="Bölge" error={fieldErrors.regionId} required>
+                                <NativeSelect
                                     value={newTableRegionId ?? ''}
                                     onChange={e => setNewTableRegionId(e.target.value || null)}
                                 >
@@ -1167,98 +1264,63 @@ export default function Tables() {
                                     {regions.map(r => (
                                         <option key={r.id} value={r.id}>{r.name}</option>
                                     ))}
-                                </select>
-                                {fieldErrors.regionId && <p className="text-xs text-destructive mt-1">{fieldErrors.regionId}</p>}
-                            </div>
-                            <div>
-                                <label htmlFor="masa-kapasite" className={labelClass}>Kaç kişilik? <span className="font-normal text-muted-foreground">(isteğe bağlı)</span></label>
-                                <input
-                                    id="masa-kapasite"
-                                    type="number"
+                                </NativeSelect>
+                            </Field>
+                            <Field
+                                label="Kaç kişilik?"
+                                error={fieldErrors.capacity}
+                                hint="İsteğe bağlı. Online rezervasyonda masa kartında görünür; kişi sayısına dar gelen masa seçilemez."
+                            >
+                                <Input
+                                    type="text"
                                     inputMode="numeric"
-                                    min={1}
-                                    max={50}
-                                    className={cn(inputClass, fieldErrors.capacity && "border-destructive")}
+                                    className="tabular-nums"
                                     value={newTableCapacity}
                                     onChange={e => setNewTableCapacity(e.target.value)}
                                     onKeyDown={e => e.key === 'Enter' && handleSubmit(!editTable)}
                                     placeholder="ör. 4"
                                 />
-                                {fieldErrors.capacity
-                                    ? <p className="text-xs text-destructive mt-1">{fieldErrors.capacity}</p>
-                                    : <p className="text-xs text-muted-foreground mt-1">Online rezervasyonda masa kartında görünür; kişi sayısına dar gelen masa seçilemez.</p>}
-                            </div>
-                        </div>
-                        <div className="shrink-0 px-6 py-4 border-t border-border flex items-center justify-end gap-3">
-                            <button
-                                onClick={() => setIsModalOpen(false)}
-                                className="px-4 py-2 text-sm rounded-lg border border-border text-foreground hover:bg-muted transition-colors"
-                            >
-                                İptal
-                            </button>
+                            </Field>
+                        </ModalBody>
+                        <ModalFooter>
+                            <Button variant="secondary" size="lg" onClick={closeTableModal} disabled={savingTable}>İptal</Button>
                             {!editTable && (
-                                <button
-                                    onClick={() => handleSubmit(true)}
-                                    className="px-4 py-2 text-sm rounded-lg border border-border text-foreground hover:bg-muted transition-colors"
-                                >
+                                <Button variant="secondary" size="lg" onClick={() => handleSubmit(true)} disabled={savingTable}>
                                     Kaydet ve yeni ekle
-                                </button>
+                                </Button>
                             )}
-                            <button
-                                onClick={() => handleSubmit()}
-                                className="px-4 py-2 text-sm rounded-lg bg-rb-gold hover:opacity-90 text-rb-gold-foreground font-medium transition-colors"
-                            >
+                            <Button variant="primary" size="lg" onClick={() => handleSubmit()} loading={savingTable}>
                                 Kaydet
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                            </Button>
+                        </ModalFooter>
+                    </ModalPanel>
+                </Modal>
             )}
 
-            {/* Bölge Ekle Modal */}
+            {/* Bölgeyi Düzenle */}
             {isRegionModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center">
-                    <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsRegionModalOpen(false)} />
-                    <div className="relative bg-white dark:bg-[#26221e] rounded-2xl shadow-xl w-full max-w-md mx-4 flex flex-col overflow-hidden max-h-[calc(100dvh-2rem)] sm:max-h-[90vh]">
-                        <div className="shrink-0 px-6 pt-6 pb-4 border-b border-border flex items-center justify-between">
-                            <h2 className="text-xl font-bold text-foreground">
-                                {editRegion ? 'Bölgeyi Düzenle' : 'Bölge Ekle'}
-                            </h2>
-                            <button onClick={() => setIsRegionModalOpen(false)} className="text-muted-foreground hover:text-foreground transition-colors">
-                                <X className="h-5 w-5" />
-                            </button>
-                        </div>
-                        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-                            <div>
-                                <label className={labelClass}>Bölge Adı</label>
-                                <input
-                                    className={cn(inputClass, regionFieldError && "border-destructive")}
+                <Modal onClose={closeRegionModal} dirty={newRegionName !== (editRegion?.name ?? '') || savingRegion}>
+                    <ModalPanel size="md">
+                        <ModalHeader title={editRegion ? 'Bölgeyi Düzenle' : 'Bölge Ekle'} onClose={closeRegionModal} closeDisabled={savingRegion} />
+                        <ModalBody>
+                            <Field label="Bölge Adı" error={regionFieldError || undefined} required>
+                                <Input
                                     value={newRegionName}
                                     onChange={e => setNewRegionName(e.target.value)}
                                     placeholder="İç Mekan"
                                     autoFocus
                                     onKeyDown={e => e.key === 'Enter' && handleSaveRegion()}
                                 />
-                                {regionFieldError && <p className="text-xs text-destructive mt-1">{regionFieldError}</p>}
-                            </div>
-                        </div>
-                        <div className="shrink-0 px-6 py-4 border-t border-border flex items-center justify-end gap-3">
-                            <button
-                                onClick={() => setIsRegionModalOpen(false)}
-                                className="px-4 py-2 text-sm rounded-lg border border-border text-foreground hover:bg-muted transition-colors"
-                            >
-                                İptal
-                            </button>
-                            <button
-                                onClick={handleSaveRegion}
-                                disabled={savingRegion}
-                                className="px-4 py-2 text-sm rounded-lg bg-rb-gold hover:opacity-90 text-rb-gold-foreground font-medium transition-colors disabled:opacity-60"
-                            >
-                                {savingRegion ? 'Kaydediliyor...' : 'Kaydet'}
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                            </Field>
+                        </ModalBody>
+                        <ModalFooter>
+                            <Button variant="secondary" size="lg" onClick={closeRegionModal} disabled={savingRegion}>İptal</Button>
+                            <Button variant="primary" size="lg" onClick={handleSaveRegion} loading={savingRegion}>
+                                Kaydet
+                            </Button>
+                        </ModalFooter>
+                    </ModalPanel>
+                </Modal>
             )}
 
             {qrTable && <TableQrModal table={qrTable} onClose={() => setQrTable(null)} />}
@@ -1285,7 +1347,7 @@ export default function Tables() {
                     <AlertDialogFooter>
                         <AlertDialogCancel>İptal</AlertDialogCancel>
                         {!regionDeleteError && (
-                            <Button variant="destructive" onClick={handleDeleteRegion}>Sil</Button>
+                            <Button variant="danger" onClick={handleDeleteRegion}>Sil</Button>
                         )}
                     </AlertDialogFooter>
                 </AlertDialogContent>
@@ -1303,33 +1365,27 @@ export default function Tables() {
                     <AlertDialogFooter>
                         <AlertDialogCancel>İptal</AlertDialogCancel>
                         {!tableDeleteError && (
-                            <Button variant="destructive" onClick={handleDelete}>Sil</Button>
+                            <Button variant="danger" onClick={handleDelete}>Sil</Button>
                         )}
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
 
-            {/* Masa Paneli — sağdan kayan panel, waiter panelindeki tasarım/mantığın aynısı */}
-            {selectedTable && (
-                <>
-                    <div
-                        className="fixed inset-0 z-60 bg-black/55 backdrop-blur-sm animate-in fade-in duration-200"
-                        onClick={closePanel}
-                    />
-                    <div className="fixed top-0 right-0 bottom-0 z-70 w-full md:w-190 shadow-2xl animate-in slide-in-from-right duration-300 bg-background flex flex-col">
-                        {/* Header */}
-                        <div className="px-6 pt-5 pb-4 border-b shrink-0">
+            {/* Masa Paneli — sağdan açılan panel (Modal kabuğu: odak tuzağı, Escape, ekran okuyucu); garson panelinin mantığı. */}
+            {selectedTable && panelStatus && (
+                <Modal variant="sheet" onClose={closePanel} dirty={panelDirty} overlayClassName="z-60">
+                    <ModalPanel variant="sheet" className="w-full bg-background md:w-190">
+                        {/* Başlık */}
+                        <div className="shrink-0 border-b border-border px-6 pt-5 pb-4">
                             <div className="flex items-start justify-between gap-3">
                                 <div className="min-w-0">
-                                    <h2 className="text-2xl font-serif font-bold text-foreground wrap-anywhere">{selectedTable.name}</h2>
+                                    <ModalTitle className="font-serif text-heading font-bold text-foreground wrap-anywhere">{selectedTable.name}</ModalTitle>
                                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                                        <span className={`text-xs font-bold px-2 py-0.5 rounded-md ${(PANEL_STATUS_CONFIG[selectedTable.status] ?? PANEL_STATUS_CONFIG[1]).cls}`}>
-                                            {(PANEL_STATUS_CONFIG[selectedTable.status] ?? PANEL_STATUS_CONFIG[1]).label}
-                                        </span>
+                                        <Badge variant={panelStatus.variant} size="lg">{panelStatus.label}</Badge>
                                         {selectedTable.qrOrderingLocked && (
-                                            <span className="inline-flex items-center gap-1 rounded-md bg-foreground/10 px-2 py-0.5 text-xs font-bold text-foreground">
-                                                <Lock className="h-3 w-3" aria-hidden="true" />QR siparişi kilitli
-                                            </span>
+                                            <Badge variant="neutral" size="lg" className="text-foreground">
+                                                <Lock aria-hidden="true" />QR siparişi kilitli
+                                            </Badge>
                                         )}
                                     </div>
                                 </div>
@@ -1337,16 +1393,17 @@ export default function Tables() {
                                     {/* Seyrek ve geri alınamayan işlemler: QR kilidi, siparişi iptal. Ana işlemlerin (Ödeme Al) yanında değil. */}
                                     <DropdownMenu>
                                         <DropdownMenuTrigger asChild>
-                                            <button
-                                                type="button"
+                                            <Button
+                                                variant="ghost"
+                                                size="icon-lg"
                                                 aria-label="Masa işlemleri"
                                                 title="Masa işlemleri"
-                                                className="flex h-10 w-10 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                className="text-muted-foreground pointer-coarse:size-11"
                                             >
-                                                <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
-                                            </button>
+                                                <MoreHorizontal className="size-5" aria-hidden="true" />
+                                            </Button>
                                         </DropdownMenuTrigger>
-                                        {/* Panel z-70'te; menü onun üstünde açılmalı. */}
+                                        {/* Panel z-60'ta; menü onun üstünde açılmalı. */}
                                         <DropdownMenuContent align="end" sideOffset={6} className="z-90 w-64">
                                             <DropdownMenuItem
                                                 disabled={savingQrLock}
@@ -1380,29 +1437,31 @@ export default function Tables() {
                                             )}
                                         </DropdownMenuContent>
                                     </DropdownMenu>
-                                    <button onClick={closePanel} aria-label="Paneli kapat" className="flex h-10 w-10 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                                        <X className="w-5 h-5" />
-                                    </button>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon-lg"
+                                        onClick={closePanel}
+                                        aria-label="Paneli kapat"
+                                        className="text-muted-foreground pointer-coarse:size-11"
+                                    >
+                                        <X className="size-5" aria-hidden="true" />
+                                    </Button>
                                 </div>
                             </div>
                         </div>
 
                         {/* Hesap istendi: panelin en üstünde, hangi sekme açık olursa olsun. */}
-                        {selectedTable.status === 2 && (selectedTable.billRequestedAt ?? tableOrder?.billRequestedAt) && (
-                            <div className="shrink-0 border-b px-6 py-3">
+                        {panelBillSince && (
+                            <div className="shrink-0 border-b border-border px-6 py-3">
                                 <BillRequestedBar
                                     variant="panel"
-                                    since={(selectedTable.billRequestedAt ?? tableOrder?.billRequestedAt)!}
+                                    since={panelBillSince}
                                     now={now}
                                     hint={<BillHintBadge paymentHint={selectedTable.billPaymentHint ?? tableOrder?.billPaymentHint} splitCount={selectedTable.billSplitCount ?? tableOrder?.billSplitCount} />}
                                     action={tableOrder && tableOrder.orderItems.length > 0 && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setPaymentOrder(tableOrder)}
-                                            className="min-h-10 shrink-0 rounded-lg bg-background px-3.5 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                        >
+                                        <Button variant="secondary" onClick={() => setPaymentOrder(tableOrder)} className="shrink-0 font-semibold">
                                             Ödeme Al
-                                        </button>
+                                        </Button>
                                     )}
                                 />
                             </div>
@@ -1410,7 +1469,7 @@ export default function Tables() {
 
                         {/* Bu masanın onay bekleyen QR siparişleri: panelin en üstünde Onayla/Reddet. */}
                         {(qrByTable.get(selectedTable.id) ?? 0) > 0 && (
-                            <div className="shrink-0 max-h-[45vh] overflow-y-auto border-b px-6 py-4">
+                            <div className="shrink-0 max-h-[45vh] overflow-y-auto border-b border-border px-6 py-4">
                                 <CustomerOrderRequests
                                     requests={orderRequests.filter(r => r.tableId === selectedTable.id)}
                                     title="Onay bekleyen QR sipariş"
@@ -1426,37 +1485,41 @@ export default function Tables() {
                             </div>
                         )}
 
-                        {/* Tabs */}
-                        <div className="flex border-b shrink-0">
-                            {visibleTabs.map(tab => (
-                                <button
-                                    key={tab}
-                                    onClick={() => setActiveTab(tab)}
-                                    className={`flex-1 py-3 text-sm font-medium transition-colors ${
-                                        activeTab === tab
-                                            ? 'text-foreground border-b-2 border-rb-accent'
-                                            : 'text-muted-foreground hover:text-foreground'
-                                    }`}
-                                >
-                                    {tab === 'orders' ? 'Siparişler' : tab === 'new-order' ? 'Yeni Sipariş' : 'Rezervasyon'}
-                                </button>
-                            ))}
-                        </div>
+                        {/* Sekmeler */}
+                        <Tabs value={activeTab} onValueChange={value => setActiveTab(value as PanelTab)} className="min-h-0 flex-1 flex-col gap-0">
+                            <TabsList
+                                variant="line"
+                                className="w-full shrink-0 border-b border-border px-4 group-data-horizontal/tabs:h-auto [&>[data-slot=tabs-trigger]]:h-11 [&>[data-slot=tabs-trigger]]:text-body"
+                            >
+                                {visibleTabs.map(tab => (
+                                    <TabsTrigger key={tab} value={tab}>
+                                        {tab === 'orders' ? 'Siparişler' : tab === 'new-order' ? 'Yeni Sipariş' : 'Rezervasyon'}
+                                    </TabsTrigger>
+                                ))}
+                            </TabsList>
 
-                        {/* İçerik */}
+                            <TabsContent value={activeTab} className="flex min-h-0 flex-col text-body">
                         {panelLoading ? (
-                            <div className="flex-1 flex items-center justify-center text-muted-foreground text-sm">
-                                Yükleniyor...
+                            <div className="flex-1 overflow-hidden px-4 py-4">
+                                <SkeletonList rows={5} />
+                            </div>
+                        ) : panelError ? (
+                            <div className="flex-1 overflow-y-auto px-4 py-4">
+                                <PageError
+                                    title="Masa bilgileri yüklenemedi"
+                                    message={getApiErrorMessage(panelError, 'Bağlantınızı kontrol edip tekrar deneyin.')}
+                                    onRetry={retryPanel}
+                                />
                             </div>
                         ) : activeTab === 'new-order' ? (
                             <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
-                                {/* Sol: Kategori pilleri + Ürün listesi */}
+                                {/* Sol: Kategori çipleri + Ürün listesi */}
                                 <div className="flex-1 flex flex-col overflow-hidden min-h-0 min-w-0">
                                     {/* Ürün araması: tüm kategorilerde, Türkçe harf/aksan duyarsız ("cay" → "Çay"); Esc temizler. */}
                                     <div className="shrink-0 px-4 pt-3">
                                         <div className="relative">
                                             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                                            <input
+                                            <Input
                                                 type="search"
                                                 value={productQuery}
                                                 onChange={e => setProductQuery(e.target.value)}
@@ -1471,50 +1534,41 @@ export default function Tables() {
                                                 aria-label="Ürün ara (tüm kategorilerde)"
                                                 enterKeyHint="search"
                                                 autoComplete="off"
-                                                className="h-11 w-full rounded-xl border bg-background pl-9 pr-11 text-sm outline-none focus:ring-2 focus:ring-ring md:h-10 [&::-webkit-search-cancel-button]:hidden"
+                                                className="pl-9 pr-11 pointer-coarse:h-11 [&::-webkit-search-cancel-button]:hidden"
                                             />
                                             {productQuery && (
-                                                <button
-                                                    type="button"
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
                                                     onClick={() => setProductQuery('')}
                                                     aria-label="Aramayı temizle"
-                                                    className="absolute right-0.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-9 md:w-9"
+                                                    className="absolute right-0.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-coarse:size-10"
                                                 >
-                                                    <X className="h-4 w-4" aria-hidden="true" />
-                                                </button>
+                                                    <X aria-hidden="true" />
+                                                </Button>
                                             )}
                                         </div>
                                     </div>
-                                    {/* Kategori pilleri: sığmayan alt satıra geçer (yatay kaydırma tekerlekle yapılamıyordu); çok kategoride
-                                        alan sınırlı kalır ve dikey kayar. Arama yazılıyken seçim yok sayılır; bir pile basmak aramayı temizler. */}
-                                    <div className="flex max-h-28 flex-wrap gap-2 overflow-y-auto px-4 py-3 shrink-0 border-b">
+                                    {/* Kategori çipleri: sığmayan alt satıra geçer (yatay kaydırma tekerlekle yapılamıyordu); çok kategoride
+                                        alan sınırlı kalır ve dikey kayar. Arama yazılıyken seçim yok sayılır; bir çipe basmak aramayı temizler. */}
+                                    <div className="flex max-h-28 flex-wrap gap-2 overflow-y-auto px-4 py-3 shrink-0 border-b border-border">
                                         {/* Tümü: kategori filtresi yok (selectedCategoryId null). */}
-                                        <button
-                                            type="button"
+                                        <Chip
+                                            size="sm"
+                                            selected={!foldedProductQuery && selectedCategoryId === null}
                                             onClick={() => { setSelectedCategoryId(null); setProductQuery(''); }}
-                                            aria-pressed={!foldedProductQuery && selectedCategoryId === null}
-                                            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                                                !foldedProductQuery && selectedCategoryId === null
-                                                    ? 'bg-rb-accent text-rb-accent-foreground'
-                                                    : 'bg-muted text-muted-foreground hover:bg-muted/70'
-                                            }`}
                                         >
                                             Tümü
-                                        </button>
+                                        </Chip>
                                         {pickerCategories.map(cat => (
-                                            <button
+                                            <Chip
                                                 key={cat.id}
-                                                type="button"
+                                                size="sm"
+                                                selected={!foldedProductQuery && selectedCategoryId === cat.id}
                                                 onClick={() => { setSelectedCategoryId(cat.id); setProductQuery(''); }}
-                                                aria-pressed={!foldedProductQuery && selectedCategoryId === cat.id}
-                                                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                                                    !foldedProductQuery && selectedCategoryId === cat.id
-                                                        ? 'bg-rb-accent text-rb-accent-foreground'
-                                                        : 'bg-muted text-muted-foreground hover:bg-muted/70'
-                                                }`}
                                             >
                                                 {cat.name}
-                                            </button>
+                                            </Chip>
                                         ))}
                                     </div>
 
@@ -1526,54 +1580,72 @@ export default function Tables() {
                                             </p>
                                         )}
                                         {filteredProducts.length === 0 ? (
-                                            <p className="text-center text-muted-foreground text-sm py-8">
+                                            <p className="text-center text-muted-foreground text-body py-8">
                                                 {foldedProductQuery ? 'Aramaya uyan ürün yok' : 'Ürün bulunamadı'}
                                             </p>
                                         ) : (
                                             filteredProducts.map(product => {
                                                 const cartItem = newItems.find(i => i.productId === product.id);
                                                 const qty = cartItem?.quantity ?? 0;
+                                                const info = (
+                                                    <>
+                                                        {product.imageUrl ? (
+                                                            <img
+                                                                src={product.imageUrl}
+                                                                alt=""
+                                                                loading="lazy"
+                                                                className="h-12 w-12 rounded-lg object-cover shrink-0"
+                                                            />
+                                                        ) : (
+                                                            <span className="h-12 w-12 rounded-lg bg-muted flex items-center justify-center shrink-0">
+                                                                <ImageIcon className="h-5 w-5 text-muted-foreground/40" aria-hidden="true" />
+                                                            </span>
+                                                        )}
+                                                        <span className="min-w-0">
+                                                            <span className="block text-body font-medium text-foreground truncate">{product.name}</span>
+                                                            <span className="mt-0.5 block text-label tabular-nums text-muted-foreground">{formatPrice(product.price)} ₺</span>
+                                                        </span>
+                                                    </>
+                                                );
                                                 return (
-                                                    <div key={product.id} className="flex items-start justify-between gap-3 py-3.5 border-b last:border-0">
-                                                        <div
-                                                            className={`min-w-0 flex-1 ${qty > 0 ? 'cursor-pointer' : ''}`}
-                                                            onClick={() => { if (qty > 0 && cartNoteEditorFor !== product.id) setCartNoteEditorFor(product.id); }}
-                                                        >
-                                                            <div className="flex items-center gap-3 min-w-0">
-                                                                {product.imageUrl ? (
-                                                                    <img
-                                                                        src={product.imageUrl}
-                                                                        alt={product.name}
-                                                                        loading="lazy"
-                                                                        className="h-12 w-12 rounded-lg object-cover shrink-0"
-                                                                    />
-                                                                ) : (
-                                                                    <div className="h-12 w-12 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                                                                        <ImageIcon className="h-5 w-5 text-muted-foreground/40" />
-                                                                    </div>
-                                                                )}
-                                                                <div className="min-w-0">
-                                                                    <p className="text-sm font-medium text-foreground truncate">{product.name}</p>
-                                                                    <p className="text-xs text-muted-foreground mt-0.5">{formatPrice(product.price)} ₺</p>
-                                                                </div>
-                                                            </div>
+                                                    <div key={product.id} className="flex items-start justify-between gap-3 py-3.5 border-b border-border last:border-0">
+                                                        <div className="min-w-0 flex-1">
+                                                            {/* Sepetteki ürüne basınca ürün notu alanı açılır. */}
+                                                            {qty > 0 ? (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setCartNoteEditorFor(product.id)}
+                                                                    className="flex w-full min-w-0 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                                                                >
+                                                                    {info}
+                                                                </button>
+                                                            ) : (
+                                                                <div className="flex items-center gap-3 min-w-0">{info}</div>
+                                                            )}
                                                             {qty > 0 && (
                                                                 <div className="mt-1.5 ml-15">
                                                                     {cartNoteEditorFor === product.id ? (
-                                                                        <input
+                                                                        <Input
+                                                                            size="sm"
                                                                             autoFocus
                                                                             value={cartItem?.note ?? ''}
                                                                             onChange={e => updateNewItemNote(product.id, e.target.value)}
                                                                             onBlur={() => setCartNoteEditorFor(null)}
                                                                             onKeyDown={e => { if (e.key === 'Enter') setCartNoteEditorFor(null); }}
-                                                                            onClick={e => e.stopPropagation()}
                                                                             placeholder="Ürün notu (örn. az pişmiş)"
-                                                                            className="w-full rounded-lg border bg-background px-2.5 py-1.5 text-xs outline-none focus:ring-2 focus:ring-ring"
+                                                                            aria-label={`${product.name} ürün notu`}
                                                                         />
-                                                                    ) : cartItem?.note ? (
-                                                                        <p className="text-xs text-rb-amber truncate">Not: {cartItem.note}</p>
                                                                     ) : (
-                                                                        <p className="text-xs text-muted-foreground/40">Not eklemek için tıklayın</p>
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => setCartNoteEditorFor(product.id)}
+                                                                            className={cn(
+                                                                                "block max-w-full truncate rounded-sm text-left text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                                                                                cartItem?.note ? "text-rb-amber" : "text-muted-foreground hover:text-foreground"
+                                                                            )}
+                                                                        >
+                                                                            {cartItem?.note ? `Not: ${cartItem.note}` : 'Not eklemek için tıklayın'}
+                                                                        </button>
                                                                     )}
                                                                 </div>
                                                             )}
@@ -1581,25 +1653,28 @@ export default function Tables() {
                                                         <div className="flex items-center gap-2 shrink-0">
                                                             {qty > 0 && (
                                                                 <>
-                                                                    <button
-                                                                        type="button"
+                                                                    <Button
+                                                                        variant="secondary"
+                                                                        size="icon-touch"
                                                                         onClick={() => decreaseNewItem(product.id)}
                                                                         aria-label={`${product.name} adedini azalt`}
-                                                                        className="w-11 h-11 rounded-full border border-border flex items-center justify-center text-muted-foreground hover:bg-muted transition-colors"
+                                                                        className="rounded-full text-muted-foreground"
                                                                     >
-                                                                        <Minus className="h-4 w-4" aria-hidden="true" />
-                                                                    </button>
-                                                                    <span className="w-5 text-center text-sm font-bold text-foreground">{qty}</span>
+                                                                        <Minus className="size-4" aria-hidden="true" />
+                                                                    </Button>
+                                                                    <span aria-live="polite" className="w-5 text-center text-body font-bold tabular-nums text-foreground">{qty}</span>
                                                                 </>
                                                             )}
-                                                            <button
-                                                                type="button"
+                                                            {/* Ekle: ikincil (dolu altın yalnız "Siparişi Gönder"). */}
+                                                            <Button
+                                                                variant="secondary"
+                                                                size="icon-touch"
                                                                 onClick={() => increaseNewItem(product)}
                                                                 aria-label={`${product.name} ekle`}
-                                                                className="w-11 h-11 rounded-full bg-rb-gold flex items-center justify-center text-rb-gold-foreground hover:opacity-90 transition-colors"
+                                                                className="rounded-full border-rb-gold/50 bg-rb-gold-bg text-rb-gold hover:bg-rb-gold-bg/70"
                                                             >
-                                                                <Plus className="h-5 w-5" aria-hidden="true" />
-                                                            </button>
+                                                                <Plus aria-hidden="true" />
+                                                            </Button>
                                                         </div>
                                                     </div>
                                                 );
@@ -1611,28 +1686,31 @@ export default function Tables() {
                                 {/* Sağ: Sepet + not + gönder */}
                                 <div className="w-full md:w-90 shrink-0 max-h-[45vh] md:max-h-none border-t md:border-t-0 md:border-l border-border overflow-y-auto flex flex-col px-4 py-4">
                                     {newItems.length === 0 ? (
-                                        <p className="text-center text-muted-foreground text-sm py-8">
+                                        <p className="text-center text-muted-foreground text-body py-8">
                                             Sepetiniz boş.<br />Menüden ürün seçerek başlayın.
                                         </p>
                                     ) : (
                                         <>
                                             <div className="flex items-center justify-between mb-4">
-                                                <span className="text-sm text-muted-foreground">Sepet ({newItems.reduce((s, i) => s + i.quantity, 0)} ürün)</span>
-                                                <span className="font-bold text-foreground">{formatPrice(newItems.reduce((s, i) => s + i.unitPrice * i.quantity, 0))} ₺</span>
+                                                <span className="text-label text-muted-foreground tabular-nums">Sepet ({newItems.reduce((s, i) => s + i.quantity, 0)} ürün)</span>
+                                                <span className="text-body font-bold tabular-nums text-foreground">{formatPrice(newItems.reduce((s, i) => s + i.unitPrice * i.quantity, 0))} ₺</span>
                                             </div>
-                                            <textarea
+                                            <Textarea
                                                 value={orderNote}
                                                 onChange={e => setOrderNote(e.target.value)}
                                                 placeholder="Sipariş notu (isteğe bağlı) — örn. acısız, az pişmiş..."
+                                                aria-label="Sipariş notu"
                                                 rows={2}
-                                                className="w-full mb-3 rounded-xl border bg-background px-3.5 py-2.5 text-sm outline-none resize-none focus:ring-2 focus:ring-ring shrink-0"
+                                                className="mb-3 shrink-0 resize-none"
                                             />
                                             <Button
+                                                variant="primary"
+                                                size="touch"
                                                 onClick={handleSendOrder}
-                                                disabled={isSendingOrder}
-                                                className="w-full bg-rb-gold hover:opacity-90 text-rb-gold-foreground font-semibold rounded-xl h-11 shrink-0"
+                                                loading={isSendingOrder}
+                                                className="w-full shrink-0"
                                             >
-                                                {isSendingOrder ? 'Gönderiliyor...' : 'Siparişi Gönder →'}
+                                                {isSendingOrder ? 'Gönderiliyor...' : 'Siparişi Gönder'}
                                             </Button>
                                         </>
                                     )}
@@ -1641,175 +1719,185 @@ export default function Tables() {
                         ) : activeTab === 'reservation' ? (
                             selectedTable.status === 3 ? (
                                 <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
-                                    <div className="rounded-xl bg-rb-amber-bg text-rb-amber text-xs px-4 py-3">
+                                    <div className="rounded-xl bg-rb-amber-bg text-rb-amber text-label px-4 py-3">
                                         Bu masa rezerve edilmiştir.
                                     </div>
 
                                     {activeReservation ? (
-                                        <div className="rounded-xl border divide-y">
-                                            <div className="flex justify-between items-center px-4 py-3">
-                                                <span className="text-xs text-muted-foreground font-medium">Ad Soyad</span>
-                                                <span className="text-sm font-bold text-foreground">{activeReservation.guestName || '—'}</span>
+                                        <dl className="rounded-xl border border-border divide-y divide-border">
+                                            <div className="flex justify-between items-center gap-3 px-4 py-3">
+                                                <dt className="text-label text-muted-foreground">Ad Soyad</dt>
+                                                <dd className="text-body font-bold text-foreground">{activeReservation.guestName || '—'}</dd>
                                             </div>
                                             {activeReservation.code && (
-                                                <div className="flex justify-between items-center px-4 py-3">
-                                                    <span className="text-xs text-muted-foreground font-medium">Rezervasyon kodu</span>
-                                                    <span className="font-mono text-sm font-bold tracking-[0.08em] text-foreground">{activeReservation.code}</span>
+                                                <div className="flex justify-between items-center gap-3 px-4 py-3">
+                                                    <dt className="text-label text-muted-foreground">Rezervasyon kodu</dt>
+                                                    <dd className="font-mono text-body font-bold tracking-[0.08em] text-foreground">{activeReservation.code}</dd>
                                                 </div>
                                             )}
-                                            <div className="flex justify-between items-center px-4 py-3">
-                                                <span className="text-xs text-muted-foreground font-medium">Saat</span>
-                                                <span className="text-sm font-bold text-rb-amber">
-                                                    {new Date(activeReservation.reservationTime).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
-                                                </span>
+                                            <div className="flex justify-between items-center gap-3 px-4 py-3">
+                                                <dt className="text-label text-muted-foreground">Saat</dt>
+                                                <dd className="text-body font-bold tabular-nums text-rb-amber">
+                                                    {formatTime(activeReservation.reservationTime)}
+                                                </dd>
                                             </div>
-                                            <div className="flex justify-between items-center px-4 py-3">
-                                                <span className="text-xs text-muted-foreground font-medium">İletişim</span>
-                                                <span className="text-sm font-medium text-foreground">{activeReservation.contact || '—'}</span>
+                                            <div className="flex justify-between items-center gap-3 px-4 py-3">
+                                                <dt className="text-label text-muted-foreground">İletişim</dt>
+                                                <dd className="text-body font-medium text-foreground">{activeReservation.contact || '—'}</dd>
                                             </div>
-                                            <div className="flex justify-between items-center px-4 py-3">
-                                                <span className="text-xs text-muted-foreground font-medium">Not</span>
-                                                <span className="text-sm font-medium text-foreground text-right">{activeReservation.note || '—'}</span>
+                                            <div className="flex justify-between items-center gap-3 px-4 py-3">
+                                                <dt className="text-label text-muted-foreground">Not</dt>
+                                                <dd className="text-body font-medium text-foreground text-right">{activeReservation.note || '—'}</dd>
                                             </div>
-                                        </div>
+                                        </dl>
                                     ) : (
-                                        <p className="text-center text-muted-foreground text-sm py-6">
+                                        <p className="text-center text-muted-foreground text-body py-6">
                                             Bu rezervasyon için detay girilmemiş.
                                         </p>
                                     )}
 
                                     <Button
+                                        variant="success"
+                                        size="touch"
                                         onClick={handleCustomerArrived}
-                                        disabled={arriving}
-                                        className="w-full bg-rb-green hover:opacity-90 text-rb-green-foreground font-semibold rounded-xl h-11 disabled:opacity-60"
+                                        loading={arriving}
+                                        disabled={cancelingReservation}
+                                        className="w-full"
                                     >
                                         {arriving ? 'Açılıyor...' : 'Müşteri Geldi (Masayı Aç)'}
                                     </Button>
 
                                     <Button
+                                        variant="destructive"
+                                        size="touch"
                                         onClick={handleCancelReservation}
-                                        variant="outline"
-                                        disabled={arriving || cancelingReservation}
-                                        className="w-full border-destructive/30 text-destructive hover:bg-destructive/10 font-semibold rounded-xl h-11"
+                                        loading={cancelingReservation}
+                                        disabled={arriving}
+                                        className="w-full"
                                     >
                                         {cancelingReservation ? 'İptal ediliyor...' : 'Rezervasyonu İptal Et'}
                                     </Button>
                                 </div>
                             ) : (
                                 <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
-                                    <div className="rounded-xl bg-rb-amber-bg text-rb-amber text-xs px-4 py-3">
+                                    <div className="rounded-xl bg-rb-amber-bg text-rb-amber text-label px-4 py-3">
                                         Bu masayı belirli bir saat için ayırın. Rezervasyon kaydedildiğinde masa durumu "Rezerve" olarak güncellenir.
                                     </div>
 
-                                    <div>
-                                        <label className="text-xs font-bold text-muted-foreground tracking-wide">AD SOYAD</label>
-                                        <input
+                                    <Field label="Ad Soyad" error={reservationErrors.name} required>
+                                        <Input
                                             value={reservationName}
-                                            onChange={e => setReservationName(e.target.value)}
+                                            onChange={e => { setReservationName(e.target.value); if (reservationErrors.name) setReservationErrors(prev => ({ ...prev, name: undefined })); }}
                                             placeholder="Misafir adı..."
-                                            className="mt-1.5 w-full rounded-xl border bg-background px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring"
+                                            autoComplete="off"
                                         />
-                                    </div>
+                                    </Field>
 
-                                    <div>
-                                        <label className="text-xs font-bold text-muted-foreground tracking-wide">İLETİŞİM</label>
-                                        <input
+                                    <Field label="İletişim">
+                                        <Input
                                             value={reservationContact}
                                             onChange={e => setReservationContact(e.target.value)}
                                             placeholder="Telefon numarası..."
-                                            className="mt-1.5 w-full rounded-xl border bg-background px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring"
+                                            inputMode="tel"
+                                            autoComplete="off"
                                         />
-                                    </div>
+                                    </Field>
 
-                                    <div>
-                                        <label className="text-xs font-bold text-muted-foreground tracking-wide">REZERVASYON SAATİ</label>
-                                        <input
+                                    <Field label="Rezervasyon Saati" error={reservationErrors.time} required>
+                                        <Input
                                             value={reservationTime}
-                                            onChange={e => setReservationTime(formatTimeDigits(e.target.value))}
+                                            onChange={e => { setReservationTime(formatTimeDigits(e.target.value)); if (reservationErrors.time) setReservationErrors(prev => ({ ...prev, time: undefined })); }}
                                             placeholder="19:30"
                                             inputMode="numeric"
                                             maxLength={5}
-                                            className="mt-1.5 w-full rounded-xl border bg-background px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring"
+                                            className="tabular-nums"
                                         />
-                                    </div>
+                                    </Field>
 
-                                    <div>
-                                        <label className="text-xs font-bold text-muted-foreground tracking-wide">NOT (İSTEĞE BAĞLI)</label>
-                                        <input
+                                    <Field label="Not (isteğe bağlı)">
+                                        <Input
                                             value={reservationNote}
                                             onChange={e => setReservationNote(e.target.value)}
                                             placeholder="Doğum günü, özel istek..."
-                                            className="mt-1.5 w-full rounded-xl border bg-background px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring"
                                         />
-                                    </div>
+                                    </Field>
 
                                     <Button
+                                        variant="primary"
+                                        size="touch"
                                         onClick={handleSaveReservation}
-                                        disabled={savingReservation}
-                                        className="w-full bg-rb-gold hover:opacity-90 text-rb-gold-foreground font-semibold rounded-xl h-11"
+                                        loading={savingReservation}
+                                        className="w-full"
                                     >
                                         {savingReservation ? 'Kaydediliyor...' : 'Rezervasyonu Kaydet'}
                                     </Button>
                                 </div>
                             )
                         ) : (
-                            /* Siparişler tab */
+                            /* Siparişler sekmesi */
                             <div className="flex-1 overflow-y-auto px-4 py-3 flex flex-col">
                                 {!tableOrder || tableOrder.orderItems.length === 0 ? (
-                                    <p className="text-center text-muted-foreground text-sm py-10">
+                                    <p className="text-center text-muted-foreground text-body py-10">
                                         Aktif sipariş bulunmuyor
                                     </p>
                                 ) : (
                                     <>
                                         {tableOrder.note && (
-                                            <div className="rounded-xl bg-rb-amber-bg text-rb-amber text-xs px-4 py-3 mb-3">
+                                            <div className="rounded-xl bg-rb-amber-bg text-rb-amber text-label px-4 py-3 mb-3">
                                                 <span className="font-bold">Not: </span>{tableOrder.note}
                                             </div>
                                         )}
-                                        <div className="space-y-0 divide-y divide-border">
+                                        <div className="divide-y divide-border">
                                             {tableOrder.orderItems.map(item => (
                                                 <div key={item.id} className="flex items-center justify-between py-3 gap-3">
-                                                    <div
-                                                        className="min-w-0 flex-1 cursor-pointer"
-                                                        onClick={() => { if (editingItemNoteId !== item.id) startEditingItemNote(item.id, item.note); }}
-                                                    >
-                                                        <p className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-foreground">
-                                                            <span className="truncate">{item.productName}</span>
-                                                            {item.isTakeaway && <TakeawayBadge />}
-                                                        </p>
-                                                        <p className={`text-xs mt-0.5 ${ORDER_ITEM_STATUS_TEXT_COLOR[item.status] ?? 'text-muted-foreground'}`}>
-                                                            {item.quantity}x · {ORDER_ITEM_STATUS_LABELS[item.status] ?? ''}
-                                                        </p>
-                                                        {editingItemNoteId === item.id ? (
-                                                            <input
+                                                    <div className="min-w-0 flex-1">
+                                                        {/* Satıra basınca ürün notu alanı açılır (⋯ menüsündeki "Not ekle" ile aynı). */}
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => { if (editingItemNoteId !== item.id) startEditingItemNote(item.id, item.note); }}
+                                                            className="block w-full min-w-0 rounded-lg text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                                                        >
+                                                            <span className="flex min-w-0 items-center gap-1.5 text-body font-medium text-foreground">
+                                                                <span className="truncate">{item.productName}</span>
+                                                                {item.isTakeaway && <TakeawayBadge />}
+                                                            </span>
+                                                            <span className={cn("mt-0.5 block text-label", ORDER_ITEM_STATUS_TEXT_COLOR[item.status] ?? 'text-muted-foreground')}>
+                                                                {item.quantity}x · {ORDER_ITEM_STATUS_LABELS[item.status] ?? ''}
+                                                            </span>
+                                                            {editingItemNoteId !== item.id && (item.note ? (
+                                                                <span className="mt-0.5 block truncate text-xs text-rb-amber">Not: {item.note}</span>
+                                                            ) : (
+                                                                <span className="mt-0.5 block text-xs text-muted-foreground">Not eklemek için tıklayın</span>
+                                                            ))}
+                                                        </button>
+                                                        {editingItemNoteId === item.id && (
+                                                            <Input
                                                                 id={`order-item-note-${item.id}`}
+                                                                size="sm"
                                                                 autoFocus
                                                                 value={itemNoteDraft}
                                                                 onChange={e => setItemNoteDraft(e.target.value)}
                                                                 onBlur={() => commitItemNote(item.id)}
                                                                 onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-                                                                onClick={e => e.stopPropagation()}
                                                                 placeholder="Ürün notu ekle..."
-                                                                className="mt-1 w-full rounded-lg border bg-background px-2 py-1 text-xs outline-none focus:ring-2 focus:ring-ring"
+                                                                aria-label={`${item.productName} ürün notu`}
+                                                                className="mt-1"
                                                             />
-                                                        ) : item.note ? (
-                                                            <p className="text-xs text-rb-amber mt-0.5 truncate">Not: {item.note}</p>
-                                                        ) : (
-                                                            <p className="text-xs text-muted-foreground/40 mt-0.5">Not eklemek için tıklayın</p>
                                                         )}
                                                     </div>
-                                                    <span className="text-sm font-semibold text-foreground shrink-0">{formatPrice(item.unitPrice * item.quantity)} ₺</span>
+                                                    <span className="text-body font-semibold tabular-nums text-foreground shrink-0">{formatPrice(item.unitPrice * item.quantity)} ₺</span>
                                                     {/* Satır işlemleri "⋯" menüsünde: tek dokunuşla iptal yok; "İptal et…" adet/sebep soran onay penceresini açar. */}
                                                     <DropdownMenu>
                                                         <DropdownMenuTrigger asChild>
-                                                            <button
-                                                                type="button"
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon-lg"
                                                                 aria-label={`${item.productName} işlemleri`}
                                                                 title="Ürün işlemleri"
-                                                                className="-mr-2 flex h-10 w-10 pointer-coarse:h-11 pointer-coarse:w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-muted"
+                                                                className="-mr-2 text-muted-foreground pointer-coarse:size-11 data-[state=open]:bg-muted"
                                                             >
-                                                                <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
-                                                            </button>
+                                                                <MoreHorizontal className="size-5" aria-hidden="true" />
+                                                            </Button>
                                                         </DropdownMenuTrigger>
                                                         <DropdownMenuContent
                                                             align="end"
@@ -1845,12 +1933,12 @@ export default function Tables() {
                                                 </div>
                                             ))}
                                         </div>
-                                        <div className="flex justify-between pt-4 mt-2 border-t font-bold text-foreground">
+                                        <div className="flex justify-between pt-4 mt-2 border-t border-border text-body font-bold tabular-nums text-foreground">
                                             <span>Ara Toplam</span>
                                             <span>{formatPrice(tableOrder.totalPrice)} ₺</span>
                                         </div>
                                         {(tableOrder.paidAmount ?? 0) > 0 && (
-                                            <div className="flex justify-between pt-1.5 text-sm font-semibold">
+                                            <div className="flex justify-between pt-1.5 text-label font-semibold tabular-nums">
                                                 <span className="text-rb-green">Ödenen {formatPrice(tableOrder.paidAmount ?? 0)} ₺</span>
                                                 <span className="text-foreground">Kalan {formatPrice(tableOrder.remainingAmount ?? tableOrder.totalPrice)} ₺</span>
                                             </div>
@@ -1862,59 +1950,67 @@ export default function Tables() {
                                     "Siparişi iptal et" burada değil: başlıktaki "⋯ Masa işlemleri" menüsünde, onay penceresiyle.
                                     Siparişte ürün yoksa (yanlış açılmış masa) Ödeme Al da yoktur; o zaman iptal burada küçük ve sade durur. */}
                                 {tableOrder && (
-                                    <div className="sticky bottom-0 mt-auto -mx-4 px-4 pt-3 pb-1 bg-background border-t">
+                                    <div className="sticky bottom-0 mt-auto -mx-4 px-4 pt-3 pb-1 bg-background border-t border-border">
                                         <div className="flex gap-2">
-                                            <button
+                                            <Button
+                                                variant="secondary"
+                                                size="touch"
                                                 onClick={() => setTransferModalOpen(true)}
-                                                className="flex-1 basis-0 min-w-0 min-h-12 px-2 rounded-xl border border-border text-foreground font-semibold text-sm leading-tight hover:bg-muted transition-colors"
+                                                className="flex-1 basis-0 min-w-0 px-2"
                                             >
                                                 Masayı Taşı
-                                            </button>
+                                            </Button>
                                             {tableOrder.orderItems.length > 0 ? (
-                                                <button
+                                                <Button
+                                                    variant="primary"
+                                                    size="touch"
                                                     onClick={() => setPaymentOrder(tableOrder)}
-                                                    className="flex-[2] basis-0 min-w-0 min-h-12 px-3 rounded-xl bg-rb-gold text-rb-gold-foreground font-bold text-[15px] leading-tight shadow-sm hover:bg-rb-gold/85 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                                                    className="flex-[2] basis-0 min-w-0 px-3 font-bold"
                                                 >
                                                     Ödeme Al · <span className="tabular-nums">{formatPrice(tableOrder.remainingAmount ?? tableOrder.totalPrice)} ₺</span>
-                                                </button>
+                                                </Button>
                                             ) : (
-                                                <button
+                                                <Button
+                                                    variant="destructive"
+                                                    size="touch"
                                                     onClick={() => setCancelConfirmOpen(true)}
-                                                    className="shrink-0 min-h-12 px-3 rounded-xl text-destructive text-sm font-medium hover:bg-destructive/10 transition-colors"
+                                                    className="shrink-0 px-3 font-medium"
                                                 >
                                                     Siparişi iptal et
-                                                </button>
+                                                </Button>
                                             )}
                                         </div>
                                     </div>
                                 )}
                             </div>
                         )}
-                    </div>
-                </>
+                            </TabsContent>
+                        </Tabs>
+                    </ModalPanel>
+                </Modal>
             )}
 
-            {/* Ödeme paneli overlay */}
+            {/* Ödeme paneli: hazırlık (bölme, indirim, nakit) varken dışarı tıklama ve Escape kapatmaz. */}
             {paymentOrder && (
-                <>
-                    <div
-                        className="fixed inset-0 z-80 bg-black/60 backdrop-blur-[3px] animate-in fade-in duration-200"
-                        onClick={() => setPaymentOrder(null)}
-                    />
-                    <div className="fixed top-0 right-0 bottom-0 z-80 w-full max-w-full md:w-190 lg:w-240 bg-[#FFFDF8] dark:bg-[#1C1712] border-l border-border shadow-[0_24px_64px_rgba(0,0,0,0.35)] animate-in slide-in-from-right duration-300">
+                <Modal variant="sheet" onClose={closePayment} dirty={paymentDirty} overlayClassName="z-80 bg-black/60">
+                    <ModalPanel variant="sheet" className="w-full md:w-190 lg:w-240">
+                        <ModalTitle className="sr-only">
+                            {selectedTable ? `${selectedTable.name} · Ödeme` : 'Ödeme'}
+                        </ModalTitle>
                         <PaymentPanel
                             order={paymentOrder}
                             cashRegisterMode="manual"
                             onPartialPayment={() => void refreshTables()}
-                            onClose={() => setPaymentOrder(null)}
+                            onClose={closePayment}
+                            onDirtyChange={setPaymentDirty}
                             onComplete={async () => {
-                                setPaymentOrder(null);
+                                closePayment();
                                 await refreshTables();
                                 closePanel();
                             }}
                         />
-                    </div>
-                </>
+                    </ModalPanel>
+                </Modal>
             )}
 
             {/* Masayı Taşı modalı */}
@@ -1955,7 +2051,7 @@ export default function Tables() {
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>Vazgeç</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleCancelOrder} variant="destructive">Siparişi İptal Et</AlertDialogAction>
+                        <AlertDialogAction onClick={handleCancelOrder} variant="danger">Siparişi İptal Et</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

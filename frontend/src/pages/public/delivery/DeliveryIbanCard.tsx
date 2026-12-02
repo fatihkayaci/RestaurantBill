@@ -82,7 +82,7 @@ export default function DeliveryIbanCard({ payment, amount, orderNumber, classNa
     };
 
     const whatsapp = orderNumber != null && payment.whatsappPhone ? receiptUrl(payment.whatsappPhone, amount, orderNumber) : null;
-    const button = 'flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-4 text-[15px] font-semibold transition-opacity hover:opacity-90';
+    const button = 'flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-4 text-body font-semibold transition-opacity hover:opacity-90';
 
     return (
         <section aria-label="IBAN ile ödeme bilgileri" className={cn('rounded-2xl border border-[var(--site-border-strong)] p-4', className)}>
@@ -92,15 +92,15 @@ export default function DeliveryIbanCard({ payment, amount, orderNumber, classNa
                 </p>
                 <p className="m-0 text-right">
                     <span className="block text-xs text-[var(--site-sub)]">Gönderilecek tutar</span>
-                    <span className="text-lg font-extrabold tabular-nums">{formatPrice(amount)} ₺</span>
+                    <span className="text-title font-extrabold tabular-nums">{formatPrice(amount)} ₺</span>
                 </p>
             </div>
 
             <p className="m-0 mt-3 text-xs font-semibold text-[var(--site-sub)]">IBAN</p>
-            <p ref={ibanRef} className="m-0 mt-0.5 select-all break-words font-mono text-[15px] font-bold leading-snug min-[400px]:text-[17px] min-[400px]:tracking-wide">
+            <p ref={ibanRef} className="m-0 mt-0.5 select-all break-words font-mono text-body font-bold leading-snug min-[400px]:text-title min-[400px]:tracking-wide">
                 {payment.ibanFormatted}
             </p>
-            <dl className="m-0 mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[15px]">
+            <dl className="m-0 mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-body">
                 <dt className="text-[var(--site-sub)]">Hesap sahibi</dt>
                 <dd className="m-0 min-w-0 break-words font-semibold">{payment.accountHolder}</dd>
                 {payment.bankName && (
@@ -111,7 +111,7 @@ export default function DeliveryIbanCard({ payment, amount, orderNumber, classNa
                 )}
             </dl>
 
-            <p className="m-0 mt-3 rounded-xl border-2 border-dashed border-[var(--site-border-strong)] px-3 py-2.5 text-sm leading-snug">
+            <p className="m-0 mt-3 rounded-xl border-2 border-dashed border-[var(--site-border-strong)] px-3 py-2.5 text-body leading-snug">
                 {orderNumber != null
                     ? <>Açıklamaya sipariş numaranızı yazın: <b className="font-extrabold">{descriptionOf(orderNumber)}</b></>
                     : 'Siparişi gönderince sipariş numaranız gösterilecek; havalenin açıklamasına onu yazın. Bu bilgiler takip sayfasında da durur.'}
@@ -119,29 +119,29 @@ export default function DeliveryIbanCard({ payment, amount, orderNumber, classNa
 
             <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" onClick={() => void copy('iban')}
-                    className={cn(button, 'bg-[var(--site-paper)] text-[var(--site-on-paper)]')}>
+                    className={cn(button, 'bg-[var(--site-paper)] text-[var(--site-on-paper)]', 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]')}>
                     {copied === 'iban' ? <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
                     {copied === 'iban' ? 'Kopyalandı' : "IBAN'ı kopyala"}
                 </button>
                 <button type="button" onClick={() => void copy('all')} title="Hesap sahibi, IBAN, tutar ve açıklama"
-                    className={cn(button, 'border border-[var(--site-border-strong)]')}>
+                    className={cn(button, 'border border-[var(--site-border-strong)]', 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]')}>
                     {copied === 'all' ? <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
                     {copied === 'all' ? 'Kopyalandı' : 'Bilgileri kopyala'}
                 </button>
                 {canShare && (
                     <button type="button" onClick={() => void share()}
-                        className={cn(button, 'flex-none border border-[var(--site-border-strong)] px-4')}>
+                        className={cn(button, 'flex-none border border-[var(--site-border-strong)] px-4', 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]')}>
                         <Share2 className="h-4 w-4" aria-hidden="true" />Paylaş
                     </button>
                 )}
             </div>
-            <p aria-live="polite" role="status" className={cn('m-0 min-h-[1lh] pt-1.5 text-sm', failed ? 'font-semibold text-[var(--site-error)]' : 'text-[var(--site-sub)]')}>
+            <p aria-live="polite" role="status" className={cn('m-0 min-h-[1lh] pt-1.5 text-label', failed ? 'font-semibold text-[var(--site-error)]' : 'text-[var(--site-sub)]')}>
                 {failed ? "Kopyalanamadı. IBAN'ı basılı tutup kopyalayın." : copied === 'iban' ? 'IBAN kopyalandı.' : copied === 'all' ? 'Hesap bilgileri kopyalandı.' : ''}
             </p>
 
             {whatsapp && (
                 <a href={whatsapp} target="_blank" rel="noopener noreferrer"
-                    className={cn(button, 'mt-1 w-full bg-[var(--site-accent)] text-[var(--site-on-accent)] no-underline')}>
+                    className={cn(button, 'mt-1 w-full bg-[var(--site-accent)] text-[var(--site-on-accent)] no-underline', 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]')}>
                     <MessageCircle className="h-4 w-4" aria-hidden="true" />Dekontu WhatsApp'tan gönder
                 </a>
             )}

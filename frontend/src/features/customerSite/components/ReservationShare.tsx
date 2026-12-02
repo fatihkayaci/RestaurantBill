@@ -1,6 +1,8 @@
 import { Copy, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { formatDateWeekday } from '@/lib/format';
+import { Button } from '@/components/ui/button';
 import { reservationLinkUrl, reservationShareText, whatsAppShareUrl } from '../reservationCode';
 import type { StaffReservation } from '../types';
 
@@ -10,18 +12,16 @@ import type { StaffReservation } from '../types';
 export function ReservationCodeBadge({ code, className }: { code: string; className?: string }) {
     if (!code) return null;
     return (
-        <span className={cn('inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2 py-0.5 text-xs text-rb-text-sub', className)}>
+        <span className={cn('inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5 text-xs text-muted-foreground', className)}>
             Kod
-            <span className="font-mono text-sm font-bold tracking-[0.08em] text-foreground">{code}</span>
+            <span className="font-mono text-label font-bold tracking-wider text-foreground">{code}</span>
         </span>
     );
 }
 
-// "2026-11-14" + "19:30" → "14 Kasım Cumartesi 19:30"
+// "2026-11-14" + "19:30" → "14 Kasım Cumartesi 19:30" (paylaşım metni).
 function when(reservation: StaffReservation): string {
-    const [year, month, day] = reservation.date.split('-').map(Number);
-    const date = new Date(year, month - 1, day).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
-    return `${date} ${reservation.time} · ${reservation.tableName}`;
+    return `${formatDateWeekday(reservation.date)} ${reservation.time} · ${reservation.tableName}`;
 }
 
 export function ReservationShareActions({ reservation, className }: { reservation: StaffReservation; className?: string }) {
@@ -38,19 +38,20 @@ export function ReservationShareActions({ reservation, className }: { reservatio
         }
     };
 
-    const button = 'inline-flex h-10 items-center justify-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-sm font-semibold text-foreground transition-colors hover:border-rb-gold';
-
+    // Garson ekranında da kullanılır: dokunma alanı 44 px.
     return (
         <div className={cn('grid gap-2', whatsApp ? 'grid-cols-2' : 'grid-cols-1', className)}>
-            <button type="button" onClick={copy} className={button}>
-                <Copy className="size-4 shrink-0" aria-hidden="true" />
+            <Button variant="secondary" onClick={copy} className="h-11 px-3">
+                <Copy aria-hidden="true" />
                 Bağlantıyı kopyala
-            </button>
+            </Button>
             {whatsApp && (
-                <a href={whatsApp} target="_blank" rel="noopener noreferrer" className={cn(button, 'no-underline')}>
-                    <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
-                    WhatsApp ile gönder
-                </a>
+                <Button variant="secondary" asChild className="h-11 px-3 no-underline">
+                    <a href={whatsApp} target="_blank" rel="noopener noreferrer">
+                        <MessageCircle aria-hidden="true" />
+                        WhatsApp ile gönder
+                    </a>
+                </Button>
             )}
         </div>
     );
