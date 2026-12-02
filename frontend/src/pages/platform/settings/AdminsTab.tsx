@@ -44,7 +44,7 @@ export default function AdminsTab() {
             cell: a => (
                 <div>
                     <p className="font-medium text-foreground">{a.name}{a.id === me?.id && <span className="ml-1.5 text-xs font-normal text-muted-foreground">(siz)</span>}</p>
-                    <p className="text-xs text-muted-foreground">{a.email}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{a.email}</p>
                 </div>
             ),
         },
@@ -52,15 +52,15 @@ export default function AdminsTab() {
             key: 'status',
             header: 'Durum',
             cell: a => a.isActive
-                ? <Pill className="bg-rb-green-bg text-rb-green">Etkin</Pill>
-                : <Pill className="bg-rb-neutral-bg text-rb-neutral">Devre dışı</Pill>,
+                ? <Pill dot className="bg-rb-green-bg text-rb-green">Etkin</Pill>
+                : <Pill dot className="bg-rb-neutral-bg text-rb-neutral">Devre dışı</Pill>,
         },
         {
             key: '2fa',
             header: 'İki adımlı doğrulama',
             cell: a => a.twoFactorEnabled
-                ? <Pill className="bg-rb-green-bg text-rb-green">Kurulu</Pill>
-                : <Pill className="bg-rb-amber-bg text-rb-amber">İlk girişte kurulacak</Pill>,
+                ? <Pill dot className="bg-rb-green-bg text-rb-green">Kurulu</Pill>
+                : <Pill dot className="bg-rb-amber-bg text-rb-amber">İlk girişte kurulacak</Pill>,
         },
         { key: 'login', header: 'Son giriş', cell: a => <span className="whitespace-nowrap" title={fmtDateTime(a.lastLoginAt)}>{fmtRelative(a.lastLoginAt, now, 'Hiç')}</span> },
         { key: 'created', header: 'Eklenme', cell: a => <span className="whitespace-nowrap tabular-nums text-muted-foreground">{fmtDate(a.createdAt)}</span> },

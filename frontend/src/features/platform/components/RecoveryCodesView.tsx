@@ -1,5 +1,5 @@
 import { Download } from 'lucide-react';
-import { CopyButton } from './PlatformUi';
+import { CopyButton, smallButtonClass } from './PlatformUi';
 
 // Kurtarma kodları: bir kez gösterilir; kopyala / indir.
 export default function RecoveryCodesView({ codes }: { codes: string[] }) {
@@ -15,7 +15,7 @@ export default function RecoveryCodesView({ codes }: { codes: string[] }) {
     };
     return (
         <div className="space-y-3">
-            <ol className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-muted/40 p-4 font-mono text-sm text-foreground">
+            <ol className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg border border-border bg-[var(--pf-head)] p-4 font-mono text-sm text-foreground">
                 {codes.map(code => <li key={code} className="tabular-nums tracking-wider">{code}</li>)}
             </ol>
             <div className="flex flex-wrap gap-2">
@@ -23,7 +23,7 @@ export default function RecoveryCodesView({ codes }: { codes: string[] }) {
                 <button
                     type="button"
                     onClick={download}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-foreground hover:bg-muted"
+                    className={smallButtonClass}
                 >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     Dosya olarak indir

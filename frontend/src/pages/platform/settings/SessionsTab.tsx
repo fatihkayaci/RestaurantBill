@@ -35,7 +35,7 @@ export default function SessionsTab() {
             cell: s => (
                 <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium text-foreground" title={s.userAgent ?? undefined}>{describeUserAgent(s.userAgent)}</span>
-                    {s.isCurrent && <Pill className="bg-rb-green-bg text-rb-green">Bu cihaz</Pill>}
+                    {s.isCurrent && <Pill dot className="bg-rb-green-bg text-rb-green">Bu cihaz</Pill>}
                 </div>
             ),
         },

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Gauge, X } from 'lucide-react';
 import { platformService } from '@/features/platform/api/platformService';
 import type { SlowRequest, SlowRequestSummary } from '@/features/platform/api/types';
-import { DataTable, PageHeader, Pagination, Segmented, type Column } from '@/features/platform/components/PlatformUi';
+import { DataTable, PageHeader, Pagination, Segmented, smallButtonClass, type Column } from '@/features/platform/components/PlatformUi';
 import { useAsync, useNow, useUrlParams } from '@/features/platform/lib/hooks';
 import { fmtDateTime, fmtMs, fmtNumber, fmtRelative } from '@/features/platform/lib/format';
 import { cn } from '@/lib/utils';
@@ -47,10 +47,10 @@ export default function PlatformSlowRequestsPage() {
                 </span>
             ),
         },
-        { key: 'count', header: 'Kez', className: 'text-right tabular-nums font-semibold', cell: r => fmtNumber(r.count) },
-        { key: 'avg', header: 'Ort.', className: 'text-right tabular-nums whitespace-nowrap', cell: r => <span className={msTone(r.avgMs)}>{fmtMs(r.avgMs)}</span> },
-        { key: 'p95', header: 'p95', className: 'text-right tabular-nums whitespace-nowrap', cell: r => <span className={msTone(r.p95Ms)}>{fmtMs(r.p95Ms)}</span> },
-        { key: 'max', header: 'Maks.', className: 'text-right tabular-nums whitespace-nowrap', cell: r => <span className={msTone(r.maxMs)}>{fmtMs(r.maxMs)}</span> },
+        { key: 'count', header: 'Kez', align: 'right', className: 'font-semibold text-foreground', cell: r => fmtNumber(r.count) },
+        { key: 'avg', header: 'Ort.', align: 'right', className: 'whitespace-nowrap', cell: r => <span className={msTone(r.avgMs)}>{fmtMs(r.avgMs)}</span> },
+        { key: 'p95', header: 'p95', align: 'right', className: 'whitespace-nowrap', cell: r => <span className={msTone(r.p95Ms)}>{fmtMs(r.p95Ms)}</span> },
+        { key: 'max', header: 'Maks.', align: 'right', className: 'whitespace-nowrap', cell: r => <span className={msTone(r.maxMs)}>{fmtMs(r.maxMs)}</span> },
         {
             key: 'last',
             header: 'Son görülme',
@@ -70,47 +70,50 @@ export default function PlatformSlowRequestsPage() {
                 </span>
             ),
         },
-        { key: 'duration', header: 'Süre', className: 'text-right tabular-nums whitespace-nowrap', cell: r => <span className={msTone(r.durationMs)}>{fmtMs(r.durationMs)}</span> },
+        { key: 'duration', header: 'Süre', align: 'right', className: 'whitespace-nowrap', cell: r => <span className={msTone(r.durationMs)}>{fmtMs(r.durationMs)}</span> },
         {
             key: 'status',
             header: 'Durum',
-            className: 'tabular-nums',
-            cell: r => <span className={r.statusCode && r.statusCode >= 500 ? 'text-rb-red' : 'text-foreground'}>{r.statusCode ?? '—'}</span>,
+            align: 'right',
+            cell: r => <span className={r.statusCode && r.statusCode >= 500 ? 'font-semibold text-rb-red' : 'text-foreground'}>{r.statusCode ?? '—'}</span>,
         },
         { key: 'company', header: 'Müşteri', cell: r => r.companyName ?? '—' },
     ];
 
     return (
-        <div className="space-y-5">
+        <div className="space-y-6">
             <PageHeader
                 title="Yavaş istekler"
                 subtitle="Eşiği (varsayılan 2 sn) aşan istekler, yol şablonuna göre gruplu. 30 günden eski kayıtlar silinir."
             />
 
-            <Segmented label="Zaman aralığı" value={range} options={RANGES} onChange={v => set({ hours: v === '24' ? null : v })} />
+            <div className="space-y-3">
+                <Segmented label="Zaman aralığı" value={range} options={RANGES} onChange={v => set({ hours: v === '24' ? null : v })} />
 
-            <DataTable
-                columns={summaryColumns}
-                rows={summary.data}
-                rowKey={r => `${r.method} ${r.path}`}
-                loading={summary.loading}
-                error={summary.error}
-                onRetry={summary.reload}
-                onRowClick={r => set({ path: r.path, detailPage: null })}
-                empty={{ icon: Gauge, title: 'Yavaş istek yok', description: 'Bu aralıkta eşiği aşan istek görülmedi.' }}
-                minWidth={760}
-            />
+                <DataTable
+                    columns={summaryColumns}
+                    rows={summary.data}
+                    rowKey={r => `${r.method} ${r.path}`}
+                    loading={summary.loading}
+                    error={summary.error}
+                    onRetry={summary.reload}
+                    onRowClick={r => set({ path: r.path, detailPage: null })}
+                    isRowSelected={r => r.path === selectedPath}
+                    empty={{ icon: Gauge, title: 'Yavaş istek yok', description: 'Bu aralıkta eşiği aşan istek görülmedi.' }}
+                    minWidth={760}
+                />
+            </div>
 
             {selectedPath && (
                 <section ref={detailRef} className="scroll-mt-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="min-w-0 text-base font-semibold text-foreground">
-                            Tekil kayıtlar: <span className="break-all font-mono text-sm">{selectedPath}</span>
+                            Tekil kayıtlar: <span className="break-all font-mono text-sm font-medium text-muted-foreground">{selectedPath}</span>
                         </h2>
                         <button
                             type="button"
                             onClick={() => set({ path: null, detailPage: null })}
-                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-foreground hover:bg-muted"
+                            className={smallButtonClass}
                         >
                             <X className="h-3.5 w-3.5" aria-hidden="true" />Kapat
                         </button>

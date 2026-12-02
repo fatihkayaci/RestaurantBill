@@ -23,7 +23,7 @@ export default function PlatformErrorDetailPage() {
     if (!data || data.id !== id) {
         const notFound = isAxiosError(error) && error.response?.status === 404;
         return (
-            <div className="space-y-5">
+            <div className="space-y-6">
                 <PageHeader title="Hata" back={back} />
                 {error && !loading
                     ? <PageError title={notFound ? 'Hata kaydı bulunamadı' : undefined} message={notFound ? '30 günden eski kayıtlar silinir.' : undefined} onRetry={notFound ? undefined : reload} />
@@ -55,18 +55,18 @@ export default function PlatformErrorDetailPage() {
     const dailyTotal = data.dailyCounts.reduce((s, d) => s + d.count, 0);
 
     return (
-        <div className="space-y-5">
+        <div className="space-y-6">
             <PageHeader
                 back={back}
-                title={<span className="break-words text-xl sm:text-2xl">{truncate(data.exceptionType ?? data.message, 90)}</span>}
+                title={<span className="break-words">{truncate(data.exceptionType ?? data.message, 90)}</span>}
                 subtitle={
                     <span className="flex flex-wrap items-center gap-2">
                         <Pill className={SOURCE_STYLE[data.source]}>{SOURCE_LABELS[data.source]}</Pill>
                         {data.level === 'fatal' && <Pill className="bg-rb-red text-rb-red-foreground">Ölümcül</Pill>}
                         {data.isResolved
-                            ? <Pill className="bg-rb-green-bg text-rb-green">Çözüldü {data.resolvedAt ? `· ${fmtDateTime(data.resolvedAt)}` : ''}</Pill>
-                            : <Pill className="bg-rb-red-bg text-rb-red">Açık</Pill>}
-                        <span>{fmtNumber(data.count)} kez · son {fmtRelative(data.lastSeenAt, now)}</span>
+                            ? <Pill dot className="bg-rb-green-bg text-rb-green">Çözüldü {data.resolvedAt ? `· ${fmtDateTime(data.resolvedAt)}` : ''}</Pill>
+                            : <Pill dot className="bg-rb-red-bg text-rb-red">Açık</Pill>}
+                        <span className="tabular-nums"><span className="font-semibold text-foreground">{fmtNumber(data.count)} kez</span> · son {fmtRelative(data.lastSeenAt, now)}</span>
                     </span>
                 }
                 actions={data.isResolved ? (
@@ -77,7 +77,7 @@ export default function PlatformErrorDetailPage() {
             />
 
             <Card title="Mesaj" actions={<CopyButton text={data.message} />}>
-                <p className="whitespace-pre-wrap break-words text-sm text-foreground">{data.message}</p>
+                <p className="max-w-[90ch] whitespace-pre-wrap break-words text-sm leading-6 text-foreground">{data.message}</p>
             </Card>
 
             <div className="grid gap-4 lg:grid-cols-3">
@@ -89,7 +89,7 @@ export default function PlatformErrorDetailPage() {
                         <InfoRow label="Adres">{data.lastUrl ? <span className="break-all font-mono text-xs">{data.lastUrl}</span> : '—'}</InfoRow>
                         <InfoRow label="Müşteri">
                             {data.companyId
-                                ? <Link to={`/platform/customers/${data.companyId}`} className="text-rb-accent hover:underline">{data.companyName ?? 'Müşteri'}</Link>
+                                ? <Link to={`/platform/customers/${data.companyId}`} className="font-medium text-rb-accent underline-offset-4 hover:underline">{data.companyName ?? 'Müşteri'}</Link>
                                 : '—'}
                         </InfoRow>
                         <InfoRow label="Kullanıcı">{data.lastUserName ?? '—'}</InfoRow>
@@ -102,12 +102,12 @@ export default function PlatformErrorDetailPage() {
                                 ? <span className="inline-flex flex-wrap items-center gap-2"><span className="break-all font-mono text-xs">{data.lastTraceId}</span><CopyButton text={data.lastTraceId} /></span>
                                 : '—'}
                         </InfoRow>
-                        <InfoRow label="İlk görülme">{fmtDateTime(data.firstSeenAt)}</InfoRow>
-                        <InfoRow label="Son görülme">{fmtDateTime(data.lastSeenAt)}</InfoRow>
+                        <InfoRow label="İlk görülme"><span className="tabular-nums">{fmtDateTime(data.firstSeenAt)}</span></InfoRow>
+                        <InfoRow label="Son görülme"><span className="tabular-nums">{fmtDateTime(data.lastSeenAt)}</span></InfoRow>
                     </dl>
                 </Card>
 
-                <Card title="Son 14 gün" actions={<span className="text-xs tabular-nums text-muted-foreground">Toplam {fmtNumber(dailyTotal)}</span>}>
+                <Card title="Son 14 gün" actions={<span className="text-[13px] tabular-nums text-muted-foreground">Toplam <span className="font-semibold text-foreground">{fmtNumber(dailyTotal)}</span></span>}>
                     <CountBarChart data={daily} seriesLabel="Hata" height={180} ariaLabel={`Son 14 günde günlük görülme, toplam ${dailyTotal}`} />
                 </Card>
             </div>
@@ -118,9 +118,9 @@ export default function PlatformErrorDetailPage() {
                 actions={data.stackTrace ? <CopyButton text={data.stackTrace} /> : undefined}
             >
                 {data.stackTrace ? (
-                    <pre className="max-h-[480px] overflow-auto whitespace-pre p-5 font-mono text-xs leading-5 text-foreground">{data.stackTrace}</pre>
+                    <pre className="max-h-[480px] overflow-auto whitespace-pre bg-[var(--pf-head)] p-4 font-mono text-xs leading-5 text-foreground sm:p-5">{data.stackTrace}</pre>
                 ) : (
-                    <p className="px-5 py-6 text-sm text-muted-foreground">Stack trace kaydedilmemiş.</p>
+                    <p className="px-4 py-8 text-sm text-muted-foreground sm:px-5">Stack trace kaydedilmemiş.</p>
                 )}
             </Card>
         </div>

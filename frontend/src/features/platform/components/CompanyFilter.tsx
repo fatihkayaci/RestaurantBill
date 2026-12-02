@@ -24,5 +24,5 @@ export default function CompanyFilter({ value, onChange }: { value: string; onCh
     const options = [{ value: '', label: 'Tüm müşteriler' }, ...companies.map(c => ({ value: c.id, label: c.name }))];
     // Listede olmayan (ör. bağlantıyla gelen) müşteri seçiliyse de görünsün.
     if (value && !companies.some(c => c.id === value)) options.push({ value, label: 'Seçili müşteri' });
-    return <FilterSelect label="Müşteri" value={value} onChange={onChange} options={options} className="max-w-64" />;
+    return <FilterSelect label="Müşteri" value={value} onChange={onChange} options={options} className="sm:max-w-64" />;
 }

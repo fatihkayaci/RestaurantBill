@@ -5,7 +5,7 @@ import { platformService } from '@/features/platform/api/platformService';
 import type { ActivityEntry, ActivityFilters, ActivityQuery } from '@/features/platform/api/types';
 import CompanyFilter from '@/features/platform/components/CompanyFilter';
 import {
-    DataTable, FilterSelect, PageHeader, Pagination, Pill, SearchInput, type Column,
+    DataTable, FilterSelect, PageHeader, Pagination, Pill, SearchInput, Toolbar, type Column,
 } from '@/features/platform/components/PlatformUi';
 import { readPaging, useAsync, useDebouncedValue, useUrlParams } from '@/features/platform/lib/hooks';
 import { fmtDateTime } from '@/features/platform/lib/format';
@@ -48,7 +48,7 @@ export default function PlatformActivityPage() {
                     {a.companyId
                         ? <Link to={`/platform/customers/${a.companyId}`} onClick={e => e.stopPropagation()} className="font-medium text-foreground hover:text-rb-accent hover:underline">{a.companyName ?? 'Müşteri'}</Link>
                         : <span className="text-muted-foreground">—</span>}
-                    {a.branchName && <p className="text-xs text-muted-foreground">{a.branchName}</p>}
+                    {a.branchName && <p className="mt-0.5 text-xs text-muted-foreground">{a.branchName}</p>}
                 </div>
             ),
         },
@@ -60,7 +60,7 @@ export default function PlatformActivityPage() {
         {
             key: 'severity',
             header: 'Önem',
-            cell: a => { const s = activitySeverity(a.severity); return <Pill className={s.style}>{s.label}</Pill>; },
+            cell: a => { const s = activitySeverity(a.severity); return <Pill dot className={s.style}>{s.label}</Pill>; },
         },
         { key: 'actor', header: 'Kullanıcı', cell: a => <span className="whitespace-nowrap text-foreground">{a.actorName ?? '—'}</span> },
         {
@@ -77,47 +77,49 @@ export default function PlatformActivityPage() {
     ];
 
     return (
-        <div className="space-y-5">
+        <div className="space-y-6">
             <PageHeader title="Hareketler" subtitle="Restoranların kendi işlem kayıtları (tüm müşteriler)." />
 
-            <div className="flex flex-wrap items-center gap-2">
-                <SearchInput value={search} onChange={v => set({ q: v, page: null })} placeholder="Kullanıcı veya mesaj ara" />
-                <CompanyFilter value={companyId} onChange={v => set({ customer: v, page: null })} />
-                <FilterSelect
-                    label="Önem"
-                    value={severity}
-                    onChange={v => set({ severity: v, page: null })}
-                    options={[{ value: '', label: 'Tüm önem dereceleri' }, ...filters.severities.map(s => ({ value: s, label: activitySeverity(s).label }))]}
-                />
-                <FilterSelect
-                    label="Kategori"
-                    value={category}
-                    onChange={v => set({ category: v, page: null })}
-                    options={[{ value: '', label: 'Tüm kategoriler' }, ...filters.categories.map(c => ({ value: c, label: activityCategory(c).label }))]}
+            <div className="space-y-3">
+                <Toolbar>
+                    <SearchInput value={search} onChange={v => set({ q: v, page: null })} placeholder="Kullanıcı veya mesaj ara" />
+                    <CompanyFilter value={companyId} onChange={v => set({ customer: v, page: null })} />
+                    <FilterSelect
+                        label="Önem"
+                        value={severity}
+                        onChange={v => set({ severity: v, page: null })}
+                        options={[{ value: '', label: 'Tüm önem dereceleri' }, ...filters.severities.map(s => ({ value: s, label: activitySeverity(s).label }))]}
+                    />
+                    <FilterSelect
+                        label="Kategori"
+                        value={category}
+                        onChange={v => set({ category: v, page: null })}
+                        options={[{ value: '', label: 'Tüm kategoriler' }, ...filters.categories.map(c => ({ value: c, label: activityCategory(c).label }))]}
+                    />
+                </Toolbar>
+
+                <DataTable
+                    columns={columns}
+                    rows={data?.items}
+                    rowKey={a => a.id}
+                    loading={loading}
+                    error={error}
+                    onRetry={reload}
+                    filtered={filtered}
+                    onClearFilters={() => set({ q: null, customer: null, severity: null, category: null, page: null })}
+                    empty={{ icon: ScrollText, title: 'Kayıt yok', description: 'Restoranlarda işlem yapıldıkça burada listelenir.' }}
+                    minWidth={1000}
+                    footer={data && data.total > 0 && (
+                        <Pagination
+                            page={page}
+                            pageSize={pageSize}
+                            total={data.total}
+                            onPage={p => set({ page: p === 1 ? null : p })}
+                            onPageSize={s => set({ size: s === 25 ? null : s, page: null })}
+                        />
+                    )}
                 />
             </div>
-
-            <DataTable
-                columns={columns}
-                rows={data?.items}
-                rowKey={a => a.id}
-                loading={loading}
-                error={error}
-                onRetry={reload}
-                filtered={filtered}
-                onClearFilters={() => set({ q: null, customer: null, severity: null, category: null, page: null })}
-                empty={{ icon: ScrollText, title: 'Kayıt yok', description: 'Restoranlarda işlem yapıldıkça burada listelenir.' }}
-                minWidth={1000}
-                footer={data && data.total > 0 && (
-                    <Pagination
-                        page={page}
-                        pageSize={pageSize}
-                        total={data.total}
-                        onPage={p => set({ page: p === 1 ? null : p })}
-                        onPageSize={s => set({ size: s === 25 ? null : s, page: null })}
-                    />
-                )}
-            />
         </div>
     );
 }

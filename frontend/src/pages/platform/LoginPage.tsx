@@ -150,13 +150,13 @@ export default function PlatformLoginPage() {
         content = (
             <form onSubmit={submitCode} className="space-y-4">
                 <Heading icon={ShieldCheck} title="İki adımlı doğrulamayı kurun" text="Doğrulama uygulamasıyla (Google Authenticator, Microsoft Authenticator, 1Password vb.) QR kodu okutun, sonra uygulamanın verdiği 6 haneli kodu girin." />
-                <div className="flex justify-center rounded-xl border border-border bg-white p-4">
+                <div className="flex justify-center rounded-lg border border-border bg-white p-4">
                     <QRCodeSVG value={step.otpauthUri} size={176} marginSize={0} title="İki adımlı doğrulama QR kodu" />
                 </div>
                 <div>
                     <p className={labelClass}>QR okutamıyorsanız bu anahtarı elle girin</p>
                     <div className="flex items-center gap-2">
-                        <code className="min-w-0 flex-1 break-all rounded-lg border border-border bg-muted/40 px-3 py-2 font-mono text-sm tracking-wider text-foreground">
+                        <code className="min-w-0 flex-1 break-all rounded-md border border-border bg-[var(--pf-head)] px-3 py-2 font-mono text-sm tracking-wider text-foreground">
                             {groupSecret(step.secret)}
                         </code>
                         <CopyButton text={step.secret.replace(/\s+/g, '')} />
@@ -210,7 +210,7 @@ export default function PlatformLoginPage() {
                     <button
                         type="button"
                         onClick={() => { setUseRecovery(v => !v); setError(null); }}
-                        className="text-sm font-medium text-rb-accent hover:underline"
+                        className="rounded text-sm font-medium text-rb-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                         {useRecovery ? 'Doğrulama kodu kullan' : 'Kurtarma kodu kullan'}
                     </button>
@@ -222,8 +222,8 @@ export default function PlatformLoginPage() {
             <div className="space-y-4">
                 <Heading icon={KeyRound} title="Kurtarma kodlarınızı kaydedin" text="Telefonunuza erişemezseniz bu kodlarla giriş yapabilirsiniz. Kodlar yalnızca şimdi gösterilir; güvenli bir yere kaydedin." />
                 <RecoveryCodesView codes={step.session.recoveryCodes ?? []} />
-                <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border p-3 text-sm text-foreground">
-                    <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--rb-gold)]" checked={saved} onChange={e => setSaved(e.target.checked)} />
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-md border border-border p-3 text-sm text-foreground transition-colors hover:bg-muted/60">
+                    <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--rb-accent)]" checked={saved} onChange={e => setSaved(e.target.checked)} />
                     Kurtarma kodlarını güvenli bir yere kaydettim.
                 </label>
                 <Button type="button" variant="primary" size="lg" className="w-full font-semibold" disabled={!saved} onClick={finishRecovery}>
@@ -235,15 +235,15 @@ export default function PlatformLoginPage() {
 
     return (
         <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
-            <div className="w-full max-w-md">
-                <div className="mb-6 flex items-center justify-center gap-2.5">
+            <div className="w-full max-w-[400px]">
+                <div className="mb-7 flex items-center justify-center gap-2.5">
                     <img src={sophramLogo} alt="" className="h-10 w-auto" />
-                    <div className="leading-tight">
+                    <div className="leading-none">
                         <p className="font-serif text-xl font-bold text-foreground">Sophram</p>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-rb-gold">Platform</p>
+                        <p className="mt-1 text-xs font-medium text-muted-foreground">Platform</p>
                     </div>
                 </div>
-                <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">{content}</div>
+                <div className="rounded-lg border border-border bg-card p-6 shadow-[var(--pf-shadow-raised)] sm:p-7">{content}</div>
             </div>
         </div>
     );
@@ -251,12 +251,12 @@ export default function PlatformLoginPage() {
 
 function Heading({ icon: Icon, title, text }: { icon: typeof Lock; title: string; text: string }) {
     return (
-        <div className="space-y-1.5">
-            <div className="flex items-center gap-2">
-                <Icon className="h-5 w-5 text-rb-gold" aria-hidden="true" />
-                <h1 className="text-lg font-semibold text-foreground">{title}</h1>
-            </div>
-            <p className="text-sm text-muted-foreground">{text}</p>
+        <div className="pb-1">
+            <span aria-hidden="true" className="mb-4 flex h-10 w-10 items-center justify-center rounded-md bg-rb-accent-bg text-rb-accent">
+                <Icon className="h-5 w-5" />
+            </span>
+            <h1 className="text-lg font-semibold leading-6 text-foreground">{title}</h1>
+            <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{text}</p>
         </div>
     );
 }
@@ -264,7 +264,7 @@ function Heading({ icon: Icon, title, text }: { icon: typeof Lock; title: string
 function ErrorText({ message }: { message: string | null }) {
     if (!message) return null;
     return (
-        <p role="alert" className="flex items-start gap-2 rounded-lg border border-rb-red/30 bg-rb-red-bg px-3 py-2.5 text-sm text-rb-red">
+        <p role="alert" className="flex items-start gap-2 rounded-md border border-rb-red/30 bg-rb-red-bg px-3 py-2.5 text-sm text-rb-red">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             {message}
         </p>
@@ -273,7 +273,7 @@ function ErrorText({ message }: { message: string | null }) {
 
 function BackLink({ onClick }: { onClick: () => void }) {
     return (
-        <button type="button" onClick={onClick} className="text-sm text-muted-foreground hover:text-foreground hover:underline">
+        <button type="button" onClick={onClick} className="rounded text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             Başka hesapla giriş yap
         </button>
     );

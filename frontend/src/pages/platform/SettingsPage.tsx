@@ -1,4 +1,4 @@
-import { PageHeader, Segmented } from '@/features/platform/components/PlatformUi';
+import { PageHeader, Tabs } from '@/features/platform/components/PlatformUi';
 import { useUrlParams } from '@/features/platform/lib/hooks';
 import AccountTab from './settings/AccountTab';
 import SessionsTab from './settings/SessionsTab';
@@ -18,12 +18,10 @@ export default function PlatformSettingsPage() {
     const tab = (TABS.some(t => t.value === get('tab')) ? get('tab') : 'account') as Tab;
 
     return (
-        <div className="space-y-5">
+        <div className="space-y-6">
             <PageHeader title="Ayarlar" />
-            <div className="overflow-x-auto">
-                {/* Sekme değişince sekmeye ait sayfa parametreleri sıfırlanır. */}
-                <Segmented label="Ayar bölümleri" value={tab} options={TABS} onChange={v => set({ tab: v === 'account' ? null : v, page: null, size: null })} />
-            </div>
+            {/* Sekme değişince sekmeye ait sayfa parametreleri sıfırlanır. */}
+            <Tabs label="Ayar bölümleri" value={tab} options={TABS} onChange={v => set({ tab: v === 'account' ? null : v, page: null, size: null })} />
             {tab === 'account' && <AccountTab />}
             {tab === 'sessions' && <SessionsTab />}
             {tab === 'admins' && <AdminsTab />}

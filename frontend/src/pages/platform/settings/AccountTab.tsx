@@ -22,7 +22,7 @@ export default function AccountTab() {
                 <dl className="divide-y divide-border">
                     <InfoRow label="Ad">{admin?.name ?? '—'}</InfoRow>
                     <InfoRow label="E-posta">{admin?.email ?? '—'}</InfoRow>
-                    <InfoRow label="Son giriş">{fmtDateTime(admin?.lastLoginAt)}</InfoRow>
+                    <InfoRow label="Son giriş"><span className="tabular-nums">{fmtDateTime(admin?.lastLoginAt)}</span></InfoRow>
                     <InfoRow label="Son giriş IP">{admin?.lastLoginIp ? <span className="font-mono text-xs">{admin.lastLoginIp}</span> : '—'}</InfoRow>
                 </dl>
             </Card>
@@ -30,7 +30,7 @@ export default function AccountTab() {
             <ChangePasswordCard />
 
             <Card title="Kurtarma kodları">
-                <p className="text-sm text-muted-foreground">
+                <p className="max-w-[60ch] text-sm leading-6 text-muted-foreground">
                     Doğrulama uygulamanıza erişemediğinizde kurtarma koduyla giriş yapabilirsiniz. Yeni kodlar üretildiğinde eskileri geçersiz olur.
                 </p>
                 <Button className="mt-4" variant="outline" onClick={() => setRecoveryOpen(true)}>

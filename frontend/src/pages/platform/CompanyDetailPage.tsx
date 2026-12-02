@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { toast } from 'sonner';
 import { CalendarPlus, ExternalLink, Mail, Phone, PauseCircle, PlayCircle, ShoppingBag, Store, Users, LayoutGrid, XCircle } from 'lucide-react';
@@ -11,7 +11,7 @@ import { platformService } from '@/features/platform/api/platformService';
 import type { CompanyBranch, CompanyDetail } from '@/features/platform/api/types';
 import ErrorGroupList from '@/features/platform/components/ErrorGroupList';
 import { CreateMembershipDialog, ExtendMembershipDialog } from '@/features/platform/components/MembershipDialogs';
-import { Card, ConfirmDialog, InfoRow, PageHeader, Pill, fieldClass, labelClass } from '@/features/platform/components/PlatformUi';
+import { Card, CardLink, ConfirmDialog, InfoRow, PageHeader, Pill, fieldClass, labelClass } from '@/features/platform/components/PlatformUi';
 import { useAsync, useNow } from '@/features/platform/lib/hooks';
 import { daysUntil, fmtDate, fmtDateTime, fmtMoney, fmtNumber, fmtRelative } from '@/features/platform/lib/format';
 import { MEMBERSHIP_STATUS_LABELS, MEMBERSHIP_STATUS_STYLE, PLAN_FALLBACK_LABELS } from '@/features/platform/lib/labels';
@@ -31,7 +31,7 @@ export default function PlatformCompanyDetailPage() {
     if (!data || data.id !== id) {
         const notFound = isAxiosError(error) && error.response?.status === 404;
         return (
-            <div className="space-y-5">
+            <div className="space-y-6">
                 <PageHeader title="Müşteri" back={back} />
                 {error && !loading
                     ? <PageError title={notFound ? 'Müşteri bulunamadı' : undefined} message={notFound ? 'Silinmiş ya da adres hatalı olabilir.' : undefined} onRetry={notFound ? undefined : reload} />
@@ -68,18 +68,18 @@ export default function PlatformCompanyDetailPage() {
     };
 
     return (
-        <div className="space-y-5">
+        <div className="space-y-6">
             <PageHeader
                 back={back}
                 title={company.name}
                 subtitle={
                     <span className="flex flex-wrap items-center gap-2">
                         {closed
-                            ? <Pill className="bg-rb-red-bg text-rb-red">Hesap kapalı</Pill>
-                            : <Pill className="bg-rb-green-bg text-rb-green">Açık</Pill>}
-                        <span>Kayıt {fmtDate(company.createdAt)}</span>
+                            ? <Pill dot className="bg-rb-red-bg text-rb-red">Hesap kapalı</Pill>
+                            : <Pill dot className="bg-rb-green-bg text-rb-green">Açık</Pill>}
+                        <span className="tabular-nums">Kayıt {fmtDate(company.createdAt)}</span>
                         {siteUrl && (
-                            <a href={siteUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono text-rb-accent hover:underline">
+                            <a href={siteUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono text-[13px] text-rb-accent underline-offset-4 hover:underline">
                                 {company.slug}.{ROOT_DOMAIN}
                                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                             </a>
@@ -98,7 +98,7 @@ export default function PlatformCompanyDetailPage() {
             />
 
             {closed && (
-                <div role="status" className="rounded-xl border border-rb-red/30 bg-rb-red-bg px-4 py-3 text-sm text-foreground">
+                <div role="status" className="rounded-lg border border-rb-red/30 bg-rb-red-bg px-4 py-3 text-sm leading-6 text-foreground">
                     Hesap {fmtDateTime(company.closedAt)} tarihinde kapatıldı.
                     {company.deletionScheduledAt && <> Veriler <strong>{fmtDate(company.deletionScheduledAt)}</strong> tarihinde kalıcı olarak silinecek ({fmtRelative(company.deletionScheduledAt, now)}).</>}
                     {' '}Silinmeden önce yeniden açılabilir.
@@ -112,12 +112,12 @@ export default function PlatformCompanyDetailPage() {
                             <InfoRow label="Ad">{company.owner.name ?? '—'}</InfoRow>
                             <InfoRow label="Telefon">
                                 {company.owner.phone
-                                    ? <a href={`tel:${company.owner.phone.replace(/\s+/g, '')}`} className="inline-flex items-center gap-1.5 text-rb-accent hover:underline"><Phone className="h-3.5 w-3.5" aria-hidden="true" />{company.owner.phone}</a>
+                                    ? <a href={`tel:${company.owner.phone.replace(/\s+/g, '')}`} className="inline-flex items-center gap-1.5 tabular-nums text-rb-accent underline-offset-4 hover:underline"><Phone className="h-3.5 w-3.5" aria-hidden="true" />{company.owner.phone}</a>
                                     : '—'}
                             </InfoRow>
                             <InfoRow label="E-posta">
                                 {company.owner.email
-                                    ? <a href={`mailto:${company.owner.email}`} className="inline-flex items-center gap-1.5 break-all text-rb-accent hover:underline"><Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{company.owner.email}</a>
+                                    ? <a href={`mailto:${company.owner.email}`} className="inline-flex items-center gap-1.5 break-all text-rb-accent underline-offset-4 hover:underline"><Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{company.owner.email}</a>
                                     : '—'}
                             </InfoRow>
                         </dl>
@@ -128,16 +128,18 @@ export default function PlatformCompanyDetailPage() {
                     title="Son hatalar"
                     className="lg:col-span-2"
                     bodyClassName="p-0"
-                    actions={<Link to={`/platform/errors?status=all&customer=${company.id}`} className="text-xs font-medium text-rb-accent hover:underline">Tümü</Link>}
+                    actions={<CardLink to={`/platform/errors?status=all&customer=${company.id}`}>Tümü</CardLink>}
                 >
                     <ErrorGroupList errors={company.recentErrors} now={now} emptyText="Bu müşteride kayıtlı hata yok." />
                 </Card>
             </div>
 
             <section className="space-y-3">
-                <h2 className="text-base font-semibold text-foreground">Şubeler ({company.branches.length})</h2>
+                <h2 className="flex items-baseline gap-2 text-base font-semibold text-foreground">
+                    Şubeler <span className="text-sm font-medium tabular-nums text-muted-foreground">({company.branches.length})</span>
+                </h2>
                 {company.branches.length === 0 ? (
-                    <p className="rounded-xl border border-dashed border-border bg-card px-5 py-8 text-center text-sm text-muted-foreground">Şube yok.</p>
+                    <p className="rounded-lg border border-dashed border-border px-5 py-8 text-center text-sm text-muted-foreground">Şube yok.</p>
                 ) : (
                     <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
                         {company.branches.map(branch => (
@@ -207,33 +209,33 @@ function BranchCard({ branch, now, onChanged }: { branch: CompanyBranch; now: nu
     };
 
     return (
-        <article className="flex flex-col rounded-xl border border-border bg-card">
-            <header className="flex items-center gap-2 border-b border-border px-5 py-3">
-                <Store className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+        <article className="flex min-w-0 flex-col rounded-lg border border-border bg-card shadow-[var(--pf-shadow)]">
+            <header className="flex min-h-12 items-center gap-2 border-b border-border px-4 py-2 sm:px-5">
+                <Store className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <h3 className="truncate text-sm font-semibold text-foreground">{branch.name}</h3>
             </header>
 
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 px-5 py-4 text-sm">
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-4 px-4 py-4 text-sm sm:px-5">
                 <Metric icon={Users} label="Personel" value={fmtNumber(branch.staffCount)} />
                 <Metric icon={LayoutGrid} label="Masa" value={fmtNumber(branch.tableCount)} />
                 <Metric icon={ShoppingBag} label="Sipariş (30 gün)" value={fmtNumber(branch.ordersLast30Days)} />
                 <Metric label="Ciro (30 gün)" value={fmtMoney(branch.revenueLast30Days)} />
-                <div className="col-span-2 text-xs text-muted-foreground">
+                <div className="col-span-2 border-t border-border pt-3 text-[13px] text-muted-foreground">
                     Son sipariş: <span className="text-foreground" title={branch.lastOrderAt ? fmtDateTime(branch.lastOrderAt) : undefined}>{fmtRelative(branch.lastOrderAt, now, 'hiç yok')}</span>
                 </div>
             </dl>
 
-            <div className="mt-auto border-t border-border px-5 py-4">
+            <div className="mt-auto border-t border-border bg-[var(--pf-head)] px-4 py-4 sm:px-5">
                 {m ? (
                     <div className="space-y-3">
                         <div className="flex flex-wrap items-center gap-2 text-sm">
                             <span className="font-medium text-foreground">{PLAN_FALLBACK_LABELS[m.planType] ?? m.planType}</span>
-                            <Pill className={MEMBERSHIP_STATUS_STYLE[m.status] ?? 'bg-rb-neutral-bg text-rb-neutral'}>{MEMBERSHIP_STATUS_LABELS[m.status] ?? m.status}</Pill>
+                            <Pill dot className={MEMBERSHIP_STATUS_STYLE[m.status] ?? 'bg-rb-neutral-bg text-rb-neutral'}>{MEMBERSHIP_STATUS_LABELS[m.status] ?? m.status}</Pill>
                             {m.status === 'Active' && days !== null && days <= 7 && (
-                                <Pill className={days <= 2 ? 'bg-rb-red-bg text-rb-red' : 'bg-rb-amber-bg text-rb-amber'}>{days <= 0 ? 'Bugün bitiyor' : `${days} gün kaldı`}</Pill>
+                                <Pill dot className={days <= 2 ? 'bg-rb-red-bg text-rb-red' : 'bg-rb-amber-bg text-rb-amber'}>{days <= 0 ? 'Bugün bitiyor' : `${days} gün kaldı`}</Pill>
                             )}
                         </div>
-                        <p className="text-xs tabular-nums text-muted-foreground">{fmtDate(m.startDate)} – {fmtDate(m.endDate)}</p>
+                        <p className="text-[13px] tabular-nums text-muted-foreground">{fmtDate(m.startDate)} – {fmtDate(m.endDate)}</p>
                         <div className="flex flex-wrap gap-2">
                             {m.status !== 'Cancelled' && (
                                 <Button size="sm" variant="primary" onClick={() => setExtendOpen(true)}>
@@ -286,10 +288,10 @@ function BranchCard({ branch, now, onChanged }: { branch: CompanyBranch; now: nu
 function Metric({ label, value, icon: Icon }: { label: string; value: string; icon?: typeof Users }) {
     return (
         <div>
-            <dt className="flex items-center gap-1 text-xs text-muted-foreground">
+            <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                 {Icon && <Icon className="h-3.5 w-3.5" aria-hidden="true" />}{label}
             </dt>
-            <dd className="mt-0.5 text-base font-semibold tabular-nums text-foreground">{value}</dd>
+            <dd className="mt-1 text-lg font-semibold leading-6 tracking-[-0.01em] tabular-nums text-foreground">{value}</dd>
         </div>
     );
 }

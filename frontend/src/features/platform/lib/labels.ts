@@ -48,7 +48,7 @@ const ACTIVITY_CATEGORY: Record<string, { label: string; style: string }> = {
     auth: { label: 'Giriş', style: 'bg-rb-purple-bg text-rb-purple' },
     order: { label: 'Sipariş', style: 'bg-rb-accent-bg text-rb-accent' },
     payment: { label: 'Ödeme', style: 'bg-rb-green-bg text-rb-green' },
-    staff: { label: 'Personel', style: 'bg-rb-gold-bg text-rb-gold' },
+    staff: { label: 'Personel', style: 'bg-rb-amber-bg text-rb-amber' },
     product: { label: 'Ürün', style: 'bg-rb-orange-bg text-rb-orange' },
     system: { label: 'Sistem', style: 'bg-rb-neutral-bg text-rb-neutral' },
 };

@@ -40,10 +40,10 @@ export default function AuditTab() {
                         : <span className="text-muted-foreground">—</span>}
                     {(a.before || a.after) && (
                         <details className="text-xs">
-                            <summary className="cursor-pointer text-rb-accent">Değişiklik</summary>
+                            <summary className="w-max cursor-pointer rounded font-medium text-rb-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Değişiklik</summary>
                             <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
-                                {a.before && <div><p className="text-muted-foreground">Önce</p><pre className="max-h-40 overflow-auto rounded-md bg-muted/50 p-2 font-mono">{pretty(a.before)}</pre></div>}
-                                {a.after && <div><p className="text-muted-foreground">Sonra</p><pre className="max-h-40 overflow-auto rounded-md bg-muted/50 p-2 font-mono">{pretty(a.after)}</pre></div>}
+                                {a.before && <div><p className="text-muted-foreground">Önce</p><pre className="mt-1 max-h-40 overflow-auto rounded-md border border-border bg-[var(--pf-head)] p-2 font-mono">{pretty(a.before)}</pre></div>}
+                                {a.after && <div><p className="text-muted-foreground">Sonra</p><pre className="mt-1 max-h-40 overflow-auto rounded-md border border-border bg-[var(--pf-head)] p-2 font-mono">{pretty(a.after)}</pre></div>}
                             </div>
                         </details>
                     )}

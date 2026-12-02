@@ -26,7 +26,7 @@ function QuickButtons({ base, onPick, value }: { base: string; onPick: (day: str
                         type="button"
                         onClick={() => onPick(day)}
                         aria-pressed={value === day}
-                        className={`h-8 rounded-lg border px-3 text-sm font-medium transition-colors ${value === day ? 'border-rb-gold bg-rb-gold-bg text-foreground' : 'border-border bg-background text-foreground hover:bg-muted'}`}
+                        className={`h-9 rounded-md border px-3 text-sm font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8 ${value === day ? 'border-rb-accent bg-rb-accent-bg text-rb-accent' : 'border-border bg-card text-foreground hover:bg-muted'}`}
                     >
                         {q.label}
                     </button>

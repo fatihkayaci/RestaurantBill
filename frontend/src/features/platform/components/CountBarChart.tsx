@@ -12,7 +12,7 @@ export default function CountBarChart({ data, height = 200, seriesLabel, ariaLab
         <div role="img" aria-label={ariaLabel} style={{ height }}>
             <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data} margin={{ top: 6, right: 4, bottom: 0, left: -18 }} barCategoryGap={2}>
-                    <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="0" />
+                    <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
                     <XAxis
                         dataKey="label"
                         tickLine={false}
@@ -30,11 +30,11 @@ export default function CountBarChart({ data, height = 200, seriesLabel, ariaLab
                     />
                     <Tooltip
                         {...chartTooltipProps}
-                        cursor={{ fill: 'var(--muted)', opacity: 0.6 }}
+                        cursor={{ fill: 'var(--muted)', opacity: 0.8 }}
                         labelFormatter={(_, payload) => payload?.[0]?.payload?.tooltipLabel ?? ''}
                         formatter={value => [Number(value).toLocaleString('tr-TR'), seriesLabel]}
                     />
-                    <Bar dataKey="count" fill="var(--rb-red)" radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
+                    <Bar dataKey="count" fill="var(--rb-red)" fillOpacity={0.85} radius={[3, 3, 0, 0]} maxBarSize={22} isAnimationActive={false} />
                 </BarChart>
             </ResponsiveContainer>
         </div>

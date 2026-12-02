@@ -3,7 +3,7 @@ import { Store } from 'lucide-react';
 import { platformService } from '@/features/platform/api/platformService';
 import type { CompanyListItem, CompanyStatusFilter } from '@/features/platform/api/types';
 import {
-    DataTable, FilterSelect, PageHeader, Pagination, Pill, SearchInput, type Column,
+    DataTable, FilterSelect, PageHeader, Pagination, Pill, SearchInput, Toolbar, type Column,
 } from '@/features/platform/components/PlatformUi';
 import { readPaging, useAsync, useDebouncedValue, useNow, useUrlParams } from '@/features/platform/lib/hooks';
 import { fmtDate, fmtRelative } from '@/features/platform/lib/format';
@@ -36,7 +36,7 @@ export default function PlatformCompaniesPage() {
             cell: c => (
                 <div className="min-w-0">
                     <p className="font-medium text-foreground">{c.name}</p>
-                    <p className="font-mono text-xs text-muted-foreground">{c.slug ?? 'adres yok'}</p>
+                    <p className="mt-0.5 font-mono text-xs text-muted-foreground">{c.slug ?? 'adres yok'}</p>
                 </div>
             ),
         },
@@ -46,20 +46,20 @@ export default function PlatformCompaniesPage() {
             cell: c => (
                 <div className="min-w-0">
                     <p className="text-foreground">{c.ownerName ?? '—'}</p>
-                    {c.ownerEmail && <p className="truncate text-xs text-muted-foreground">{c.ownerEmail}</p>}
+                    {c.ownerEmail && <p className="mt-0.5 truncate text-xs text-muted-foreground">{c.ownerEmail}</p>}
                 </div>
             ),
         },
         { key: 'phone', header: 'Telefon', cell: c => <span className="whitespace-nowrap tabular-nums text-foreground">{c.ownerPhone ?? '—'}</span> },
-        { key: 'branches', header: 'Şube', className: 'tabular-nums', cell: c => c.branchCount },
+        { key: 'branches', header: 'Şube', align: 'right', className: 'font-medium text-foreground', cell: c => c.branchCount },
         {
             key: 'membership',
             header: 'Üyelik',
             cell: c => (
                 <div className="space-y-1">
                     {c.closedAt
-                        ? <Pill className="bg-rb-red-bg text-rb-red" title={c.deletionScheduledAt ? `${fmtDate(c.deletionScheduledAt)} tarihinde silinecek` : undefined}>Hesap kapalı</Pill>
-                        : <Pill className={MEMBERSHIP_STATE_STYLE[c.membershipState]}>{MEMBERSHIP_STATE_LABELS[c.membershipState]}</Pill>}
+                        ? <Pill dot className="bg-rb-red-bg text-rb-red" title={c.deletionScheduledAt ? `${fmtDate(c.deletionScheduledAt)} tarihinde silinecek` : undefined}>Hesap kapalı</Pill>
+                        : <Pill dot className={MEMBERSHIP_STATE_STYLE[c.membershipState]}>{MEMBERSHIP_STATE_LABELS[c.membershipState]}</Pill>}
                     {c.membershipEndsAt && <p className="text-xs tabular-nums text-muted-foreground">Bitiş {fmtDate(c.membershipEndsAt)}</p>}
                     {c.closedAt && c.deletionScheduledAt && <p className="text-xs text-rb-red">Silinme {fmtDate(c.deletionScheduledAt)}</p>}
                 </div>
@@ -74,46 +74,48 @@ export default function PlatformCompaniesPage() {
     ];
 
     return (
-        <div className="space-y-5">
+        <div className="space-y-6">
             <PageHeader title="Müşteriler" subtitle={data ? `${data.total.toLocaleString('tr-TR')} müşteri` : undefined} />
 
-            <div className="flex flex-wrap items-center gap-2">
-                <SearchInput
-                    value={search}
-                    onChange={v => set({ q: v, page: null })}
-                    placeholder="Ad, adres, sahip, e-posta veya telefon"
-                    className="sm:w-80"
-                />
-                <FilterSelect
-                    label="Hesap durumu"
-                    value={status}
-                    onChange={v => set({ status: v === 'all' ? null : v, page: null })}
-                    options={STATUS_OPTIONS}
+            <div className="space-y-3">
+                <Toolbar>
+                    <SearchInput
+                        value={search}
+                        onChange={v => set({ q: v, page: null })}
+                        placeholder="Ad, adres, sahip, e-posta veya telefon"
+                        className="sm:w-80"
+                    />
+                    <FilterSelect
+                        label="Hesap durumu"
+                        value={status}
+                        onChange={v => set({ status: v === 'all' ? null : v, page: null })}
+                        options={STATUS_OPTIONS}
+                    />
+                </Toolbar>
+
+                <DataTable
+                    columns={columns}
+                    rows={data?.items}
+                    rowKey={c => c.id}
+                    loading={loading}
+                    error={error}
+                    onRetry={reload}
+                    onRowClick={c => navigate(`/platform/customers/${c.id}`)}
+                    filtered={filtered}
+                    onClearFilters={() => set({ q: null, status: null, page: null })}
+                    empty={{ icon: Store, title: 'Henüz müşteri yok', description: 'Restoranlar kayıt oldukça burada listelenir.' }}
+                    minWidth={980}
+                    footer={data && data.total > 0 && (
+                        <Pagination
+                            page={page}
+                            pageSize={pageSize}
+                            total={data.total}
+                            onPage={p => set({ page: p === 1 ? null : p })}
+                            onPageSize={s => set({ size: s === 25 ? null : s, page: null })}
+                        />
+                    )}
                 />
             </div>
-
-            <DataTable
-                columns={columns}
-                rows={data?.items}
-                rowKey={c => c.id}
-                loading={loading}
-                error={error}
-                onRetry={reload}
-                onRowClick={c => navigate(`/platform/customers/${c.id}`)}
-                filtered={filtered}
-                onClearFilters={() => set({ q: null, status: null, page: null })}
-                empty={{ icon: Store, title: 'Henüz müşteri yok', description: 'Restoranlar kayıt oldukça burada listelenir.' }}
-                minWidth={980}
-                footer={data && data.total > 0 && (
-                    <Pagination
-                        page={page}
-                        pageSize={pageSize}
-                        total={data.total}
-                        onPage={p => set({ page: p === 1 ? null : p })}
-                        onPageSize={s => set({ size: s === 25 ? null : s, page: null })}
-                    />
-                )}
-            />
         </div>
     );
 }

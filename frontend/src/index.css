@@ -500,3 +500,113 @@ html.platform-ui .font-sans {
 html.platform-ui .font-mono {
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
 }
+
+/* Panelin renkleri: restoran ekranlarının sıcak bej/altın tonundan ayrı, serin ve sakin bir iç araç.
+   Mürekkep (neredeyse siyah) yazı, beyaz kartlar, tek vurgu rengi: lacivert-mavi (ana düğme, seçili menü, bağlantı).
+   Kırmızı / turuncu / yeşil yalnız durum anlatır. Değişkenler yalnız html.platform-ui altında ezilir; ortak bileşenler
+   (Button, Dialog…) panelde bu tonları kendiliğinden alır, restoran ekranları etkilenmez.
+   Not: Button "primary" varyantı bg-rb-gold kullandığı için panelde --rb-gold ailesi vurgu rengine bağlanır.
+   Yazı kontrastı (WCAG): ikincil yazı kartta 6,3, zeminde 5,8; vurgu yazısı kartta 8,5; koyu temada hepsi 6,4 üstü. */
+html.platform-ui {
+  --background: #F5F6F8;
+  --foreground: #151821;
+  --card: #FFFFFF;
+  --card-foreground: #151821;
+  --popover: #FFFFFF;
+  --popover-foreground: #151821;
+  --primary: #3348C8;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EEF0F3;
+  --secondary-foreground: #151821;
+  --muted: #EEF0F3;
+  --muted-foreground: #596070;
+  --accent: #EEF0F3;
+  --accent-foreground: #151821;
+  --border: #E3E6EB;
+  --input: #D3D8E0;
+  --ring: #3348C8;
+
+  --rb-text-sub: #596070;
+  --rb-text-muted: #596070;
+  --rb-accent: #3348C8;
+  --rb-accent-bg: rgba(51, 72, 200, 0.09);
+  --rb-accent-foreground: #FFFFFF;
+  --rb-accent-text: #2C3FB3;
+  --rb-gold: #3348C8;
+  --rb-gold-bg: rgba(51, 72, 200, 0.09);
+  --rb-gold-foreground: #FFFFFF;
+  --rb-gold-text: #2C3FB3;
+  --rb-neutral: #596070;
+  --rb-neutral-bg: rgba(89, 96, 112, 0.10);
+  --rb-surface2: #F8F9FA;
+  --rb-border: #E3E6EB;
+
+  /* Panelin kendi yüzeyleri */
+  --pf-rail: #EEF0F3;          /* kenar menüsü */
+  --pf-rail-active: #FFFFFF;   /* seçili menü satırı */
+  --pf-head: #F8F9FA;          /* tablo başlığı, kart başlığı */
+  --pf-row-hover: #F3F5F8;
+  --pf-shadow: 0 1px 2px rgba(21, 24, 33, 0.04), 0 1px 1px rgba(21, 24, 33, 0.03);
+  --pf-shadow-raised: 0 1px 2px rgba(21, 24, 33, 0.06), 0 2px 6px rgba(21, 24, 33, 0.05);
+
+  color-scheme: light;
+  -webkit-font-smoothing: antialiased;
+}
+
+html.platform-ui.dark {
+  --background: #0E1014;
+  --foreground: #E7E9EE;
+  --card: #15181E;
+  --card-foreground: #E7E9EE;
+  --popover: #1A1E25;
+  --popover-foreground: #E7E9EE;
+  --primary: #8A9CFF;
+  --primary-foreground: #0E1014;
+  --secondary: #1C2028;
+  --secondary-foreground: #E7E9EE;
+  --muted: #1C2028;
+  --muted-foreground: #9CA3B1;
+  --accent: #1C2028;
+  --accent-foreground: #E7E9EE;
+  --border: #252A33;
+  --input: #323845;
+  --ring: #8A9CFF;
+
+  --rb-text-sub: #9CA3B1;
+  --rb-text-muted: #9CA3B1;
+  --rb-accent: #8A9CFF;
+  --rb-accent-bg: rgba(138, 156, 255, 0.14);
+  --rb-accent-foreground: #0E1014;
+  --rb-accent-text: #8A9CFF;
+  --rb-gold: #8A9CFF;
+  --rb-gold-bg: rgba(138, 156, 255, 0.14);
+  --rb-gold-foreground: #0E1014;
+  --rb-gold-text: #8A9CFF;
+  --rb-neutral: #9CA3B1;
+  --rb-neutral-bg: rgba(156, 163, 177, 0.13);
+  --rb-surface2: #1A1E25;
+  --rb-border: #252A33;
+
+  --pf-rail: #0A0C0F;
+  --pf-rail-active: #1C2028;
+  --pf-head: #181B22;
+  --pf-row-hover: #1A1E25;
+  --pf-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --pf-shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 12px rgba(0, 0, 0, 0.3);
+
+  color-scheme: dark;
+}
+
+/* Tarayıcının çizdiği parçalar da panelin renginde: seçim, imleç, kaydırma çubuğu. */
+html.platform-ui ::selection {
+  background: color-mix(in srgb, var(--rb-accent) 22%, transparent);
+  color: var(--foreground);
+}
+html.platform-ui input,
+html.platform-ui textarea {
+  caret-color: var(--rb-accent);
+}
+html.platform-ui * {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted-foreground) 35%, transparent) transparent;
+}
