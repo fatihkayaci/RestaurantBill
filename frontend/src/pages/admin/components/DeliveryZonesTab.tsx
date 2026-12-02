@@ -248,9 +248,14 @@ export default function DeliveryZonesTab({ onDirtyChange }: Props) {
     }
     if (!rows) return <Skeleton role="status" aria-label="Yükleniyor" className="h-48 rounded-xl" />;
 
-    const numberCell = (value: number, onChange: (v: number) => void, label: string, step: number, changed: boolean, prefix?: string) => (
-        <div className={cn('flex items-center rounded-lg', changed && changedCell)}>
-            {prefix && <span className="pl-2.5 text-body text-muted-foreground" aria-hidden="true">{prefix}</span>}
+    // Sayı hücresi: belirgin alan kutusu (bg-field, kenarlık), birim (₺ / dk) kutunun içinde sağda, değer kalın.
+    // Kenarlıksız şeffaf hücrede ücret düz soluk yazı gibi okunuyor, değiştirilebildiği anlaşılmıyordu.
+    const numberCell = (value: number, onChange: (v: number) => void, label: string, step: number, changed: boolean, unit: string) => (
+        <label className={cn(
+            'flex h-10 items-center gap-1 rounded-lg border border-input bg-field px-2.5 transition-colors',
+            'focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30',
+            changed && changedCell,
+        )}>
             <input
                 type="number"
                 inputMode="decimal"
@@ -259,9 +264,10 @@ export default function DeliveryZonesTab({ onDirtyChange }: Props) {
                 value={Number.isFinite(value) ? value : ''}
                 onChange={e => onChange(e.target.value === '' ? NaN : Number(e.target.value))}
                 aria-label={label}
-                className={cn(cellInput, 'min-w-16 tabular-nums', prefix && 'pl-1')}
+                className="w-full min-w-10 bg-transparent text-right text-body font-semibold tabular-nums text-foreground outline-none"
             />
-        </div>
+            <span className="shrink-0 text-label text-muted-foreground" aria-hidden="true">{unit}</span>
+        </label>
     );
 
     const sheetRowIndex = sheet?.mode === 'edit' ? rows.findIndex(r => r.id === sheet.id) : -1;
@@ -285,9 +291,9 @@ export default function DeliveryZonesTab({ onDirtyChange }: Props) {
                     <DataTableHeader>
                         <DataTableHead className="w-24">Sıra</DataTableHead>
                         <DataTableHead className="px-2">Mahalle</DataTableHead>
-                        <DataTableHead className="w-32 px-2">Ücret</DataTableHead>
-                        <DataTableHead className="w-32 px-2">En az</DataTableHead>
-                        <DataTableHead className="w-24 px-2">Dk</DataTableHead>
+                        <DataTableHead className="w-36 px-2">Teslimat ücreti</DataTableHead>
+                        <DataTableHead className="w-36 px-2">En az sepet</DataTableHead>
+                        <DataTableHead className="w-28 px-2">Süre</DataTableHead>
                         <DataTableHead className="w-20 px-2">Aktif</DataTableHead>
                         <DataTableHead className="w-14"><span className="sr-only">Sil</span></DataTableHead>
                     </DataTableHeader>
@@ -311,7 +317,7 @@ export default function DeliveryZonesTab({ onDirtyChange }: Props) {
                                 </DataTableCell>
                                 <DataTableCell className="px-2 py-1.5">{numberCell(row.fee, fee => edit(row.id, { fee }), `${row.name} teslimat ücreti`, 0.5, isChanged(row, 'fee'), '₺')}</DataTableCell>
                                 <DataTableCell className="px-2 py-1.5">{numberCell(row.minOrderAmount, minOrderAmount => edit(row.id, { minOrderAmount }), `${row.name} en az sipariş`, 1, isChanged(row, 'minOrderAmount'), '₺')}</DataTableCell>
-                                <DataTableCell className="px-2 py-1.5">{numberCell(row.estimatedMinutes, estimatedMinutes => edit(row.id, { estimatedMinutes }), `${row.name} tahmini süre`, 5, isChanged(row, 'estimatedMinutes'))}</DataTableCell>
+                                <DataTableCell className="px-2 py-1.5">{numberCell(row.estimatedMinutes, estimatedMinutes => edit(row.id, { estimatedMinutes }), `${row.name} tahmini süre`, 5, isChanged(row, 'estimatedMinutes'), 'dk')}</DataTableCell>
                                 <DataTableCell className="px-2 py-1.5">
                                     <span className={cn('inline-flex rounded-full p-1', isChanged(row, 'isActive') && changedCell)}>
                                         <Switch checked={row.isActive} disabled={saving} onCheckedChange={isActive => edit(row.id, { isActive })}
