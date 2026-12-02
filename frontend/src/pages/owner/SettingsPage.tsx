@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
 import axios from "axios";
@@ -6,8 +6,14 @@ import { companyService } from "@/features/companies/api/companyService";
 import { ROOT_DOMAIN } from "@/lib/tenant";
 import { staffLoginUrl } from "@/lib/loginAddress";
 import { slugify } from "@/lib/slug";
-import { cn } from "@/lib/utils";
-import { inputClass, labelClass } from '@/lib/formStyles';
+import { useLoader } from "@/lib/useLoader";
+import { PageHeader } from "@/components/ui/page-header";
+import { Card, CardTitle } from "@/components/ui/card";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { QueryState } from "@/components/ui/query-state";
+import { SkeletonCards } from "@/components/ui/skeleton";
 
 
 export default function SettingsPage() {
@@ -21,13 +27,13 @@ export default function SettingsPage() {
     const [slugError, setSlugError] = useState<string | null>(null);
     const [slugSaving, setSlugSaving] = useState(false);
 
-    useEffect(() => {
-        companyService.getMyCompany().then(company => {
-            setCompanyId(company.id);
-            setName(company.name);
-            setSlug(company.slug);
-        }).catch(console.error);
-    }, []);
+    // Yüklenemezse boş form değil hata + Tekrar dene görünür (boş adla kaydetme riski de kalkar).
+    const load = useLoader(async () => {
+        const company = await companyService.getMyCompany();
+        setCompanyId(company.id);
+        setName(company.name);
+        setSlug(company.slug);
+    });
 
     const cleanSlug = slugify(slug);
 
@@ -74,76 +80,60 @@ export default function SettingsPage() {
     };
 
     return (
-        <div className="space-y-4">
-            <div className="mb-2">
-                <h1 className="text-2xl font-serif font-bold text-foreground">Marka Ayarları</h1>
-                <p className="text-sm text-muted-foreground mt-0.5">Marka kimliği ve adres</p>
-            </div>
+        <div className="space-y-5">
+            <PageHeader title="Marka Ayarları" description="Marka kimliği ve adres" />
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-                {/* Marka Kimliği */}
-                <div className="rounded-xl border border-border bg-card p-5">
-                    <h2 className="text-base font-semibold text-foreground mb-4">Marka Kimliği</h2>
-                    <form onSubmit={handleNameSubmit} className="space-y-4">
-                        <div>
-                            <label className={labelClass}>Marka Adı</label>
-                            <input
-                                className={cn(inputClass, nameError && "border-destructive")}
-                                value={name}
-                                onChange={e => setName(e.target.value)}
-                            />
-                            {nameError && <p className="text-xs text-destructive mt-1">{nameError}</p>}
-                        </div>
-                        <div className="flex justify-end">
-                            <button
-                                type="submit"
-                                disabled={nameSaving}
-                                className="px-5 py-2 rounded-lg bg-rb-gold hover:opacity-90 disabled:opacity-60 text-rb-gold-foreground text-sm font-medium transition-colors"
-                            >
-                                {nameSaving ? "Kaydediliyor..." : "Marka Ayarlarını Kaydet"}
-                            </button>
-                        </div>
-                    </form>
-                </div>
-
-                {/* Slug */}
-                <div className="rounded-xl border border-border bg-card p-5">
-                    <h2 className="text-base font-semibold text-foreground mb-4">Adres</h2>
-                    <form onSubmit={handleSlugSubmit} className="space-y-4">
-                        <div>
-                            <label className={labelClass}>Adres</label>
-                            <input
-                                className={cn(inputClass, slugError && "border-destructive")}
-                                placeholder="restoran-adiniz"
-                                value={slug}
-                                onChange={e => setSlug(e.target.value)}
-                            />
-                            <p className="text-xs text-muted-foreground mt-1 truncate">
-                                {cleanSlug ? `${cleanSlug}.${ROOT_DOMAIN}` : `—.${ROOT_DOMAIN}`}
-                            </p>
-                            {slugError && <p className="text-xs text-destructive mt-1">{slugError}</p>}
-                        </div>
-
-                        {cleanSlug && (
-                            <div className="flex flex-col items-center gap-2 py-2">
-                                <div className="p-3 rounded-lg bg-white">
-                                    <QRCodeSVG value={staffLoginUrl(cleanSlug)} size={140} />
-                                </div>
+            <QueryState
+                state={load}
+                errorTitle="Marka ayarları yüklenemedi"
+                loading={<SkeletonCards count={2} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2" cardClassName="h-56" />}
+            >
+                <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+                    {/* Marka Kimliği */}
+                    <Card padding="lg">
+                        <CardTitle>Marka Kimliği</CardTitle>
+                        <form onSubmit={handleNameSubmit} className="space-y-4">
+                            <Field label="Marka Adı" error={nameError}>
+                                <Input value={name} onChange={e => setName(e.target.value)} />
+                            </Field>
+                            <div className="flex justify-end">
+                                <Button type="submit" variant="primary" size="lg" loading={nameSaving}>
+                                    Marka Ayarlarını Kaydet
+                                </Button>
                             </div>
-                        )}
+                        </form>
+                    </Card>
 
-                        <div className="flex justify-end">
-                            <button
-                                type="submit"
-                                disabled={slugSaving}
-                                className="px-5 py-2 rounded-lg bg-rb-gold hover:opacity-90 disabled:opacity-60 text-rb-gold-foreground text-sm font-medium transition-colors"
+                    {/* Slug */}
+                    <Card padding="lg">
+                        <CardTitle>Adres</CardTitle>
+                        <form onSubmit={handleSlugSubmit} className="space-y-4">
+                            <Field
+                                label="Adres"
+                                error={slugError}
+                                hint={<span className="block truncate">{cleanSlug ? `${cleanSlug}.${ROOT_DOMAIN}` : `—.${ROOT_DOMAIN}`}</span>}
                             >
-                                {slugSaving ? "Kaydediliyor..." : "Adresi Kaydet"}
-                            </button>
-                        </div>
-                    </form>
+                                <Input placeholder="restoran-adiniz" value={slug} onChange={e => setSlug(e.target.value)} />
+                            </Field>
+
+                            {cleanSlug && (
+                                <div className="flex flex-col items-center gap-2 py-2">
+                                    {/* QR her temada beyaz zeminde kalır: okuyucular koyu zeminde zorlanıyor. */}
+                                    <div className="rounded-lg bg-white p-3">
+                                        <QRCodeSVG value={staffLoginUrl(cleanSlug)} size={140} />
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="flex justify-end">
+                                <Button type="submit" variant="secondary" size="lg" loading={slugSaving}>
+                                    Adresi Kaydet
+                                </Button>
+                            </div>
+                        </form>
+                    </Card>
                 </div>
-            </div>
+            </QueryState>
         </div>
     );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { X, Store, Trash2 } from 'lucide-react';
+import { Plus, Store, Trash2 } from 'lucide-react';
 import { EmptyState } from '@/components/ui/empty-state';
 import axios from "axios";
 import { toast } from "sonner";
@@ -12,9 +12,21 @@ import type { Branch, CreateBranch, UpdateBranch } from "@/features/branches/typ
 import { getTurkeyProvinces, type Province } from "@/lib/turkeyLocations";
 import { cn } from "@/lib/utils";
 import { formatPrice } from '@/lib/format';
-import { Modal, ModalTitle } from '@/components/ui/modal';
-import { inputClass, labelClass } from '@/lib/formStyles';
+import { useLoader } from '@/lib/useLoader';
+import { Modal, ModalBody, ModalFooter, ModalHeader, ModalPanel } from '@/components/ui/modal';
+import { PageHeader } from '@/components/ui/page-header';
+import { Button } from '@/components/ui/button';
+import { cardVariants } from '@/components/ui/card';
+import { Field } from '@/components/ui/field';
+import { Input, NativeSelect } from '@/components/ui/input';
+import { QueryState } from '@/components/ui/query-state';
+import { SkeletonCards } from '@/components/ui/skeleton';
 
+
+const EMPTY_FORM: CreateBranch = { name: '', managerName: '', phoneNumber: '', email: '', city: '', district: '', openAddress: '', taxRate: '' };
+
+const sameForm = (a: CreateBranch, b: CreateBranch) =>
+    (Object.keys(EMPTY_FORM) as (keyof CreateBranch)[]).every(key => a[key] === b[key]);
 
 const isValidPhone = (value: string) => {
     if (!value.trim()) return true;
@@ -43,18 +55,13 @@ export default function BranchesPage() {
     const [provinces, setProvinces] = useState<Province[]>([]);
     const districtsFor = (cityName: string) => provinces.find(p => p.name === cityName)?.districts ?? [];
 
-    const [loaded, setLoaded] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState<Branch | null>(null);
 
-    const loadBranches = () => {
-        branchService.getMyBranches()
-            .then(setBranches)
-            .catch(console.error)
-            .finally(() => setLoaded(true));
-    };
+    // Yükleniyor / hata / boş ayrımı: istek başarısızsa "Henüz şube yok" değil hata kutusu çıkar.
+    const load = useLoader(async () => { setBranches(await branchService.getMyBranches()); });
+    const loadBranches = () => { void load.reload(); };
 
     useEffect(() => {
-        loadBranches();
         getTurkeyProvinces().then(setProvinces).catch(console.error);
     }, []);
 
@@ -195,131 +202,134 @@ export default function BranchesPage() {
         toast.success(`${deleted.branchName} şubesi silindi.`);
     };
 
+    // Kaydedilmemiş değişiklik varken dışarı tıklama / Escape pencereyi kapatmaz.
+    const createDirty = isModalOpen && !sameForm(createForm, EMPTY_FORM);
+    const editDirty = !!editTarget && (
+        !sameForm(infoForm, {
+            name: editTarget.branchName,
+            managerName: editTarget.managerName,
+            phoneNumber: editTarget.number,
+            email: editTarget.email,
+            city: editTarget.city,
+            district: editTarget.district,
+            openAddress: editTarget.openAddress,
+            taxRate: String(editTarget.taxRate),
+        })
+        || dayEndTimeInput !== (editTarget.dayEndTime?.slice(0, 5) || '00:00')
+        || timeZoneIdInput !== (editTarget.timeZoneId || 'Europe/Istanbul')
+    );
+
     return (
         <div className="space-y-5">
-            {/* Header */}
-            <div className="flex items-start justify-between">
-                <div>
-                    <h1 className="text-2xl font-serif font-bold text-foreground">Şubeler</h1>
-                    <p className="text-sm text-muted-foreground mt-0.5">{branches.length} şube</p>
-                </div>
-                <button
-                    onClick={openCreateModal}
-                    className="flex items-center gap-1.5 bg-rb-gold hover:opacity-90 text-rb-gold-foreground text-sm font-medium px-4 py-2 rounded-lg transition-colors"
-                >
-                    + Şube Ekle
-                </button>
-            </div>
+            <PageHeader
+                title="Şubeler"
+                description={load.status === 'ready' ? `${branches.length} şube` : undefined}
+                actions={
+                    <Button variant="primary" size="lg" onClick={openCreateModal}>
+                        <Plus aria-hidden="true" />
+                        Şube Ekle
+                    </Button>
+                }
+            />
 
-            {/* Branch Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                {branches.map(branch => {
-                    const address = [branch.district, branch.city].filter(Boolean).join(', ');
-                    return (
-                        <div
-                            key={branch.id}
-                            onClick={() => openEditModal(branch)}
-                            className="rounded-xl border border-border bg-card p-5 cursor-pointer hover:border-rb-gold/50 transition-colors"
-                        >
-                            <h2 className="text-lg font-serif font-bold text-foreground">{branch.branchName}</h2>
-                            <p className="mt-1 text-sm text-muted-foreground">
-                                {address || '—'}
-                            </p>
-                            <div className="mt-4 pt-4 border-t border-border grid grid-cols-3 gap-2 text-center">
-                                <div>
-                                    <p className="text-lg font-serif font-bold text-foreground">{branch.tableCount ?? 0}</p>
-                                    <p className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">Masa</p>
-                                </div>
-                                <div>
-                                    <p className="text-lg font-serif font-bold text-foreground">{branch.staffCount ?? 0}</p>
-                                    <p className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">Çalışan</p>
-                                </div>
-                                <div>
-                                    <p className="text-lg font-serif font-bold text-foreground">{formatPrice(branch.revenue ?? 0)} ₺</p>
-                                    <p className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">Toplam Ciro</p>
-                                </div>
-                            </div>
-                            <div className="mt-3 pt-3 border-t border-border flex items-center justify-between text-sm">
-                                <span className="text-muted-foreground">Yönetici</span>
-                                <span className="font-semibold text-foreground">{branch.managerName || '—'}</span>
-                            </div>
-                        </div>
-                    );
-                })}
-                {loaded && branches.length === 0 && (
+            <QueryState
+                state={load}
+                errorTitle="Şubeler yüklenemedi"
+                isEmpty={branches.length === 0}
+                loading={<SkeletonCards count={3} className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" cardClassName="h-48" />}
+                empty={
                     <EmptyState
-                        className="col-span-full"
                         icon={Store}
                         title="Henüz şube yok"
                         description="Her şube kendi menüsü, masaları ve kasasıyla çalışır."
                         action={{ label: 'Yeni şube ekle', onClick: openCreateModal }}
                     />
-                )}
-            </div>
+                }
+            >
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    {branches.map(branch => {
+                        const address = [branch.district, branch.city].filter(Boolean).join(', ');
+                        return (
+                            <button
+                                key={branch.id}
+                                type="button"
+                                onClick={() => openEditModal(branch)}
+                                aria-label={`${branch.branchName} şubesini düzenle`}
+                                className={cn(
+                                    cardVariants({ padding: 'lg', interactive: true }),
+                                    'gap-0 text-left outline-none hover:border-rb-gold/50 focus-visible:ring-3 focus-visible:ring-ring/50',
+                                )}
+                            >
+                                <h2 className="font-serif text-title font-bold text-foreground">{branch.branchName}</h2>
+                                <p className="mt-1 text-body text-muted-foreground">{address || '—'}</p>
+                                <div className="mt-4 grid grid-cols-3 gap-2 border-t border-border pt-4 text-center">
+                                    <div>
+                                        <p className="font-serif text-title font-bold text-foreground tabular-nums">{branch.tableCount ?? 0}</p>
+                                        <p className="text-xs text-muted-foreground">Masa</p>
+                                    </div>
+                                    <div>
+                                        <p className="font-serif text-title font-bold text-foreground tabular-nums">{branch.staffCount ?? 0}</p>
+                                        <p className="text-xs text-muted-foreground">Çalışan</p>
+                                    </div>
+                                    <div>
+                                        <p className="font-serif text-title font-bold text-foreground tabular-nums">{formatPrice(branch.revenue ?? 0)} ₺</p>
+                                        <p className="text-xs text-muted-foreground">Toplam ciro</p>
+                                    </div>
+                                </div>
+                                <div className="mt-3 flex items-center justify-between border-t border-border pt-3 text-body">
+                                    <span className="text-muted-foreground">Yönetici</span>
+                                    <span className="font-semibold text-foreground">{branch.managerName || '—'}</span>
+                                </div>
+                            </button>
+                        );
+                    })}
+                </div>
+            </QueryState>
 
             {/* Create Modal */}
             {isModalOpen && (
-                <Modal onClose={() => setIsModalOpen(false)} overlayClassName="bg-black/40 backdrop-blur-sm">
-                    <div className="relative bg-white dark:bg-[#26221e] rounded-2xl shadow-xl w-full max-w-md mx-4 flex flex-col overflow-hidden max-h-[calc(100dvh-2rem)] sm:max-h-[90vh]">
-                        <div className="shrink-0 px-6 pt-6 pb-4 flex items-center justify-between">
-                            <ModalTitle className="text-xl font-bold text-foreground">Şube Ekle</ModalTitle>
-                            <button
-                                onClick={() => setIsModalOpen(false)}
-                                className="text-muted-foreground hover:text-foreground transition-colors"
-                            >
-                                <X className="h-5 w-5" />
-                            </button>
-                        </div>
+                <Modal onClose={() => setIsModalOpen(false)} dirty={createDirty}>
+                    <ModalPanel size="lg">
+                        <ModalHeader title="Şube Ekle" onClose={() => setIsModalOpen(false)} closeDisabled={saving} />
 
-                        <form onSubmit={handleSubmit} className="min-h-0 flex-1 overflow-y-auto px-6 py-5 space-y-4">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label className={labelClass}>Şube Adı</label>
-                                    <input
-                                        className={cn(inputClass, createErrors.name && "border-destructive")}
+                        <form id="branch-create-form" onSubmit={handleSubmit} noValidate className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <Field label="Şube adı" error={createErrors.name} required>
+                                    <Input
                                         placeholder="Örn. Kadıköy Şubesi"
                                         value={createForm.name}
                                         onChange={e => setCreateForm({ ...createForm, name: e.target.value })}
                                     />
-                                    {createErrors.name && <p className="text-xs text-destructive mt-1">{createErrors.name}</p>}
-                                </div>
-                                <div>
-                                    <label className={labelClass}>Yönetici Adı</label>
-                                    <input
-                                        className={inputClass}
+                                </Field>
+                                <Field label="Yönetici adı">
+                                    <Input
                                         placeholder="Şube yöneticisi..."
                                         value={createForm.managerName}
                                         onChange={e => setCreateForm({ ...createForm, managerName: e.target.value })}
                                     />
-                                </div>
+                                </Field>
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label className={labelClass}>Telefon</label>
-                                    <input
-                                        className={cn(inputClass, createErrors.phoneNumber && "border-destructive")}
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <Field label="Telefon" error={createErrors.phoneNumber}>
+                                    <Input
+                                        type="tel"
+                                        inputMode="tel"
                                         placeholder="0212 000 00 00"
                                         value={createForm.phoneNumber}
                                         onChange={e => setCreateForm({ ...createForm, phoneNumber: e.target.value })}
                                     />
-                                    {createErrors.phoneNumber && <p className="text-xs text-destructive mt-1">{createErrors.phoneNumber}</p>}
-                                </div>
-                                <div>
-                                    <label className={labelClass}>E-posta</label>
-                                    <input
+                                </Field>
+                                <Field label="E-posta" error={createErrors.email}>
+                                    <Input
                                         type="email"
-                                        className={cn(inputClass, createErrors.email && "border-destructive")}
                                         value={createForm.email}
                                         onChange={e => setCreateForm({ ...createForm, email: e.target.value })}
                                     />
-                                    {createErrors.email && <p className="text-xs text-destructive mt-1">{createErrors.email}</p>}
-                                </div>
+                                </Field>
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label className={labelClass}>Şehir</label>
-                                    <select
-                                        className={inputClass}
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <Field label="Şehir">
+                                    <NativeSelect
                                         value={createForm.city}
                                         onChange={e => setCreateForm({ ...createForm, city: e.target.value, district: '' })}
                                     >
@@ -327,12 +337,10 @@ export default function BranchesPage() {
                                         {provinces.map(p => (
                                             <option key={p.name} value={p.name}>{p.name}</option>
                                         ))}
-                                    </select>
-                                </div>
-                                <div>
-                                    <label className={labelClass}>İlçe</label>
-                                    <select
-                                        className={inputClass}
+                                    </NativeSelect>
+                                </Field>
+                                <Field label="İlçe">
+                                    <NativeSelect
                                         value={createForm.district}
                                         onChange={e => setCreateForm({ ...createForm, district: e.target.value })}
                                         disabled={!createForm.city}
@@ -341,253 +349,197 @@ export default function BranchesPage() {
                                         {districtsFor(createForm.city).map(d => (
                                             <option key={d.id} value={d.name}>{d.name}</option>
                                         ))}
-                                    </select>
-                                </div>
+                                    </NativeSelect>
+                                </Field>
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label className={labelClass}>Açık Adres</label>
-                                    <input
-                                        className={inputClass}
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <Field label="Açık adres">
+                                    <Input
                                         placeholder="Cadde, sokak, no..."
                                         value={createForm.openAddress}
                                         onChange={e => setCreateForm({ ...createForm, openAddress: e.target.value })}
                                     />
-                                </div>
-                                <div>
-                                    <label className={labelClass}>KDV Oranı (%)</label>
-                                    <input
+                                </Field>
+                                <Field label="KDV oranı (%)" error={createErrors.taxRate} required>
+                                    <Input
                                         type="number"
+                                        inputMode="decimal"
                                         min={0}
                                         max={100}
                                         step="0.01"
-                                        className={cn(inputClass, createErrors.taxRate && "border-destructive")}
                                         placeholder="Örn. 10"
                                         value={createForm.taxRate}
                                         onChange={e => setCreateForm({ ...createForm, taxRate: e.target.value })}
                                     />
-                                    {createErrors.taxRate && <p className="text-xs text-destructive mt-1">{createErrors.taxRate}</p>}
-                                </div>
+                                </Field>
                             </div>
                         </form>
 
-                        <div className="shrink-0 px-6 py-4 border-t border-border flex items-center justify-end gap-3">
-                            <button
-                                type="button"
-                                onClick={() => setIsModalOpen(false)}
-                                className="px-4 py-2 text-sm rounded-lg border border-border text-foreground hover:bg-muted transition-colors"
-                            >
+                        <ModalFooter>
+                            <Button variant="secondary" size="lg" onClick={() => setIsModalOpen(false)} disabled={saving}>
                                 İptal
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleSubmit}
-                                disabled={saving}
-                                className="px-4 py-2 text-sm rounded-lg bg-rb-gold hover:opacity-90 disabled:opacity-60 text-rb-gold-foreground font-medium transition-colors"
-                            >
-                                {saving ? 'Kaydediliyor...' : 'Kaydet'}
-                            </button>
-                        </div>
-                    </div>
+                            </Button>
+                            <Button variant="primary" size="lg" type="submit" form="branch-create-form" loading={saving}>
+                                Kaydet
+                            </Button>
+                        </ModalFooter>
+                    </ModalPanel>
                 </Modal>
             )}
 
             {/* Branch Detail Modal */}
             {editTarget && (
-                <Modal onClose={() => setEditTarget(null)} overlayClassName="bg-black/40 backdrop-blur-sm">
-                    <div className="relative bg-white dark:bg-[#26221e] rounded-2xl shadow-xl w-full max-w-lg mx-4 overflow-hidden max-h-[85vh] flex flex-col">
-                        <div className="px-6 pt-6 pb-4 flex items-center justify-between shrink-0">
-                            <ModalTitle className="text-xl font-bold text-foreground">{editTarget.branchName}</ModalTitle>
-                            <button
-                                onClick={() => setEditTarget(null)}
-                                className="text-muted-foreground hover:text-foreground transition-colors"
-                            >
-                                <X className="h-5 w-5" />
-                            </button>
-                        </div>
+                <Modal onClose={() => setEditTarget(null)} dirty={editDirty}>
+                    <ModalPanel size="lg">
+                        <ModalHeader title={editTarget.branchName} onClose={() => setEditTarget(null)} />
 
-                        <div className="overflow-y-auto">
-                        <form onSubmit={handleInfoSubmit} className="px-6 pb-6 space-y-3">
-                            <p className={labelClass}>Şube Bilgileri</p>
-                            <div className="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label className={labelClass}>Şube Adı</label>
-                                    <input
-                                        className={cn(inputClass, infoErrors.name && "border-destructive")}
-                                        value={infoForm.name}
-                                        onChange={e => setInfoForm({ ...infoForm, name: e.target.value })}
-                                    />
-                                    {infoErrors.name && <p className="text-xs text-destructive mt-1">{infoErrors.name}</p>}
+                        <ModalBody className="space-y-0 p-0">
+                            <form onSubmit={handleInfoSubmit} noValidate className="space-y-3 px-6 py-5">
+                                <h3 className="text-body font-semibold text-foreground">Şube bilgileri</h3>
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    <Field label="Şube adı" error={infoErrors.name} required>
+                                        <Input
+                                            value={infoForm.name}
+                                            onChange={e => setInfoForm({ ...infoForm, name: e.target.value })}
+                                        />
+                                    </Field>
+                                    <Field label="Yönetici adı">
+                                        <Input
+                                            placeholder="Şube yöneticisi..."
+                                            value={infoForm.managerName}
+                                            onChange={e => setInfoForm({ ...infoForm, managerName: e.target.value })}
+                                        />
+                                    </Field>
                                 </div>
-                                <div>
-                                    <label className={labelClass}>Yönetici Adı</label>
-                                    <input
-                                        className={inputClass}
-                                        placeholder="Şube yöneticisi..."
-                                        value={infoForm.managerName}
-                                        onChange={e => setInfoForm({ ...infoForm, managerName: e.target.value })}
-                                    />
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    <Field label="Telefon" error={infoErrors.phoneNumber}>
+                                        <Input
+                                            type="tel"
+                                            inputMode="tel"
+                                            placeholder="0212 000 00 00"
+                                            value={infoForm.phoneNumber}
+                                            onChange={e => setInfoForm({ ...infoForm, phoneNumber: e.target.value })}
+                                        />
+                                    </Field>
+                                    <Field label="E-posta" error={infoErrors.email}>
+                                        <Input
+                                            type="email"
+                                            value={infoForm.email}
+                                            onChange={e => setInfoForm({ ...infoForm, email: e.target.value })}
+                                        />
+                                    </Field>
                                 </div>
-                            </div>
-                            <div className="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label className={labelClass}>Telefon</label>
-                                    <input
-                                        className={cn(inputClass, infoErrors.phoneNumber && "border-destructive")}
-                                        placeholder="0212 000 00 00"
-                                        value={infoForm.phoneNumber}
-                                        onChange={e => setInfoForm({ ...infoForm, phoneNumber: e.target.value })}
-                                    />
-                                    {infoErrors.phoneNumber && <p className="text-xs text-destructive mt-1">{infoErrors.phoneNumber}</p>}
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    <Field label="Şehir">
+                                        <NativeSelect
+                                            value={infoForm.city}
+                                            onChange={e => setInfoForm({ ...infoForm, city: e.target.value, district: '' })}
+                                        >
+                                            <option value="">Seçiniz...</option>
+                                            {provinces.map(p => (
+                                                <option key={p.name} value={p.name}>{p.name}</option>
+                                            ))}
+                                        </NativeSelect>
+                                    </Field>
+                                    <Field label="İlçe">
+                                        <NativeSelect
+                                            value={infoForm.district}
+                                            onChange={e => setInfoForm({ ...infoForm, district: e.target.value })}
+                                            disabled={!infoForm.city}
+                                        >
+                                            <option value="">Seçiniz...</option>
+                                            {districtsFor(infoForm.city).map(d => (
+                                                <option key={d.id} value={d.name}>{d.name}</option>
+                                            ))}
+                                        </NativeSelect>
+                                    </Field>
                                 </div>
-                                <div>
-                                    <label className={labelClass}>E-posta</label>
-                                    <input
-                                        type="email"
-                                        className={cn(inputClass, infoErrors.email && "border-destructive")}
-                                        value={infoForm.email}
-                                        onChange={e => setInfoForm({ ...infoForm, email: e.target.value })}
-                                    />
-                                    {infoErrors.email && <p className="text-xs text-destructive mt-1">{infoErrors.email}</p>}
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    <Field label="Açık adres">
+                                        <Input
+                                            placeholder="Cadde, sokak, no..."
+                                            value={infoForm.openAddress}
+                                            onChange={e => setInfoForm({ ...infoForm, openAddress: e.target.value })}
+                                        />
+                                    </Field>
+                                    <Field label="KDV oranı (%)" error={infoErrors.taxRate} required>
+                                        <Input
+                                            type="number"
+                                            inputMode="decimal"
+                                            min={0}
+                                            max={100}
+                                            step="0.01"
+                                            placeholder="Örn. 10"
+                                            value={infoForm.taxRate}
+                                            onChange={e => setInfoForm({ ...infoForm, taxRate: e.target.value })}
+                                        />
+                                    </Field>
                                 </div>
-                            </div>
-                            <div className="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label className={labelClass}>Şehir</label>
-                                    <select
-                                        className={inputClass}
-                                        value={infoForm.city}
-                                        onChange={e => setInfoForm({ ...infoForm, city: e.target.value, district: '' })}
-                                    >
-                                        <option value="">Seçiniz...</option>
-                                        {provinces.map(p => (
-                                            <option key={p.name} value={p.name}>{p.name}</option>
-                                        ))}
-                                    </select>
+                                <div className="flex justify-end">
+                                    <Button variant="primary" size="lg" type="submit" loading={infoSaving}>
+                                        Şube bilgilerini kaydet
+                                    </Button>
                                 </div>
-                                <div>
-                                    <label className={labelClass}>İlçe</label>
-                                    <select
-                                        className={inputClass}
-                                        value={infoForm.district}
-                                        onChange={e => setInfoForm({ ...infoForm, district: e.target.value })}
-                                        disabled={!infoForm.city}
-                                    >
-                                        <option value="">Seçiniz...</option>
-                                        {districtsFor(infoForm.city).map(d => (
-                                            <option key={d.id} value={d.name}>{d.name}</option>
-                                        ))}
-                                    </select>
-                                </div>
-                            </div>
-                            <div className="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label className={labelClass}>Açık Adres</label>
-                                    <input
-                                        className={inputClass}
-                                        placeholder="Cadde, sokak, no..."
-                                        value={infoForm.openAddress}
-                                        onChange={e => setInfoForm({ ...infoForm, openAddress: e.target.value })}
-                                    />
-                                </div>
-                                <div>
-                                    <label className={labelClass}>KDV Oranı (%)</label>
-                                    <input
-                                        type="number"
-                                        min={0}
-                                        max={100}
-                                        step="0.01"
-                                        className={cn(inputClass, infoErrors.taxRate && "border-destructive")}
-                                        placeholder="Örn. 10"
-                                        value={infoForm.taxRate}
-                                        onChange={e => setInfoForm({ ...infoForm, taxRate: e.target.value })}
-                                    />
-                                    {infoErrors.taxRate && <p className="text-xs text-destructive mt-1">{infoErrors.taxRate}</p>}
-                                </div>
-                            </div>
-                            <div className="flex justify-end">
-                                <button
-                                    type="submit"
-                                    disabled={infoSaving}
-                                    className="px-4 py-2 text-sm rounded-lg bg-rb-gold hover:opacity-90 disabled:opacity-60 text-rb-gold-foreground font-medium transition-colors"
-                                >
-                                    {infoSaving ? 'Kaydediliyor...' : 'Şube Bilgilerini Kaydet'}
-                                </button>
-                            </div>
-                        </form>
+                            </form>
 
-                        <form onSubmit={handleDayEndSubmit} className="px-6 pb-6 pt-4 mt-2 border-t border-border space-y-3">
-                            <p className={labelClass}>Gün Sonu Ayarları</p>
-                            <p className="text-xs text-muted-foreground -mt-2">
-                                Şubede o gün açık kalan vardiyalar bu saatte otomatik olarak (sayım istenmeden) kapatılır.
-                            </p>
-                            <div className="grid grid-cols-2 gap-3">
+                            <form onSubmit={handleDayEndSubmit} className="space-y-3 border-t border-border px-6 py-5">
                                 <div>
-                                    <label className={labelClass}>Gün Sonu Saati</label>
-                                    <input
-                                        type="time"
-                                        className={inputClass}
-                                        value={dayEndTimeInput}
-                                        onChange={e => setDayEndTimeInput(e.target.value)}
-                                    />
-                                </div>
-                                <div>
-                                    <label className={labelClass}>Saat Dilimi</label>
-                                    <select
-                                        className={inputClass}
-                                        value={timeZoneIdInput}
-                                        onChange={e => setTimeZoneIdInput(e.target.value)}
-                                    >
-                                        <option value="Europe/Istanbul">İstanbul (UTC+3)</option>
-                                        <option value="UTC">UTC</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div className="flex justify-end">
-                                <button
-                                    type="submit"
-                                    disabled={dayEndSaving}
-                                    className="px-4 py-2 text-sm rounded-lg bg-rb-gold hover:opacity-90 disabled:opacity-60 text-rb-gold-foreground font-medium transition-colors"
-                                >
-                                    {dayEndSaving ? 'Kaydediliyor...' : 'Gün Sonu Ayarlarını Kaydet'}
-                                </button>
-                            </div>
-                        </form>
-
-                        <div className="px-6 pb-6 pt-4 mt-2 border-t border-border space-y-2">
-                            <p className={labelClass}>Şubeyi Sil</p>
-                            {branches.length > 1 ? (
-                                <div className="flex flex-wrap items-center justify-between gap-3">
-                                    <p className="text-xs text-muted-foreground flex-1 min-w-[12rem]">
-                                        Şube listelerden ve müşteri sitesinden kalkar; geçmiş adisyon ve ödemeler raporlarda kalır.
+                                    <h3 className="text-body font-semibold text-foreground">Gün sonu ayarları</h3>
+                                    <p className="mt-1 text-label text-muted-foreground">
+                                        Şubede o gün açık kalan vardiyalar bu saatte otomatik olarak (sayım istenmeden) kapatılır.
                                     </p>
-                                    <button
-                                        type="button"
-                                        onClick={() => setDeleteTarget(editTarget)}
-                                        className="inline-flex items-center gap-1.5 px-4 py-2 text-sm rounded-lg border border-destructive/40 text-destructive hover:bg-destructive/10 font-medium transition-colors"
-                                    >
-                                        <Trash2 className="h-4 w-4" />
-                                        Şubeyi sil
-                                    </button>
                                 </div>
-                            ) : (
-                                <p className="text-xs text-muted-foreground">
-                                    Restoranın tek şubesi silinemez. Bilgilerini yukarıdan düzenleyebilir ya da önce yeni bir şube ekleyebilirsiniz.
-                                </p>
-                            )}
-                        </div>
-                        </div>
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    <Field label="Gün sonu saati" hint="24 saat biçiminde (SS:DD)">
+                                        <Input
+                                            type="time"
+                                            value={dayEndTimeInput}
+                                            onChange={e => setDayEndTimeInput(e.target.value)}
+                                        />
+                                    </Field>
+                                    <Field label="Saat dilimi">
+                                        <NativeSelect
+                                            value={timeZoneIdInput}
+                                            onChange={e => setTimeZoneIdInput(e.target.value)}
+                                        >
+                                            <option value="Europe/Istanbul">İstanbul (UTC+3)</option>
+                                            <option value="UTC">UTC</option>
+                                        </NativeSelect>
+                                    </Field>
+                                </div>
+                                <div className="flex justify-end">
+                                    <Button variant="secondary" size="lg" type="submit" loading={dayEndSaving}>
+                                        Gün sonu ayarlarını kaydet
+                                    </Button>
+                                </div>
+                            </form>
 
-                        <div className="px-6 py-4 border-t border-border flex items-center justify-end gap-3 shrink-0">
-                            <button
-                                type="button"
-                                onClick={() => setEditTarget(null)}
-                                className="px-4 py-2 text-sm rounded-lg border border-border text-foreground hover:bg-muted transition-colors"
-                            >
+                            <div className="space-y-2 border-t border-border px-6 py-5">
+                                <h3 className="text-body font-semibold text-foreground">Şubeyi sil</h3>
+                                {branches.length > 1 ? (
+                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                        <p className="min-w-48 flex-1 text-label text-muted-foreground">
+                                            Şube listelerden ve müşteri sitesinden kalkar; geçmiş adisyon ve ödemeler raporlarda kalır.
+                                        </p>
+                                        <Button variant="destructive" size="lg" onClick={() => setDeleteTarget(editTarget)}>
+                                            <Trash2 aria-hidden="true" />
+                                            Şubeyi sil
+                                        </Button>
+                                    </div>
+                                ) : (
+                                    <p className="text-label text-muted-foreground">
+                                        Restoranın tek şubesi silinemez. Bilgilerini yukarıdan düzenleyebilir ya da önce yeni bir şube ekleyebilirsiniz.
+                                    </p>
+                                )}
+                            </div>
+                        </ModalBody>
+
+                        <ModalFooter>
+                            <Button variant="secondary" size="lg" onClick={() => setEditTarget(null)}>
                                 Kapat
-                            </button>
-                        </div>
-                    </div>
+                            </Button>
+                        </ModalFooter>
+                    </ModalPanel>
                 </Modal>
             )}
 

@@ -1,74 +1,64 @@
 import type { StaffReport } from '@/features/reports/types';
 import { formatCurrency } from '@/lib/format';
-import { PageLoading } from '@/components/ui/page-state';
+import { cn } from '@/lib/utils';
+import { EmptyRow, ReportSection, tdClass, thClass, trClass } from '../components/ReportSection';
 
 interface Props {
-    data: StaffReport | null;
-    loading: boolean;
+    data: StaffReport;
 }
 
 const METHOD_LABELS: Record<number, string> = { 1: 'Kart', 2: 'Nakit', 3: 'QR', 4: 'IBAN' };
 
-export default function StaffTab({ data, loading }: Props) {
-    if (loading && !data) {
-        return <PageLoading />;
-    }
-
+export default function StaffTab({ data }: Props) {
     return (
-        <div className="space-y-4 mt-4">
-            <div className="rounded-xl border border-border bg-card overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-border">
-                    <p className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">Garson Bazlı</p>
-                </div>
+        <div className="space-y-4">
+            <ReportSection title="Garson bazlı" flush>
                 <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
+                    <table className="w-full text-body tabular-nums">
                         <thead>
                             <tr className="border-b border-border">
-                                <th className="text-left text-xs font-semibold tracking-widest uppercase text-muted-foreground px-5 py-3">Garson</th>
-                                <th className="text-right text-xs font-semibold tracking-widest uppercase text-muted-foreground px-4 py-3">Sipariş</th>
-                                <th className="text-right text-xs font-semibold tracking-widest uppercase text-muted-foreground px-4 py-3">Ciro</th>
-                                <th className="text-right text-xs font-semibold tracking-widest uppercase text-muted-foreground px-5 py-3">Ort. Sepet</th>
+                                <th className={thClass}>Garson</th>
+                                <th className={cn(thClass, 'text-right')}>Sipariş</th>
+                                <th className={cn(thClass, 'text-right')}>Ciro</th>
+                                <th className={cn(thClass, 'text-right')}>Ort. sepet</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {(data?.waiters.length ?? 0) === 0 ? (
-                                <tr><td colSpan={4} className="px-5 py-10 text-center text-sm text-muted-foreground">Bu aralıkta veri yok.</td></tr>
-                            ) : data!.waiters.map(w => (
-                                <tr key={w.userId} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
-                                    <td className="px-5 py-3 font-medium text-foreground whitespace-nowrap">{w.userName}</td>
-                                    <td className="px-4 py-3 text-right text-foreground">{w.orderCount}</td>
-                                    <td className="px-4 py-3 text-right text-foreground whitespace-nowrap">{formatCurrency(w.revenue)}</td>
-                                    <td className="px-5 py-3 text-right text-muted-foreground whitespace-nowrap">{formatCurrency(w.avgBasket, 2)}</td>
+                            {data.waiters.length === 0 ? (
+                                <EmptyRow colSpan={4}>Bu aralıkta garson siparişi yok.</EmptyRow>
+                            ) : data.waiters.map(w => (
+                                <tr key={w.userId} className={trClass}>
+                                    <td className={cn(tdClass, 'font-medium whitespace-nowrap text-foreground')}>{w.userName}</td>
+                                    <td className={cn(tdClass, 'text-right text-foreground')}>{w.orderCount}</td>
+                                    <td className={cn(tdClass, 'text-right whitespace-nowrap text-foreground')}>{formatCurrency(w.revenue)}</td>
+                                    <td className={cn(tdClass, 'text-right whitespace-nowrap text-muted-foreground')}>{formatCurrency(w.avgBasket, 2)}</td>
                                 </tr>
                             ))}
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </ReportSection>
 
-            <div className="rounded-xl border border-border bg-card overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-border">
-                    <p className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">Kasiyer Bazlı</p>
-                </div>
+            <ReportSection title="Kasiyer bazlı" flush>
                 <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
+                    <table className="w-full text-body tabular-nums">
                         <thead>
                             <tr className="border-b border-border">
-                                <th className="text-left text-xs font-semibold tracking-widest uppercase text-muted-foreground px-5 py-3">Kasiyer</th>
-                                <th className="text-right text-xs font-semibold tracking-widest uppercase text-muted-foreground px-4 py-3">İşlem</th>
-                                <th className="text-right text-xs font-semibold tracking-widest uppercase text-muted-foreground px-4 py-3">Tahsilat</th>
-                                <th className="text-left text-xs font-semibold tracking-widest uppercase text-muted-foreground px-5 py-3">Yöntem Kırılımı</th>
+                                <th className={thClass}>Kasiyer</th>
+                                <th className={cn(thClass, 'text-right')}>İşlem</th>
+                                <th className={cn(thClass, 'text-right')}>Tahsilat</th>
+                                <th className={thClass}>Yöntem kırılımı</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {(data?.cashiers.length ?? 0) === 0 ? (
-                                <tr><td colSpan={4} className="px-5 py-10 text-center text-sm text-muted-foreground">Bu aralıkta veri yok.</td></tr>
-                            ) : data!.cashiers.map(c => (
-                                <tr key={c.userId} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
-                                    <td className="px-5 py-3 font-medium text-foreground whitespace-nowrap">{c.userName}</td>
-                                    <td className="px-4 py-3 text-right text-foreground">{c.transactionCount}</td>
-                                    <td className="px-4 py-3 text-right text-foreground whitespace-nowrap">{formatCurrency(c.revenue)}</td>
-                                    <td className="px-5 py-3 text-muted-foreground">
+                            {data.cashiers.length === 0 ? (
+                                <EmptyRow colSpan={4}>Bu aralıkta tahsilat yok.</EmptyRow>
+                            ) : data.cashiers.map(c => (
+                                <tr key={c.userId} className={trClass}>
+                                    <td className={cn(tdClass, 'font-medium whitespace-nowrap text-foreground')}>{c.userName}</td>
+                                    <td className={cn(tdClass, 'text-right text-foreground')}>{c.transactionCount}</td>
+                                    <td className={cn(tdClass, 'text-right whitespace-nowrap text-foreground')}>{formatCurrency(c.revenue)}</td>
+                                    <td className={cn(tdClass, 'text-muted-foreground')}>
                                         {c.paymentMethods.map(m => `${METHOD_LABELS[m.method]} %${m.percent}`).join(' · ')}
                                     </td>
                                 </tr>
@@ -76,7 +66,7 @@ export default function StaffTab({ data, loading }: Props) {
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </ReportSection>
         </div>
     );
 }

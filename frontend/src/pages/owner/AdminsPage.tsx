@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { X, Pencil, Store, ShieldCheck } from 'lucide-react';
+import { Pencil, Plus, Store, ShieldCheck } from 'lucide-react';
 import { EmptyState } from '@/components/ui/empty-state';
 import { toast } from "sonner";
 import { userService } from "@/features/users/api/userService";
@@ -12,12 +12,20 @@ import { cn } from "@/lib/utils";
 import { isValidEmail, isValidPhone } from "@/lib/validators";
 import { getSession } from "@/lib/auth";
 import { Switch } from '@/components/ui/switch';
-import { Modal, ModalTitle } from '@/components/ui/modal';
-import { inputClass, labelClass } from '@/lib/formStyles';
+import { Modal, ModalFooter, ModalHeader, ModalPanel } from '@/components/ui/modal';
+import { PageHeader } from '@/components/ui/page-header';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { QueryState } from '@/components/ui/query-state';
+import { SkeletonCards } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useLoader } from '@/lib/useLoader';
 
 const ADMIN_ROLE = 1;
-
-
+const FORM_ID = 'admin-form';
 
 export default function AdminsPage() {
     const [admins, setAdmins] = useState<User[]>([]);
@@ -32,18 +40,18 @@ export default function AdminsPage() {
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
     const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState<'personal' | 'login'>('personal');
+    // Pencere açıldığındaki form: değişiklik varken dışarı tıklama/Escape pencereyi kapatmaz (Modal dirty).
+    const [initialForm, setInitialForm] = useState<CreateUser | null>(null);
+    const [saving, setSaving] = useState(false);
 
-    const [loaded, setLoaded] = useState(false);
-
-    const loadAdmins = () => {
-        userService.getUsersByRestaurantId(true)
-            .then(users => setAdmins(users.filter(u => u.role === ADMIN_ROLE)))
-            .catch(console.error)
-            .finally(() => setLoaded(true));
-    };
+    // Hata "Henüz yönetici yok" gibi görünmesin: yükleniyor / hata / boş / veri ayrı (QueryState).
+    const load = useLoader(async () => {
+        const users = await userService.getUsersByRestaurantId(true);
+        setAdmins(users.filter(u => u.role === ADMIN_ROLE));
+    });
+    const loadAdmins = () => { void load.reload(); };
 
     useEffect(() => {
-        loadAdmins();
         branchService.getMyBranches()
             .then(setBranches)
             .catch(console.error);
@@ -73,7 +81,9 @@ export default function AdminsPage() {
     const openCreateModal = () => {
         setEditAdmin(null);
         const initial = defaultBranchIds();
-        setForm({ fullName: '', userName: '', email: '', phoneNumber: '', passwordHash: generatePassword(), role: ADMIN_ROLE, branchId: initial[0], branchIds: initial });
+        const next: CreateUser = { fullName: '', userName: '', email: '', phoneNumber: '', passwordHash: generatePassword(), role: ADMIN_ROLE, branchId: initial[0], branchIds: initial };
+        setForm(next);
+        setInitialForm(next);
         setFieldErrors({});
         setActiveTab('personal');
         setIsModalOpen(true);
@@ -82,7 +92,9 @@ export default function AdminsPage() {
     const openEditModal = (admin: User) => {
         setEditAdmin(admin);
         const initial = admin.branchIds?.length ? admin.branchIds : [admin.branchId];
-        setForm({ fullName: admin.fullName, userName: admin.userName, email: admin.email, phoneNumber: admin.phoneNumber, passwordHash: '', role: ADMIN_ROLE, branchId: initial[0], branchIds: initial });
+        const next: CreateUser = { fullName: admin.fullName, userName: admin.userName, email: admin.email, phoneNumber: admin.phoneNumber, passwordHash: '', role: ADMIN_ROLE, branchId: initial[0], branchIds: initial };
+        setForm(next);
+        setInitialForm(next);
         setFieldErrors({});
         setActiveTab('personal');
         setIsModalOpen(true);
@@ -144,6 +156,7 @@ export default function AdminsPage() {
             return;
         }
         setFieldErrors({});
+        setSaving(true);
         try {
             if (editAdmin) {
                 await userService.updateUser({ id: editAdmin.id, ...form, role: ADMIN_ROLE, password: form.passwordHash, isActive: editAdmin.isActive });
@@ -180,145 +193,129 @@ export default function AdminsPage() {
                     toast.error('Bir hata oluştu.');
                 }
             }
+        } finally {
+            setSaving(false);
         }
     };
 
+    const formDirty = initialForm !== null && JSON.stringify(form) !== JSON.stringify(initialForm);
+
     return (
         <div className="space-y-5">
-            {/* Header */}
-            <div className="flex items-start justify-between">
-                <div>
-                    <h1 className="text-2xl font-serif font-bold text-foreground">Yöneticiler</h1>
-                    <p className="text-sm text-muted-foreground mt-0.5">{admins.length} admin hesabı</p>
-                </div>
-                <button
-                    onClick={openCreateModal}
-                    className="flex items-center gap-1.5 bg-rb-gold hover:opacity-90 text-rb-gold-foreground text-sm font-medium px-4 py-2 rounded-lg transition-colors"
-                >
-                    + Yönetici Ekle
-                </button>
-            </div>
+            <PageHeader
+                title="Yöneticiler"
+                description={load.status === 'ready' ? `${admins.length} yönetici hesabı` : undefined}
+                actions={
+                    <Button variant="primary" size="lg" onClick={openCreateModal}>
+                        <Plus aria-hidden="true" />
+                        Yönetici Ekle
+                    </Button>
+                }
+            />
 
-            {/* Kartlar */}
-            {!loaded ? null : admins.length === 0 ? (
-                <EmptyState
-                    icon={ShieldCheck}
-                    title="Henüz yönetici yok"
-                    description="Şubeyi senin adına yönetecek kişiler. Bir yöneticiye birden fazla şube verebilirsin."
-                    action={{ label: 'Yönetici ekle', onClick: openCreateModal }}
-                />
-            ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                    {admins.map(admin => {
-                        const initials = admin.fullName.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
-                        return (
-                            <div key={admin.id} className="rounded-xl border border-border bg-card p-4 space-y-3">
-                                <div className="flex items-start justify-between gap-2">
-                                    <div className="flex items-center gap-3 min-w-0">
-                                        <div className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0 bg-rb-purple-bg text-rb-purple">
-                                            {initials}
+            <QueryState
+                state={load}
+                errorTitle="Yöneticiler yüklenemedi"
+                isEmpty={admins.length === 0}
+                empty={
+                    <EmptyState
+                        icon={ShieldCheck}
+                        title="Henüz yönetici yok"
+                        description="Şubeyi senin adına yönetecek kişiler. Bir yöneticiye birden fazla şube verebilirsin."
+                        action={{ label: 'Yönetici ekle', onClick: openCreateModal }}
+                    />
+                }
+                loading={<SkeletonCards count={4} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" cardClassName="h-40" />}
+            >
+                {() => (
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                        {admins.map(admin => {
+                            const initials = admin.fullName.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+                            return (
+                                <Card key={admin.id}>
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div className="flex min-w-0 items-center gap-3">
+                                            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-rb-purple-bg text-xs font-bold text-rb-purple" aria-hidden="true">
+                                                {initials}
+                                            </div>
+                                            <div className="min-w-0">
+                                                <p className="truncate text-body font-semibold text-foreground">{admin.fullName}</p>
+                                                <p className="truncate text-label text-muted-foreground">{admin.email || '—'}</p>
+                                            </div>
                                         </div>
-                                        <div className="min-w-0">
-                                            <p className="font-semibold text-foreground text-sm truncate">{admin.fullName}</p>
-                                            <p className="text-xs text-rb-accent truncate">{admin.email || '—'}</p>
+                                        <div className="flex shrink-0 items-center gap-1">
+                                            <Badge variant={admin.isActive ? 'success' : 'neutral'}>
+                                                {admin.isActive ? 'Aktif' : 'Pasif'}
+                                            </Badge>
+                                            <Button
+                                                variant="ghost"
+                                                size="icon-sm"
+                                                onClick={() => openEditModal(admin)}
+                                                aria-label={`${admin.fullName} düzenle`}
+                                                className="text-muted-foreground"
+                                            >
+                                                <Pencil aria-hidden="true" />
+                                            </Button>
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-1.5 shrink-0">
-                                        <span className={cn(
-                                            "px-2 py-0.5 rounded-full text-xs font-bold tracking-wide uppercase",
-                                            admin.isActive ? "bg-rb-green-bg text-rb-green" : "bg-muted text-muted-foreground"
-                                        )}>
-                                            {admin.isActive ? 'Aktif' : 'Pasif'}
-                                        </span>
-                                        <button
-                                            onClick={() => openEditModal(admin)}
-                                            className="text-muted-foreground hover:text-foreground transition-colors"
-                                        >
-                                            <Pencil className="h-3.5 w-3.5" />
-                                        </button>
+
+                                    <div className="flex items-center gap-1.5 text-label text-muted-foreground">
+                                        <Store className="size-3.5 shrink-0" aria-hidden="true" />
+                                        <span className="truncate">{admin.branchName || '—'}</span>
                                     </div>
-                                </div>
 
-                                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                                    <Store className="h-3.5 w-3.5 shrink-0" />
-                                    <span className="truncate">{admin.branchName || '—'}</span>
-                                </div>
+                                    <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+                                        <Switch
+                                            checked={admin.isActive}
+                                            onCheckedChange={() => toggleActive(admin)}
+                                            buttonClassName="min-h-8 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                                            label={<span className="text-label text-muted-foreground">{admin.isActive ? 'Erişim açık' : 'Erişim kapalı'}</span>}
+                                        />
+                                        <Button variant="destructive" size="sm" onClick={() => setDeleteTargetId(admin.id)}>
+                                            Sil
+                                        </Button>
+                                    </div>
+                                </Card>
+                            );
+                        })}
+                    </div>
+                )}
+            </QueryState>
 
-                                <div className="border-t border-border pt-3 flex items-center justify-between gap-2">
-                                    <Switch
-                                        checked={admin.isActive}
-                                        onCheckedChange={() => toggleActive(admin)}
-                                        label={<span className="text-xs text-muted-foreground">{admin.isActive ? 'Erişim açık' : 'Erişim kapalı'}</span>}
-                                    />
-                                    <button
-                                        onClick={() => setDeleteTargetId(admin.id)}
-                                        className="text-xs px-3 py-1.5 rounded-lg border border-border text-muted-foreground hover:text-destructive hover:border-destructive/40 transition-colors shrink-0"
-                                    >
-                                        Sil
-                                    </button>
-                                </div>
-                            </div>
-                        );
-                    })}
-                </div>
-            )}
-
-            {/* Modal */}
             {isModalOpen && (
-                <Modal onClose={() => setIsModalOpen(false)} overlayClassName="bg-black/40 backdrop-blur-sm">
-                    <div className="relative bg-white dark:bg-[#26221e] rounded-2xl shadow-xl w-full max-w-md mx-4 flex flex-col overflow-hidden max-h-[calc(100dvh-2rem)] sm:max-h-[90vh]">
-                        <div className="shrink-0 px-6 pt-6 pb-4 flex items-center justify-between">
-                            <ModalTitle className="text-xl font-bold text-foreground">
-                                {editAdmin ? 'Yöneticiyi Düzenle' : 'Yönetici Ekle'}
-                            </ModalTitle>
-                            <button
-                                onClick={() => setIsModalOpen(false)}
-                                className="text-muted-foreground hover:text-foreground transition-colors"
-                            >
-                                <X className="h-5 w-5" />
-                            </button>
-                        </div>
+                <Modal onClose={() => setIsModalOpen(false)} dirty={formDirty || saving}>
+                    <ModalPanel size="md">
+                        <ModalHeader
+                            title={editAdmin ? 'Yöneticiyi Düzenle' : 'Yönetici Ekle'}
+                            onClose={() => setIsModalOpen(false)}
+                            closeDisabled={saving}
+                        />
 
-                        <div className="shrink-0 px-6 pt-4 flex items-center gap-1 border-b border-border">
-                            <button
-                                type="button"
-                                onClick={() => setActiveTab('personal')}
-                                className={cn(
-                                    "px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors",
-                                    activeTab === 'personal'
-                                        ? "border-rb-gold text-foreground"
-                                        : "border-transparent text-muted-foreground hover:text-foreground"
-                                )}
-                            >
-                                Kişisel Bilgiler
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setActiveTab('login')}
-                                className={cn(
-                                    "px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors",
-                                    activeTab === 'login'
-                                        ? "border-rb-gold text-foreground"
-                                        : "border-transparent text-muted-foreground hover:text-foreground"
-                                )}
-                            >
-                                Giriş Bilgileri
-                            </button>
-                        </div>
+                        <Tabs value={activeTab} onValueChange={v => setActiveTab(v as 'personal' | 'login')} className="min-h-0 flex-1 gap-0">
+                            <TabsList variant="line" className="shrink-0 justify-start border-b border-border px-6 pt-2 group-data-horizontal/tabs:h-auto [&>[data-slot=tabs-trigger]]:h-10 [&>[data-slot=tabs-trigger]]:flex-none">
+                                <TabsTrigger value="personal">Kişisel Bilgiler</TabsTrigger>
+                                <TabsTrigger value="login">Giriş Bilgileri</TabsTrigger>
+                            </TabsList>
 
-                        <form onSubmit={handleSubmit} className="min-h-0 flex-1 overflow-y-auto px-6 py-5 space-y-4">
-                            {activeTab === 'personal' && (
-                                <>
-                                    <div>
-                                        <label className={labelClass}>Şubeler *</label>
-                                        <div className={cn("rounded-lg border border-border divide-y divide-border overflow-hidden", fieldErrors.branchId && "border-destructive")}>
+                            <form id={FORM_ID} onSubmit={handleSubmit} noValidate className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+                                <TabsContent value="personal" className="space-y-4">
+                                    <div className="flex flex-col gap-1.5">
+                                        <p id="admin-branches-label" className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">
+                                            Şubeler<span className="ml-0.5 text-rb-red" aria-hidden="true">*</span>
+                                        </p>
+                                        <div
+                                            role="group"
+                                            aria-labelledby="admin-branches-label"
+                                            aria-describedby={fieldErrors.branchId ? 'admin-branches-error' : 'admin-branches-hint'}
+                                            className={cn("divide-y divide-border overflow-hidden rounded-lg border border-border", fieldErrors.branchId && "border-destructive")}
+                                        >
                                             {branches.map(branch => {
                                                 const checked = form.branchIds?.includes(branch.id) ?? false;
                                                 return (
-                                                    <label key={branch.id} className="flex items-center gap-3 px-3 py-2.5 text-sm cursor-pointer hover:bg-muted/50">
+                                                    <label key={branch.id} className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-body hover:bg-muted/50 has-[:focus-visible]:bg-muted/50">
                                                         <input
                                                             type="checkbox"
-                                                            className="h-4 w-4 accent-rb-gold"
+                                                            className="size-4 accent-rb-gold"
                                                             checked={checked}
                                                             onChange={e => toggleBranch(branch.id, e.target.checked)}
                                                         />
@@ -327,98 +324,84 @@ export default function AdminsPage() {
                                                 );
                                             })}
                                             {branches.length === 0 && (
-                                                <p className="px-3 py-2.5 text-xs text-muted-foreground">Henüz şube yok.</p>
+                                                <p className="px-3 py-2.5 text-label text-muted-foreground">Henüz şube yok.</p>
                                             )}
                                         </div>
-                                        <p className="text-xs text-muted-foreground mt-1">Birden fazla şube seçersen admin bu şubeler arasında sol alttaki seçiciden geçiş yapar.</p>
-                                        {fieldErrors.branchId && <p className="text-xs text-destructive mt-1">{fieldErrors.branchId}</p>}
+                                        {fieldErrors.branchId ? (
+                                            <p id="admin-branches-error" role="alert" className="text-label text-rb-red">{fieldErrors.branchId}</p>
+                                        ) : (
+                                            <p id="admin-branches-hint" className="text-label text-muted-foreground">Birden fazla şube seçersen admin bu şubeler arasında sol alttaki seçiciden geçiş yapar.</p>
+                                        )}
                                     </div>
 
-                                    <div>
-                                        <label className={labelClass}>Ad Soyad *</label>
-                                        <input
-                                            className={cn(inputClass, fieldErrors.fullName && "border-destructive")}
+                                    <Field label="Ad Soyad" required error={fieldErrors.fullName}>
+                                        <Input
                                             placeholder="Ad Soyad..."
                                             value={form.fullName}
                                             onChange={e => setForm({ ...form, fullName: e.target.value })}
                                         />
-                                        {fieldErrors.fullName && <p className="text-xs text-destructive mt-1">{fieldErrors.fullName}</p>}
-                                    </div>
+                                    </Field>
 
-                                    <div>
-                                        <label className={labelClass}>E-posta</label>
-                                        <input
+                                    <Field label="E-posta" error={fieldErrors.email}>
+                                        <Input
                                             type="email"
-                                            className={cn(inputClass, fieldErrors.email && "border-destructive")}
                                             placeholder="ornek@mail.com"
                                             value={form.email ?? ''}
                                             onChange={e => setForm({ ...form, email: e.target.value })}
                                         />
-                                        {fieldErrors.email && <p className="text-xs text-destructive mt-1">{fieldErrors.email}</p>}
-                                    </div>
+                                    </Field>
 
-                                    <div>
-                                        <label className={labelClass}>Telefon</label>
-                                        <input
-                                            className={cn(inputClass, fieldErrors.phoneNumber && "border-destructive")}
+                                    <Field label="Telefon" error={fieldErrors.phoneNumber}>
+                                        <Input
+                                            type="tel"
+                                            inputMode="tel"
                                             placeholder="0532 000 00 00"
                                             value={form.phoneNumber}
                                             onChange={e => setForm({ ...form, phoneNumber: e.target.value })}
                                         />
-                                        {fieldErrors.phoneNumber && <p className="text-xs text-destructive mt-1">{fieldErrors.phoneNumber}</p>}
-                                    </div>
-                                </>
-                            )}
+                                    </Field>
+                                </TabsContent>
 
-                            {activeTab === 'login' && (
-                                <>
-                                    <div>
-                                        <label className={labelClass}>Kullanıcı Adı *</label>
-                                        <input
-                                            className={cn(inputClass, fieldErrors.userName && "border-destructive")}
+                                <TabsContent value="login" className="space-y-4">
+                                    <Field label="Kullanıcı Adı" required error={fieldErrors.userName}>
+                                        <Input
                                             placeholder="kullanici_adi"
+                                            autoComplete="off"
                                             value={form.userName}
                                             onChange={e => setForm({ ...form, userName: e.target.value })}
                                         />
-                                        {fieldErrors.userName && <p className="text-xs text-destructive mt-1">{fieldErrors.userName}</p>}
-                                    </div>
+                                    </Field>
 
-                                    <div>
-                                        <label className={labelClass}>Şifre * {editAdmin && <span className="normal-case font-normal text-muted-foreground">(boş bırakırsanız değişmez)</span>}</label>
-                                        <input
+                                    <Field
+                                        label="Şifre"
+                                        required={!editAdmin}
+                                        error={fieldErrors.passwordHash}
+                                        hint={editAdmin ? 'Boş bırakırsanız değişmez.' : undefined}
+                                    >
+                                        <Input
                                             type="text"
-                                            className={cn(inputClass, fieldErrors.passwordHash && "border-destructive")}
+                                            autoComplete="off"
                                             placeholder={editAdmin ? "Yeni şifre..." : "Şifre..."}
                                             value={form.passwordHash}
                                             onChange={e => setForm({ ...form, passwordHash: e.target.value })}
                                         />
-                                        {fieldErrors.passwordHash && <p className="text-xs text-destructive mt-1">{fieldErrors.passwordHash}</p>}
-                                    </div>
-                                </>
-                            )}
-                        </form>
+                                    </Field>
+                                </TabsContent>
+                            </form>
+                        </Tabs>
 
-                        <div className="shrink-0 px-6 py-4 border-t border-border flex items-center justify-end gap-3">
-                            <button
-                                type="button"
-                                onClick={() => setIsModalOpen(false)}
-                                className="px-4 py-2 text-sm rounded-lg border border-border text-foreground hover:bg-muted transition-colors"
-                            >
+                        <ModalFooter>
+                            <Button variant="secondary" size="lg" onClick={() => setIsModalOpen(false)} disabled={saving}>
                                 İptal
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleSubmit}
-                                className="px-4 py-2 text-sm rounded-lg bg-rb-gold hover:opacity-90 text-rb-gold-foreground font-medium transition-colors"
-                            >
+                            </Button>
+                            <Button variant="primary" size="lg" type="submit" form={FORM_ID} loading={saving}>
                                 Kaydet
-                            </button>
-                        </div>
-                    </div>
+                            </Button>
+                        </ModalFooter>
+                    </ModalPanel>
                 </Modal>
             )}
 
-            {/* Delete Confirm */}
             <AlertDialog open={deleteTargetId !== null} onOpenChange={open => !open && setDeleteTargetId(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
@@ -429,7 +412,7 @@ export default function AdminsPage() {
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>İptal</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                        <AlertDialogAction variant="danger" onClick={handleDelete}>
                             Sil
                         </AlertDialogAction>
                     </AlertDialogFooter>

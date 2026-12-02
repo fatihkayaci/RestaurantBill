@@ -17,7 +17,7 @@ export const KIND_META: Record<TableKind, { label: string; icon: typeof Circle }
 export function tableTone(t: LiveTable): string {
     if (t.overdue.length > 0) return 'border-rb-red/60 bg-rb-red-bg';
     if (t.kind === 'busy') return t.longOpen ? 'border-rb-orange/50 bg-rb-amber-bg' : 'border-rb-amber/45 bg-rb-amber-bg';
-    if (t.kind === 'reserved') return 'border-rb-accent/45 bg-rb-accent-bg';
+    if (t.kind === 'reserved') return 'border-rb-info/45 bg-rb-info-bg';
     if (t.kind === 'off') return 'border-dashed border-border bg-transparent';
     return 'border-border bg-background';
 }

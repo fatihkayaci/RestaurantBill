@@ -1,12 +1,20 @@
 import { useEffect, useState } from 'react';
-import { Calendar, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { PageHeader } from '@/components/ui/page-header';
+import { Button } from '@/components/ui/button';
+import { SegmentedControl } from '@/components/ui/chip';
+import { Field } from '@/components/ui/field';
+import { NativeSelect } from '@/components/ui/input';
+import { QueryState } from '@/components/ui/query-state';
+import { Skeleton, SkeletonCards } from '@/components/ui/skeleton';
 import { reportService } from '@/features/reports/api/reportService';
 import { useReportFilter, presetRange, type DatePreset } from '@/features/reports/hooks/useReportFilter';
 import { useReportTabData } from '@/features/reports/hooks/useReportTabData';
 import { branchService } from '@/features/branches/api/branchService';
 import type { Branch } from '@/features/branches/types';
-import { cn } from '@/lib/utils';
+import { formatTime } from '@/lib/format';
+import { DateInput } from './components/DateInput';
 import SalesTab from './tabs/SalesTab';
 import ShiftsTab from './tabs/ShiftsTab';
 import ProductsTab from './tabs/ProductsTab';
@@ -18,12 +26,22 @@ interface Props {
     role: 'admin' | 'owner';
 }
 
-const PRESETS: { key: DatePreset; label: string }[] = [
-    { key: 'today', label: 'Bugün' },
-    { key: 'yesterday', label: 'Dün' },
-    { key: 'week', label: 'Bu Hafta' },
-    { key: 'month', label: 'Bu Ay' },
+const PRESETS: { value: DatePreset; label: string }[] = [
+    { value: 'today', label: 'Bugün' },
+    { value: 'yesterday', label: 'Dün' },
+    { value: 'week', label: 'Bu Hafta' },
+    { value: 'month', label: 'Bu Ay' },
 ];
+
+// Sekme verisi gelene kadar: KPI şeridi + büyük kart (rapor sekmelerinin ortak şekli).
+function TabSkeleton() {
+    return (
+        <div role="status" aria-label="Yükleniyor" className="space-y-4">
+            <SkeletonCards count={4} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" cardClassName="h-28" />
+            <Skeleton className="h-72 rounded-xl" />
+        </div>
+    );
+}
 
 export default function ReportsPage({ role }: Props) {
     const { from, to, branchId, tab, setPreset, setCustomRange, setBranch, setTab } = useReportFilter('sales');
@@ -54,94 +72,63 @@ export default function ReportsPage({ role }: Props) {
     };
 
     const activePreset = PRESETS.find(p => {
-        const range = presetRange(p.key);
+        const range = presetRange(p.value);
         return range.from === from && range.to === to;
-    })?.key;
+    })?.value ?? 'custom';
 
     const isSingleDay = from === to;
     const showBranchComparison = !branchId && branches.length > 1;
 
     return (
         <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 className="text-2xl font-serif font-bold text-foreground">Raporlar</h1>
-                    <p className="text-sm text-muted-foreground mt-0.5">
-                        {role === 'owner' ? 'Şubeler genelinde satış ve kasa raporları' : 'Şubenizin satış ve kasa raporları'}
-                    </p>
-                </div>
-                <div className="flex items-center gap-2">
-                    {active.updatedAt && (
-                        <span className="text-xs text-muted-foreground whitespace-nowrap">
-                            Son güncelleme: {active.updatedAt.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
-                        </span>
-                    )}
-                    <button
-                        type="button"
-                        onClick={handleRefresh}
-                        disabled={refreshing}
-                        aria-label="Yenile"
-                        className="flex items-center justify-center rounded-lg border border-border p-2 text-muted-foreground hover:bg-muted/50 transition-colors disabled:opacity-60"
-                    >
-                        <RefreshCw className={cn('h-4 w-4', refreshing && 'animate-spin')} />
-                    </button>
-                </div>
-            </div>
+            <PageHeader
+                title="Raporlar"
+                description={role === 'owner' ? 'Şubeler genelinde satış ve kasa raporları' : 'Şubenizin satış ve kasa raporları'}
+                actions={
+                    <>
+                        {active.updatedAt && (
+                            <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                                Son güncelleme: {formatTime(active.updatedAt)}
+                            </span>
+                        )}
+                        <Button variant="secondary" size="icon" onClick={handleRefresh} disabled={refreshing} aria-label="Yenile">
+                            <RefreshCw className={refreshing ? 'animate-spin' : undefined} aria-hidden="true" />
+                        </Button>
+                    </>
+                }
+            />
 
-            <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center gap-1 rounded-lg border border-border p-0.5">
-                    {PRESETS.map(p => (
-                        <button
-                            key={p.key}
-                            type="button"
-                            onClick={() => setPreset(p.key)}
-                            className={cn(
-                                'px-3 py-1.5 rounded-md text-xs font-medium transition-colors',
-                                activePreset === p.key ? 'bg-rb-accent text-rb-accent-foreground' : 'text-muted-foreground hover:text-foreground'
-                            )}
-                        >
-                            {p.label}
-                        </button>
-                    ))}
-                </div>
+            <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+                <SegmentedControl label="Dönem" size="sm" value={activePreset} onChange={setPreset} options={PRESETS} className="pb-0.5" />
 
-                <div className="flex items-center gap-1.5">
-                    <div className="relative">
-                        <Calendar className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                        <input
-                            type="date"
-                            value={from}
-                            max={to}
-                            onChange={e => setCustomRange(e.target.value || from, to)}
-                            className="rounded-lg border border-border bg-background pl-8 pr-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-                        />
-                    </div>
-                    <span className="text-xs text-muted-foreground">—</span>
-                    <input
-                        type="date"
-                        value={to}
-                        min={from}
-                        onChange={e => setCustomRange(from, e.target.value || to)}
-                        className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-                    />
+                <div className="flex items-end gap-2">
+                    <Field label="Başlangıç">
+                        <DateInput value={from} max={to} onChange={value => setCustomRange(value || from, to)} />
+                    </Field>
+                    <Field label="Bitiş">
+                        <DateInput value={to} min={from} onChange={value => setCustomRange(from, value || to)} />
+                    </Field>
                 </div>
 
                 {role === 'owner' && (
-                    <select
-                        value={branchId ?? 'all'}
-                        onChange={e => setBranch(e.target.value === 'all' ? undefined : e.target.value)}
-                        className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-                    >
-                        <option value="all">Tüm Şubeler</option>
-                        {branches.map(b => (
-                            <option key={b.id} value={b.id}>{b.branchName}</option>
-                        ))}
-                    </select>
+                    <Field label="Şube">
+                        <NativeSelect
+                            size="sm"
+                            wrapperClassName="w-48"
+                            value={branchId ?? 'all'}
+                            onChange={e => setBranch(e.target.value === 'all' ? undefined : e.target.value)}
+                        >
+                            <option value="all">Tüm Şubeler</option>
+                            {branches.map(b => (
+                                <option key={b.id} value={b.id}>{b.branchName}</option>
+                            ))}
+                        </NativeSelect>
+                    </Field>
                 )}
             </div>
 
             <Tabs value={tab} onValueChange={setTab}>
-                <TabsList className="flex-wrap justify-start group-data-horizontal/tabs:h-auto [&>[data-slot=tabs-trigger]]:h-8 [&>[data-slot=tabs-trigger]]:flex-none">
+                <TabsList variant="line" className="flex-wrap justify-start group-data-horizontal/tabs:h-auto [&>[data-slot=tabs-trigger]]:h-9 [&>[data-slot=tabs-trigger]]:flex-none">
                     <TabsTrigger value="sales">Satış</TabsTrigger>
                     <TabsTrigger value="shifts">Kasa &amp; Vardiya</TabsTrigger>
                     <TabsTrigger value="products">Ürünler</TabsTrigger>
@@ -150,33 +137,40 @@ export default function ReportsPage({ role }: Props) {
                     <TabsTrigger value="tax">Mali (KDV)</TabsTrigger>
                 </TabsList>
 
-                <TabsContent value="sales">
-                    <SalesTab data={sales.data} loading={sales.loading} isSingleDay={isSingleDay} role={role} showBranchComparison={showBranchComparison} />
+                <TabsContent value="sales" className="mt-4">
+                    <QueryState state={sales.state} loading={<TabSkeleton />} errorTitle="Satış raporu yüklenemedi">
+                        {() => <SalesTab data={sales.data!} isSingleDay={isSingleDay} role={role} showBranchComparison={showBranchComparison} />}
+                    </QueryState>
                 </TabsContent>
 
-                <TabsContent value="shifts">
-                    <ShiftsTab
-                        data={shifts.data}
-                        loading={shifts.loading}
-                        role={role}
-                        showBranchSummary={showBranchComparison}
-                    />
+                <TabsContent value="shifts" className="mt-4">
+                    <QueryState state={shifts.state} loading={<TabSkeleton />} errorTitle="Kasa ve vardiya raporu yüklenemedi">
+                        {() => <ShiftsTab data={shifts.data!} role={role} showBranchSummary={showBranchComparison} />}
+                    </QueryState>
                 </TabsContent>
 
-                <TabsContent value="products">
-                    <ProductsTab data={products.data} loading={products.loading} />
+                <TabsContent value="products" className="mt-4">
+                    <QueryState state={products.state} loading={<TabSkeleton />} errorTitle="Ürün raporu yüklenemedi">
+                        {() => <ProductsTab data={products.data!} />}
+                    </QueryState>
                 </TabsContent>
 
-                <TabsContent value="staff">
-                    <StaffTab data={staff.data} loading={staff.loading} />
+                <TabsContent value="staff" className="mt-4">
+                    <QueryState state={staff.state} loading={<TabSkeleton />} errorTitle="Çalışan raporu yüklenemedi">
+                        {() => <StaffTab data={staff.data!} />}
+                    </QueryState>
                 </TabsContent>
 
-                <TabsContent value="discounts">
-                    <DiscountsTab data={discounts.data} loading={discounts.loading} />
+                <TabsContent value="discounts" className="mt-4">
+                    <QueryState state={discounts.state} loading={<TabSkeleton />} errorTitle="İndirim ve iptal raporu yüklenemedi">
+                        {() => <DiscountsTab data={discounts.data!} />}
+                    </QueryState>
                 </TabsContent>
 
-                <TabsContent value="tax">
-                    <TaxTab data={tax.data} loading={tax.loading} />
+                <TabsContent value="tax" className="mt-4">
+                    <QueryState state={tax.state} loading={<TabSkeleton />} errorTitle="KDV raporu yüklenemedi">
+                        {() => <TaxTab data={tax.data!} />}
+                    </QueryState>
                 </TabsContent>
             </Tabs>
         </div>

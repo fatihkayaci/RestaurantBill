@@ -6,7 +6,11 @@ import type { DashboardCardId, DashboardStats } from '@/features/stats/types';
 import { DashboardCard } from '@/features/stats/components/DashboardCards';
 import { ALL_CARDS, CARD_META, knownCards } from '@/features/stats/dashboardCards';
 import DashboardCustomizeDrawer from '@/features/stats/components/DashboardCustomizeDrawer';
-import { PageError, PageLoading } from '@/components/ui/page-state';
+import { InlineError, PageError } from '@/components/ui/page-state';
+import { PageHeader } from '@/components/ui/page-header';
+import { Button } from '@/components/ui/button';
+import { SkeletonCards } from '@/components/ui/skeleton';
+import { formatDateLong, formatTime } from '@/lib/format';
 import SortableGrid from '@/components/dashboard/SortableGrid';
 import DashboardEditBar from '@/components/dashboard/DashboardEditBar';
 import { sameOrder } from '@/components/dashboard/layoutOrder';
@@ -84,52 +88,55 @@ export default function OverViewPage() {
 
     return (
         <div className="space-y-5">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                    <h1 className="font-serif text-[32px] font-bold leading-tight text-foreground">Genel Bakış</h1>
-                    <p className="mt-0.5 text-sm text-rb-text-sub">
-                        Bugün · {new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' })}
-                        {updatedAt && ` · Son güncelleme ${updatedAt.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}`}
-                    </p>
-                </div>
-                <DashboardEditBar
-                    editing={editing}
-                    onEditingChange={setEditing}
-                    onReset={resetLayout}
-                    resetting={resetting}
-                    disabled={!cards}
-                    extra={
-                        <button
-                            type="button"
-                            onClick={() => setCustomizeOpen(true)}
-                            className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
-                        >
-                            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-                            Kart ekle / gizle
-                        </button>
-                    }
-                />
-            </div>
+            <PageHeader
+                title="Genel Bakış"
+                description={
+                    <span className="tabular-nums">
+                        Bugün · {formatDateLong(new Date())}
+                        {updatedAt && ` · Son güncelleme ${formatTime(updatedAt)}`}
+                    </span>
+                }
+                actions={
+                    <DashboardEditBar
+                        editing={editing}
+                        onEditingChange={setEditing}
+                        onReset={resetLayout}
+                        resetting={resetting}
+                        disabled={!cards}
+                        extra={
+                            <Button variant="secondary" size="lg" onClick={() => setCustomizeOpen(true)}>
+                                <SlidersHorizontal aria-hidden="true" />
+                                Kart ekle / gizle
+                            </Button>
+                        }
+                    />
+                }
+            />
 
             {singleBranchOwner && <SiteBeautifyCard />}
 
             {failed && !stats ? (
-                <PageError onRetry={load} />
+                <PageError title="Genel Bakış yüklenemedi" onRetry={load} />
             ) : !stats || !cards ? (
-                <PageLoading />
+                <SkeletonCards
+                    count={4}
+                    className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-6"
+                    cardClassName="h-56 lg:col-span-3"
+                />
             ) : (
                 <>
                     {failed && (
-                        <p role="status" className="rounded-xl border border-rb-red/30 bg-rb-red-bg px-4 py-2 text-sm text-rb-red">
-                            Son yenileme başarısız oldu; gördüğünüz veriler {updatedAt?.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })} itibarıyla.
-                        </p>
+                        <InlineError
+                            message={`Son yenileme başarısız oldu; gördüğünüz veriler ${updatedAt ? formatTime(updatedAt) : ''} itibarıyla.`}
+                            onRetry={load}
+                        />
                     )}
                     <SortableGrid
                         items={cards}
                         editing={editing}
                         onReorder={saveOrder}
                         className="grid grid-flow-row-dense grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-6"
-                        radiusClassName="rounded-2xl"
+                        radiusClassName="rounded-xl"
                         itemClassName={id => CARD_META[id].span}
                         itemLabel={id => CARD_META[id].title}
                         renderItem={id => <DashboardCard id={id} stats={stats} now={now} onRefresh={load} />}
@@ -137,10 +144,10 @@ export default function OverViewPage() {
                             <button
                                 type="button"
                                 onClick={() => setCustomizeOpen(true)}
-                                className="flex min-h-40 flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-border text-rb-text-sub transition-colors hover:border-rb-gold/60 hover:text-foreground md:col-span-2 lg:col-span-3"
+                                className="flex min-h-40 flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-border text-muted-foreground transition-colors outline-none hover:border-rb-gold/60 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 md:col-span-2 lg:col-span-3"
                             >
-                                <Plus className="h-6 w-6" aria-hidden="true" />
-                                <span className="text-sm font-semibold text-foreground">{hiddenCount > 0 ? 'Kart ekle' : 'Paneli düzenle'}</span>
+                                <Plus className="size-6" aria-hidden="true" />
+                                <span className="text-body font-semibold text-foreground">{hiddenCount > 0 ? 'Kart ekle' : 'Paneli düzenle'}</span>
                                 <span className="text-xs">
                                     {hiddenCount > 0 ? `${hiddenCount} kart eklenebilir` : 'Kartların sırasını değiştirin ya da gizleyin'}
                                 </span>

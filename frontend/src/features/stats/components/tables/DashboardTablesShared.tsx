@@ -17,7 +17,7 @@ export function StatusLabel({ table, className }: { table: LiveTable; className?
     return (
         <span className={cn(
             'inline-flex items-center gap-1 text-xs font-semibold',
-            table.kind === 'busy' ? 'text-foreground' : table.kind === 'reserved' ? 'text-rb-accent' : 'text-rb-text-sub',
+            table.kind === 'busy' ? 'text-foreground' : table.kind === 'reserved' ? 'text-rb-info' : 'text-muted-foreground',
             className,
         )}>
             <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -51,18 +51,18 @@ export function OverdueStrip({ table }: { table: LiveTable }) {
  * metinde sayı ve sözcükle yazılı, renk tek işaret değil. Parçalar arasında boşluk var ki renkler birbirine karışmasın.
  */
 export function ItemProgress({ counts }: { counts: ItemCounts }) {
-    if (counts.total === 0) return <p className="text-xs text-rb-text-sub">Henüz ürün yok</p>;
+    if (counts.total === 0) return <p className="text-xs text-muted-foreground">Henüz ürün yok</p>;
     const pct = (n: number) => `${(n / counts.total) * 100}%`;
     return (
         <div className="flex flex-col gap-1">
             <div className="flex h-1.5 gap-px overflow-hidden rounded-full bg-foreground/10" aria-hidden="true">
                 {counts.served > 0 && <span className="bg-rb-green" style={{ width: pct(counts.served) }} />}
-                {counts.ready > 0 && <span className="bg-rb-accent" style={{ width: pct(counts.ready) }} />}
+                {counts.ready > 0 && <span className="bg-rb-info" style={{ width: pct(counts.ready) }} />}
                 {counts.kitchen > 0 && <span className="bg-rb-orange" style={{ width: pct(counts.kitchen) }} />}
             </div>
-            <p className="truncate text-xs tabular-nums text-rb-text-sub">
+            <p className="truncate text-xs tabular-nums text-muted-foreground">
                 <span className="font-semibold text-foreground">{counts.served}/{counts.total}</span> servis edildi
-                {counts.ready > 0 && <span className="font-semibold text-rb-accent"> · {counts.ready} hazır</span>}
+                {counts.ready > 0 && <span className="font-semibold text-rb-info"> · {counts.ready} hazır</span>}
                 {counts.kitchen > 0 && <> · {counts.kitchen} mutfakta</>}
             </p>
         </div>
@@ -76,7 +76,7 @@ export function ItemProgress({ counts }: { counts: ItemCounts }) {
 export function TableFlags({ table, now }: { table: LiveTable; now: number }) {
     const flags: { key: string; icon: typeof Circle; text: string; cls: string }[] = [];
     if (table.counts.ready > 0) {
-        flags.push({ key: 'ready', icon: BellRing, text: `${table.counts.ready} hazır, servis bekliyor`, cls: 'bg-rb-accent-bg text-rb-accent' });
+        flags.push({ key: 'ready', icon: BellRing, text: `${table.counts.ready} hazır, servis bekliyor`, cls: 'bg-rb-info-bg text-rb-info' });
     }
     if (table.billRequestedAt) {
         flags.push({ key: 'bill', icon: Receipt, text: `Hesap istendi · ${formatElapsed(table.billRequestedAt, now)}`, cls: 'bg-rb-gold-bg text-rb-amber' });
@@ -114,8 +114,8 @@ function Stat({ icon: Icon, label, value, sub, tone, wrapSub }: {
         <div className={cn('flex min-w-0 items-center gap-2 rounded-xl bg-background px-3 py-2', tone)}>
             <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
             <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wide opacity-80">{label}</p>
-                <p className="truncate text-base font-bold leading-tight tabular-nums">{value}</p>
+                <p className="text-xs font-semibold opacity-80">{label}</p>
+                <p className="truncate text-body font-bold leading-tight tabular-nums">{value}</p>
                 {sub && <div className={cn('text-xs tabular-nums opacity-80', !wrapSub && 'truncate')}>{sub}</div>}
             </div>
         </div>
@@ -133,7 +133,7 @@ export function SummaryBar({ summary, stats, now }: { summary: LiveSummary; stat
     return (
         <div className="@container flex flex-col gap-2">
             <div className="grid grid-cols-2 gap-2 text-foreground @lg:grid-cols-3 @[66rem]:grid-cols-6">
-                <Stat icon={Users} label="Dolu masa" value={<>{s.occupied}<span className="text-sm text-rb-text-sub">/{s.totalTables}</span></>} sub={`%${s.occupancyPct} doluluk`} />
+                <Stat icon={Users} label="Dolu masa" value={<>{s.occupied}<span className="text-label text-muted-foreground">/{s.totalTables}</span></>} sub={`%${s.occupancyPct} doluluk`} />
                 <Stat icon={Receipt} label="Açık sipariş" value={s.openOrders} sub={`Masalarda ${formatCurrency(s.openTotal)}`} />
                 <Stat
                     icon={ChefHat}
@@ -170,12 +170,12 @@ export function SummaryBar({ summary, stats, now }: { summary: LiveSummary; stat
                         : 'Henüz ödeme yok'}
                 />
             </div>
-            <p className="truncate text-xs tabular-nums text-rb-text-sub">
+            <p className="truncate text-xs tabular-nums text-muted-foreground">
                 {s.longestOpenTableName && s.longestOpenSince
                     ? `En uzun açık masa: ${s.longestOpenTableName} (${formatElapsed(s.longestOpenSince, now)}).`
                     : 'Şu an açık masa yok.'}
             </p>
-            <p className="text-xs text-rb-text-sub">Gecikme yalnızca hazırlanma süresi girilmiş ürünler için izlenir.</p>
+            <p className="text-xs text-muted-foreground">Gecikme yalnızca hazırlanma süresi girilmiş ürünler için izlenir.</p>
             {s.overdueUnplaced.length > 0 && (
                 <p className="rounded-lg bg-rb-red-bg px-3 py-1.5 text-xs font-semibold text-rb-red">
                     Masaya bağlı olmayan geciken: {s.overdueUnplaced.map(o => `${o.quantity}× ${o.productName} (${formatMinutes(o.lateMinutes)})`).join(', ')}

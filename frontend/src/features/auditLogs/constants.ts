@@ -4,7 +4,7 @@ export const CATEGORY_LABELS: Record<number, string> = {
 
 export const CATEGORY_STYLE: Record<number, string> = {
     1: 'bg-rb-purple-bg text-rb-purple',
-    2: 'bg-rb-accent-bg text-rb-accent',
+    2: 'bg-rb-info-bg text-rb-info',
     3: 'bg-rb-green-bg text-rb-green',
     4: 'bg-rb-gold-bg text-rb-gold',
     5: 'bg-rb-orange-bg text-rb-orange',
