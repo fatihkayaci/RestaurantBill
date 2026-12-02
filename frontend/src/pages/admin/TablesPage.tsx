@@ -901,7 +901,7 @@ export default function Tables() {
                         </div>
                         <SkeletonCards
                             count={8}
-                            className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-4"
+                            className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,14.5rem),1fr))] gap-4"
                             cardClassName="h-27 rounded-2xl"
                         />
                     </div>
@@ -1058,7 +1058,7 @@ export default function Tables() {
                                                 />
                                             )}
                                             {/* Sütun sayısı alan genişliğine göre: kart en az 13rem (208 px); daha dar alanda tek sütun. */}
-                                            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-4">
+                                            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,14.5rem),1fr))] gap-4">
                                                 {group.tables.map(table => {
                                                     const cfg = STATUS_CARD[table.status as 1 | 2 | 3] ?? STATUS_CARD[1];
                                                     const qrCount = qrByTable.get(table.id) ?? 0;
@@ -1084,7 +1084,7 @@ export default function Tables() {
                                                             <div
                                                                 data-glow={glow ?? undefined}
                                                                 className={cn(
-                                                                    "relative min-w-0 rounded-2xl border p-4 flex flex-col gap-1.5 min-h-27",
+                                                                    "relative min-w-0 rounded-2xl border p-4 flex flex-col gap-2 min-h-36",
                                                                     "transition-all duration-150 hover:-translate-y-0.75 hover:shadow-md active:scale-[0.98]",
                                                                     cfg.bg, cfg.border,
                                                                     // Hesap istenen masa ızgarada uzaktan seçilsin: kalın amber çerçeve (yanıp sönen halka varsa o öndedir).
@@ -1117,47 +1117,13 @@ export default function Tables() {
                                                                         hint={<BillHintBadge paymentHint={table.billPaymentHint} splitCount={table.billSplitCount} />} />
                                                                 )}
 
-                                                                <div className="flex items-center justify-between gap-2">
+                                                                {table.qrOrderingLocked && (
                                                                     <div className="flex min-w-0 flex-wrap gap-1">
-                                                                        {table.qrOrderingLocked && (
-                                                                            <Badge variant="neutral" className="font-semibold text-foreground">
-                                                                                <Lock aria-hidden="true" />QR kilitli
-                                                                            </Badge>
-                                                                        )}
+                                                                        <Badge variant="neutral" className="font-semibold text-foreground">
+                                                                            <Lock aria-hidden="true" />QR kilitli
+                                                                        </Badge>
                                                                     </div>
-                                                                    <div className="relative z-10 -mr-2 flex shrink-0 items-center">
-                                                                        <Button
-                                                                            variant="ghost"
-                                                                            size="icon"
-                                                                            onClick={e => { e.stopPropagation(); setQrTable(table); }}
-                                                                            aria-label={`${table.name} QR kodu`}
-                                                                            title="Müşteri QR kodu"
-                                                                            className={TABLE_ICON_BTN}
-                                                                        >
-                                                                            <QrCode aria-hidden="true" />
-                                                                        </Button>
-                                                                        <Button
-                                                                            variant="ghost"
-                                                                            size="icon"
-                                                                            onClick={e => { e.stopPropagation(); openEditModal(table); }}
-                                                                            aria-label={`${table.name} masasını düzenle`}
-                                                                            title="Düzenle"
-                                                                            className={TABLE_ICON_BTN}
-                                                                        >
-                                                                            <Pencil aria-hidden="true" />
-                                                                        </Button>
-                                                                        <Button
-                                                                            variant="ghost"
-                                                                            size="icon"
-                                                                            onClick={e => { e.stopPropagation(); setDeleteTargetId(table.id); }}
-                                                                            aria-label={`${table.name} masasını sil`}
-                                                                            title="Sil"
-                                                                            className={cn(TABLE_ICON_BTN, "hover:text-rb-red")}
-                                                                        >
-                                                                            <Trash2 aria-hidden="true" />
-                                                                        </Button>
-                                                                    </div>
-                                                                </div>
+                                                                )}
 
                                                                 {(qrCount > 0 || alertKind === 'call' || readyCount > 0) && (
                                                                     <div className="flex flex-wrap gap-1">
@@ -1182,46 +1148,82 @@ export default function Tables() {
                                                                     </div>
                                                                 )}
 
-                                                                <div className="flex-1 flex flex-col justify-end gap-1">
+                                                                {/* Alt satır: masa bilgisi solda, işlemler (⋯) sağ altta aynı hizada. */}
+                                                                <div className="flex-1 flex items-end gap-1">
+                                                                <div className="min-w-0 flex-1 flex flex-col justify-end gap-1">
                                                                     {table.status === 1 && (
-                                                                        <span className={cn("text-xs mt-1", cfg.hint)}>
+                                                                        <span className={cn("text-label mt-1", cfg.hint)}>
                                                                             ↑ Sipariş oluştur
                                                                         </span>
                                                                     )}
+                                                                    {/* Dolu masa: bilgiler alt alta (tutar, ödenen/kalan, garson, süre); yan yana sıkışmasın.
+                                                                        "Dolu" rozeti durumu zaten söylüyor; "Aktif sipariş" yalnız ekran okuyucuya. */}
                                                                     {table.status === 2 && (
-                                                                        <>
-                                                                            <div className="flex flex-wrap items-center justify-between gap-x-2 mt-1">
-                                                                                <span className={cn("text-xs", cfg.hint)}>Aktif sipariş</span>
-                                                                                <span className="text-body font-bold tabular-nums text-foreground">{formatPrice(table.activeOrderTotal)} ₺</span>
-                                                                            </div>
+                                                                        <div className="mt-1 flex min-w-0 flex-col gap-0.5">
+                                                                            <span className="text-title font-bold leading-tight tabular-nums text-foreground">
+                                                                                <span className="sr-only">Aktif sipariş </span>{formatPrice(table.activeOrderTotal)} ₺
+                                                                            </span>
                                                                             {(table.paidAmount ?? 0) > 0 && (
-                                                                                <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs font-semibold tabular-nums">
+                                                                                <span className="text-label font-semibold tabular-nums">
                                                                                     <span className="text-rb-green">Ödenen {formatPrice(table.paidAmount ?? 0)} ₺</span>
+                                                                                    <span className="text-muted-foreground"> · </span>
                                                                                     <span className="text-foreground">Kalan {formatPrice(table.activeOrderTotal - (table.paidAmount ?? 0))} ₺</span>
-                                                                                </div>
+                                                                                </span>
+                                                                            )}
+                                                                            {table.createdByUserName && (
+                                                                                <span className="min-w-0 truncate text-label text-muted-foreground">
+                                                                                    Garson: {table.createdByUserName}
+                                                                                </span>
                                                                             )}
                                                                             {/* Tek süre: masanın açık kaldığı süre; açılış saati ekran okuyucuya da okunur. */}
-                                                                            {(table.createdByUserName || table.occupiedSince) && (
-                                                                                <div className="flex items-center justify-between gap-x-2 text-xs text-muted-foreground">
-                                                                                    <span className="min-w-0 truncate">
-                                                                                        {table.createdByUserName && <>Garson: {table.createdByUserName}</>}
-                                                                                    </span>
-                                                                                    {table.occupiedSince && (
-                                                                                        <span className="inline-flex shrink-0 items-center gap-1 tabular-nums">
-                                                                                            <Clock className="h-3 w-3" aria-hidden="true" />
-                                                                                            <span className="sr-only">Açılış {formatTime(table.occupiedSince)}, açık kalma süresi </span>
-                                                                                            {formatElapsed(table.occupiedSince, now)}
-                                                                                        </span>
-                                                                                    )}
-                                                                                </div>
+                                                                            {table.occupiedSince && (
+                                                                                <span className="inline-flex items-center gap-1 text-label tabular-nums text-muted-foreground">
+                                                                                    <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                                                                                    <span className="sr-only">Açılış {formatTime(table.occupiedSince)}, açık kalma süresi </span>
+                                                                                    {formatElapsed(table.occupiedSince, now)}
+                                                                                </span>
                                                                             )}
-                                                                        </>
+                                                                        </div>
                                                                     )}
                                                                     {table.status === 3 && (
-                                                                        <span className={cn("text-xs", cfg.hint)}>
+                                                                        <span className={cn("text-label", cfg.hint)}>
                                                                             Rezervasyon mevcut
                                                                         </span>
                                                                     )}
+                                                                </div>
+                                                                    {/* QR / düzenle / sil tek "⋯" menüsünde: kartın kendisi masayı açar, yanlışlıkla silme ya da
+                                                                        QR penceresi açma olmasın (üç ikon kartın dokunulan yerine çok yakındı). */}
+                                                                    <div className="relative z-10 -mb-2 -mr-2 flex shrink-0">
+                                                                        <DropdownMenu>
+                                                                            <DropdownMenuTrigger asChild>
+                                                                                <Button
+                                                                                    variant="ghost"
+                                                                                    size="icon"
+                                                                                    onClick={e => e.stopPropagation()}
+                                                                                    aria-label={`${table.name} için işlemler`}
+                                                                                    title="QR, düzenle, sil"
+                                                                                    className={TABLE_ICON_BTN}
+                                                                                >
+                                                                                    <MoreHorizontal aria-hidden="true" />
+                                                                                </Button>
+                                                                            </DropdownMenuTrigger>
+                                                                            <DropdownMenuContent align="end" sideOffset={6} className="w-48" onClick={e => e.stopPropagation()}>
+                                                                                <DropdownMenuItem onSelect={() => setQrTable(table)} className="min-h-11 gap-2.5 cursor-pointer">
+                                                                                    <QrCode className="w-4 h-4" aria-hidden="true" />
+                                                                                    Müşteri QR kodu
+                                                                                </DropdownMenuItem>
+                                                                                <DropdownMenuItem onSelect={() => openEditModal(table)} className="min-h-11 gap-2.5 cursor-pointer">
+                                                                                    <Pencil className="w-4 h-4" aria-hidden="true" />
+                                                                                    Düzenle
+                                                                                </DropdownMenuItem>
+                                                                                <DropdownMenuSeparator />
+                                                                                <DropdownMenuItem onSelect={() => setDeleteTargetId(table.id)} className="min-h-11 gap-2.5 cursor-pointer text-rb-red focus:text-rb-red">
+                                                                                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                                                                                    Sil
+                                                                                </DropdownMenuItem>
+                                                                            </DropdownMenuContent>
+                                                                        </DropdownMenu>
+                                                                    </div>
                                                                 </div>
                                                             </div>
                                                         </DraggableTable>
