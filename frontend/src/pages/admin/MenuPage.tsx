@@ -897,6 +897,10 @@ function ProductsTab({ tabs }: { tabs: ReactNode }) {
                                 {pendingStock && (
                                     <p className="text-xs text-muted-foreground">Hazır görsel: {pendingStock.title} (kaydedince uygulanır)</p>
                                 )}
+                                {/* Sunucu görseli en fazla 800 px'e küçültüp WebP yapar; kırpma 16:9 (800×450). Daha büyüğü kırpmaya pay bırakır. */}
+                                <p className="text-label text-muted-foreground">
+                                    Yatay (16:9) görsel, en az 800×450 piksel önerilir. JPG, PNG ya da WebP; en fazla 5 MB.
+                                </p>
                                 <input
                                     ref={imageInputRef}
                                     id="product-image-input"

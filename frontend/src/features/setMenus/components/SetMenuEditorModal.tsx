@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Check, Crop, Image as ImageIcon, Images, Plus, Trash2, Upload, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Crop, Image as ImageIcon, Images, Plus, Trash2, Upload, X } from 'lucide-react';
 import type { Category } from '@/features/categories/types';
 import type { ProductWithCost } from '@/features/products/types';
 import ImageCropModal from '@/features/products/components/ImageCropModal';
@@ -188,6 +188,16 @@ export default function SetMenuEditorModal({ menu, products, categories, onClose
             options: s.options.filter(o => productById.get(o.productId)?.categoryId === newCategoryId),
         }));
     // Karta basmak ürünü bölüme ekler ya da çıkarır.
+    // Bölümü bir yukarı (-1) ya da aşağı (+1) taşır; kaydedilince sunucu listedeki sırayı bölüm sırası yapar.
+    const moveSlot = (index: number, direction: -1 | 1) =>
+        setSlots(prev => {
+            const target = index + direction;
+            if (target < 0 || target >= prev.length) return prev;
+            const next = [...prev];
+            [next[index], next[target]] = [next[target], next[index]];
+            return next;
+        });
+
     const toggleProduct = (slotKey: string, productId: string) =>
         updateSlot(slotKey, s => {
             const exists = s.options.some(o => o.productId === productId);
@@ -355,6 +365,10 @@ export default function SetMenuEditorModal({ menu, products, categories, onClose
                                 {pendingStock && (
                                     <p className="text-xs text-muted-foreground">Hazır görsel: {pendingStock.title} (kaydedince uygulanır)</p>
                                 )}
+                                {/* Sunucu görseli en fazla 800 px'e küçültüp WebP yapar; kırpma 16:9 (800×450). Daha büyüğü kırpmaya pay bırakır. */}
+                                <p className="text-label text-muted-foreground">
+                                    Yatay (16:9) görsel, en az 800×450 piksel önerilir. JPG, PNG ya da WebP; en fazla 5 MB.
+                                </p>
                                 <input
                                     ref={fileInputRef}
                                     type="file"
@@ -406,6 +420,29 @@ export default function SetMenuEditorModal({ menu, products, categories, onClose
                                                 <option value="">Kategori seçin (ör. İçecekler)</option>
                                                 {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                                             </NativeSelect>
+                                            {/* Bölüm sırası: menü sitede, QR'da, online siparişte ve garsonda bu sırayla görünür. */}
+                                            <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                onClick={() => moveSlot(slotIndex, -1)}
+                                                disabled={slotIndex === 0}
+                                                aria-label={`${slotIndex + 1}. bölümü yukarı taşı`}
+                                                title="Yukarı taşı"
+                                                className="text-muted-foreground"
+                                            >
+                                                <ArrowUp aria-hidden="true" />
+                                            </Button>
+                                            <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                onClick={() => moveSlot(slotIndex, 1)}
+                                                disabled={slotIndex === slots.length - 1}
+                                                aria-label={`${slotIndex + 1}. bölümü aşağı taşı`}
+                                                title="Aşağı taşı"
+                                                className="text-muted-foreground"
+                                            >
+                                                <ArrowDown aria-hidden="true" />
+                                            </Button>
                                             <Button
                                                 variant="ghost"
                                                 size="icon"
