@@ -43,8 +43,8 @@ export function Panel({ id, title, description, children }: { id?: string; title
 // ── Tasarım ve tema ──────────────────────────────────────────────────────────────────────────────
 
 /**
- * Sitenin tasarımı ("Renkli ve sıcak" / "Sade" / "Elit" / "Sıcak"): her kart tasarımın küçük bir maketini o anki tema ve vurgu rengiyle
- * çizer (sayfa zemini, kapak, menü kutusu, alt bilgi, başlık yazı tipi). Renkli varsayılandır ve "" olarak kaydedilir.
+ * Sitenin tasarımı: her kart tasarımın kendi düzeninin küçük bir maketini o anki tema ve vurgu rengiyle çizer. Varsayılan
+ * tasarım "" olarak kaydedilir.
  */
 export function DesignPicker({ design, theme, accent, onDesign }: {
     design: string; theme: string; accent: string; onDesign: (key: string) => void;
@@ -56,11 +56,9 @@ export function DesignPicker({ design, theme, accent, onDesign }: {
             <link rel="stylesheet" href={SITE_FONTS_HREF} precedence="default" />
             {SITE_DESIGN_KEYS.map(key => {
                 const d = SITE_DESIGNS[key];
-                const P = d.palette;
                 const c = resolveSiteColors(accent, theme, key);
                 const t = c.theme;
                 const on = selected === key;
-                const sade = key === 'sade';
                 return (
                     <button key={key} type="button" role="radio" aria-checked={on}
                         onClick={() => onDesign(key === DEFAULT_DESIGN ? '' : key)}
@@ -68,37 +66,13 @@ export function DesignPicker({ design, theme, accent, onDesign }: {
                             on ? 'border-foreground' : 'border-border hover:border-foreground/40')}>
                         {key === 'sophra' ? <SophraMock accent={c.accent} cover={t.hero} />
                             : key === 'elit' ? <EliteMock accent={c.pop} accentText={c.accentText} />
-                            : key === 'sicak' ? <SicakMock accent={c.accent} onAccent={c.onAccent} accentText={c.accentText} />
+                            : key === 'sicak' ? <SicakMock accent={c.accent} onAccent={c.onAccent} accentText={c.accentText} cover={t.cover ?? t.hero} />
+                            : key === 'sade' ? <SadeMock accentText={c.accentText} pop={c.pop} onPop={c.onPop} />
                             : key === 'meyhane' ? <MeyhaneMock accent={c.accent} accentText={c.accentText} cover={t.hero} />
                             : key === 'esnaf' ? <EsnafMock accentText={c.accentText} cover={t.hero} menuBox={t.menuBox} />
-                            : key === 'bahce' ? <BahceMock accent={c.accent} accentText={c.accentText} cover={t.hero} /> : (
-                        /* Küçük maket: üst menü, kapak (başlık + düğme), menü kutusu ve alt bilgi şeridi. */
-                        <span aria-hidden="true" className="flex h-[148px] flex-col gap-1.5 overflow-hidden rounded-lg p-2" style={{ background: P.bg }}>
-                            <span className="flex h-5 shrink-0 items-center gap-1.5 rounded-full px-2" style={{ background: sade ? P.card : 'transparent' }}>
-                                {!sade && <span className="h-3.5 w-3.5 rounded-full" style={{ background: t.hero }} />}
-                                <span className="h-1.5 w-10 rounded-full" style={{ background: P.fg }} />
-                                <span className="ml-auto h-3 w-9 rounded-full" style={{ background: c.accent }} />
-                            </span>
-                            <span className="flex min-h-0 flex-1 gap-1.5">
-                                <span className="flex flex-[3] flex-col justify-between rounded-md p-2"
-                                    style={{ background: t.cover ?? t.hero, color: P.onHero, border: sade ? `1px solid ${t.border}` : undefined }}>
-                                    <span className="text-[22px] leading-[0.95]" style={{ fontFamily: SITE_FONTS[P.font].heading, fontWeight: sade ? 400 : 800, letterSpacing: SITE_FONTS[P.font].tracking }}>
-                                        Ocak<br /><em style={{ color: c.heroAccent, fontWeight: sade ? 400 : 600 }}>Kadıköy</em>
-                                    </span>
-                                    <span className="h-3.5 w-14 rounded-full" style={{ background: c.pop }} />
-                                </span>
-                                <span className="flex flex-[2] flex-col gap-1.5">
-                                    <span className="flex flex-1 flex-col justify-center gap-1 rounded-md px-1.5"
-                                        style={{ background: t.menuBox, border: sade ? `1px solid ${t.border}` : undefined }}>
-                                        <span className="h-1.5 w-3/4 rounded-full" style={{ background: P.onMenuBox }} />
-                                        <span className="h-3 rounded" style={{ background: P.menuCard }} />
-                                    </span>
-                                    <span className="h-4 rounded" style={{ background: P.mustard }} />
-                                </span>
-                            </span>
-                            <span className="h-3 shrink-0 rounded" style={{ background: P.footer }} />
-                        </span>
-                        )}
+                            : key === 'bahce' ? <BahceMock accent={c.accent} accentText={c.accentText} cover={t.hero} />
+                            : <RenkliMock accent={c.accent} onAccent={c.onAccent} cover={t.cover ?? t.hero} menuBox={t.menuBox}
+                                heroAccent={c.heroAccent} mustardText={c.mustardText} />}
                         <span className="flex items-center justify-between gap-2">
                             <span className="text-sm font-semibold text-foreground">{d.label}</span>
                             {on && <Check className="h-4 w-4 text-foreground" aria-hidden="true" />}
@@ -193,27 +167,151 @@ function EliteMock({ accent, accentText }: { accent: string; accentText: string 
     );
 }
 
+/** Renkli maketinin rozeti: 12 köşeli patlama (yıldız) yüzdeleri. */
+const BURST_CLIP = `polygon(${Array.from({ length: 24 }, (_, i) => {
+    const a = (i * Math.PI) / 12;
+    const r = i % 2 ? 36 : 50;
+    return `${(50 + r * Math.sin(a)).toFixed(1)}% ${(50 - r * Math.cos(a)).toFixed(1)}%`;
+}).join(', ')})`;
+
 /**
- * Sıcak tasarımın maketi: şeftali kapakta kalın başlık, turuncu düğme ve yuvarlak tabak; altında ince turuncu-ten çizgili
- * beyaz ürün kartları (yuvarlak tabak + fiyat) ve koyu alt bilgi.
+ * Renkli ve sıcak maketi (kendi düzeni, mahalle lokantası afişi): koyu yuvarlak üst şerit; kapak renginde güneş ışınlı
+ * büyük afiş bloğu (kalın ad, hardal düğme, sağ üstte hardal patlama rozeti); yanında fotoğraf yeri ve koyu telefon bloğu;
+ * altında dört renkli kutu (vurgu, menü kutusu, krem, hardal).
  */
-function SicakMock({ accent, onAccent, accentText }: { accent: string; onAccent: string; accentText: string }) {
+function RenkliMock({ accent, onAccent, cover, menuBox, heroAccent, mustardText }: {
+    accent: string; onAccent: string; cover: string; menuBox: string; heroAccent: string; mustardText: string;
+}) {
+    const P = SITE_DESIGNS.renkli.palette;
+    const font = SITE_FONTS[P.font];
+    const tiles: [string, string][] = [[accent, onAccent], [menuBox, P.onMenuBox], [P.card, P.fg], [P.mustard, P.fg]];
+    return (
+        <span aria-hidden="true" className="flex h-[148px] flex-col gap-1 overflow-hidden rounded-lg p-1.5" style={{ background: P.bg }}>
+            <span className="flex h-4 shrink-0 items-center gap-1 rounded-full px-1" style={{ background: P.paper }}>
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: P.mustard }} />
+                <span className="h-1 w-8 rounded-full" style={{ background: P.onPaper }} />
+                <span className="ml-auto h-2 w-5 rounded-full" style={{ background: P.mustard }} />
+                <span className="h-2 w-6 rounded-full" style={{ background: accent }} />
+            </span>
+            <span className="flex min-h-0 flex-1 gap-1">
+                <span className="relative flex flex-[3] flex-col justify-end gap-1 overflow-hidden rounded-[10px] p-1.5"
+                    style={{ background: `repeating-conic-gradient(from 0deg at 100% 0%, ${P.onHero}14 0deg 5deg, transparent 5deg 10deg), ${cover}`, color: P.onHero }}>
+                    <span className="absolute right-1 top-1 flex h-7 w-7 rotate-12 items-center justify-center" style={{ background: P.mustard, clipPath: BURST_CLIP }}>
+                        <span className="h-1 w-3 rounded-full" style={{ background: P.fg }} />
+                    </span>
+                    <span className="h-1 w-6 rounded-full" style={{ background: heroAccent }} />
+                    <span className="text-[17px] leading-[0.85]" style={{ fontFamily: font.heading, fontWeight: 800, letterSpacing: font.tracking }}>Ocak<br />Kadıköy</span>
+                    <span className="flex gap-1">
+                        <span className="h-2.5 w-8 rounded-full" style={{ background: P.mustard }} />
+                        <span className="h-2.5 w-6 rounded-full" style={{ boxShadow: `inset 0 0 0 1px ${P.onHero}` }} />
+                    </span>
+                </span>
+                <span className="flex flex-[2] flex-col gap-1">
+                    <span className="flex-1 rounded-[10px]" style={{ background: `linear-gradient(160deg, ${P.card}, ${P.placeholder} 70%)` }} />
+                    <span className="flex flex-1 flex-col justify-end gap-1 rounded-[10px] p-1.5" style={{ background: P.paper }}>
+                        <span className="h-1 w-3/5 rounded-full" style={{ background: mustardText }} />
+                        <span className="h-1.5 w-full rounded-full" style={{ background: P.onPaper }} />
+                    </span>
+                </span>
+            </span>
+            <span className="flex h-[30px] shrink-0 gap-1">
+                {tiles.map(([bg, fg], i) => (
+                    <span key={i} className="flex flex-1 flex-col justify-between rounded-[8px] p-1" style={{ background: bg, boxShadow: bg === P.card ? `inset 0 0 0 1px ${P.fg}14` : undefined }}>
+                        <span className="h-[3px] w-3/5 rounded-full opacity-70" style={{ background: fg }} />
+                        <span className="h-1.5 w-4/5 rounded-full" style={{ background: fg }} />
+                    </span>
+                ))}
+            </span>
+        </span>
+    );
+}
+
+/**
+ * Sade maketi (kendi düzeni, dergi/editoryal): açık zemin, ince üst satır (ad ve köşeli koyu düğme), sola dayalı ince
+ * serif dev ad, tek büyük fotoğraf yeri ve altında künye çizgisi, kıl çizgilerle ayrılmış menü satırları (ad …… fiyat).
+ * Kutu ve gölge yok.
+ */
+function SadeMock({ accentText, pop, onPop }: { accentText: string; pop: string; onPop: string }) {
+    const P = SITE_DESIGNS.sade.palette;
+    const font = SITE_FONTS[P.font];
+    const hair = `1px solid ${P.fg}26`;
+    return (
+        <span aria-hidden="true" className="flex h-[148px] flex-col overflow-hidden rounded-lg px-3 pb-1.5 pt-2" style={{ background: P.bg }}>
+            <span className="flex h-3 shrink-0 items-center gap-1.5">
+                <span className="h-1 w-9 rounded-full" style={{ background: P.fg }} />
+                <span className="ml-auto h-[3px] w-4 rounded-full" style={{ background: P.muted }} />
+                <span className="h-[3px] w-4 rounded-full" style={{ background: P.muted }} />
+                <span className="flex h-2.5 w-7 items-center justify-center" style={{ background: pop }}>
+                    <span className="h-[2px] w-4" style={{ background: onPop }} />
+                </span>
+            </span>
+            <span className="mt-1.5 h-[2px] w-10 shrink-0" style={{ background: P.muted }} />
+            <span className="mt-0.5 shrink-0 whitespace-nowrap text-[23px] leading-none" style={{ fontFamily: font.heading, fontWeight: 400, letterSpacing: font.tracking, color: P.fg }}>
+                Ocak Kadıköy
+            </span>
+            <span className="mt-1 min-h-0 flex-1" style={{ background: `linear-gradient(170deg, ${P.alt}, ${P.placeholder})` }} />
+            <span className="flex shrink-0 items-center gap-1.5 py-1" style={{ borderBottom: hair }}>
+                <span className="h-[2px] w-6" style={{ background: accentText }} />
+                <span className="h-[2px] w-10" style={{ background: P.muted }} />
+                <span className="ml-auto h-[2px] w-5" style={{ background: P.muted }} />
+            </span>
+            {[0, 1, 2].map(i => (
+                <span key={i} className="flex h-[11px] shrink-0 items-end gap-1 pb-[3px]" style={{ borderBottom: hair }}>
+                    <span className="h-1" style={{ background: P.fg, width: [48, 36, 42][i] }} />
+                    <span className="mb-px flex-1 border-b border-dotted" style={{ borderColor: P.muted }} />
+                    <span className="h-1 w-4" style={{ background: accentText }} />
+                </span>
+            ))}
+        </span>
+    );
+}
+
+/**
+ * Sıcak tasarımın maketi (kendi düzeni): tente gibi tırtıllı üst kenarlı şeftali kapak; solda kalın ad ve iki düğme, sağda
+ * dantel (tırtıklı) kenarlı beyaz yuvarlak tabak, noktalı iç halka ve vurgu renginde yuvarlak rozet; dalgalı ayraçla
+ * krem zemine geçiş, altında ince çizgili beyaz ürün kartları (yuvarlak tabak + fiyat) ve koyu alt bilgi.
+ */
+function SicakMock({ accent, onAccent, accentText, cover }: { accent: string; onAccent: string; accentText: string; cover: string }) {
     const P = SITE_DESIGNS.sicak.palette;
     const font = SITE_FONTS[P.font];
+    const lace = Array.from({ length: 20 }, (_, i) => {
+        const a = (i * Math.PI) / 10;
+        return [50 + 42 * Math.cos(a), 50 + 42 * Math.sin(a)];
+    });
     return (
-        <span aria-hidden="true" className="flex h-[148px] flex-col overflow-hidden rounded-lg" style={{ background: `linear-gradient(160deg, ${P.bg}, ${P.alt})` }}>
-            <span className="flex flex-[3] items-center gap-2 px-2.5">
+        <span aria-hidden="true" className="flex h-[148px] flex-col overflow-hidden rounded-lg" style={{ background: P.bg }}>
+            <span className="flex h-4 shrink-0 items-center gap-1 px-2.5">
+                <span className="h-2 w-2 rounded-full" style={{ background: accent }} />
+                <span className="h-1 w-8 rounded-full" style={{ background: P.fg }} />
+                <span className="ml-auto h-2.5 w-7 rounded-full" style={{ background: accent }} />
+            </span>
+            <span className="relative flex min-h-0 flex-[3] items-center gap-2 px-2.5 pb-1.5 pt-2" style={{ background: cover }}>
+                {/* Tente: üst kenarda zemin renginde sarkan yarım daireler. */}
+                <span className="absolute inset-x-0 top-0 h-1.5"
+                    style={{ background: `radial-gradient(circle at 50% 0, ${P.bg} 3px, transparent 3.5px) 0 0 / 8px 6px repeat-x` }} />
                 <span className="flex flex-1 flex-col gap-1.5">
                     <span className="text-[17px] leading-[0.95]" style={{ fontFamily: font.heading, fontWeight: 700, letterSpacing: font.tracking, color: P.fg }}>
-                        Ocak<br /><span style={{ color: accentText }}>Kadıköy</span>
+                        Ocak<br />Kadıköy
                     </span>
-                    <span className="flex h-3.5 w-14 items-center justify-center rounded-full" style={{ background: accent }}>
-                        <span className="h-1 w-7 rounded-full" style={{ background: onAccent }} />
+                    <span className="flex gap-1">
+                        <span className="flex h-3 w-11 items-center justify-center rounded-md" style={{ background: accent, boxShadow: `0 1.5px 0 ${P.fg}55` }}>
+                            <span className="h-1 w-6 rounded-full" style={{ background: onAccent }} />
+                        </span>
+                        <span className="h-3 w-9 rounded-md" style={{ background: P.mustard, boxShadow: `0 1.5px 0 ${P.fg}33` }} />
                     </span>
                 </span>
-                <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full" style={{ background: P.card, boxShadow: '0 4px 10px rgba(30,25,21,0.15)' }}>
-                    <span className="h-11 w-11 rounded-full" style={{ background: `radial-gradient(circle at 35% 35%, ${P.mustard}, ${accent})` }} />
+                <span className="relative h-[62px] w-[62px] shrink-0">
+                    <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full" style={{ filter: `drop-shadow(0 2px 3px ${P.fg}26)` }}>
+                        {lace.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={8.5} fill={P.card} />)}
+                        <circle cx={50} cy={50} r={42} fill={P.card} />
+                        <circle cx={50} cy={50} r={37} fill="none" stroke={P.mustard} strokeWidth={2.5} strokeDasharray="0.1 5" strokeLinecap="round" />
+                    </svg>
+                    <span className="absolute inset-[19%] rounded-full" style={{ background: `radial-gradient(circle at 35% 35%, ${P.mustard}, ${accent})` }} />
+                    <span className="absolute -right-1 -top-1 h-4 w-4 rounded-full" style={{ background: accent, boxShadow: `0 0 0 1.5px ${P.card}` }} />
                 </span>
+                <svg viewBox="0 0 100 10" preserveAspectRatio="none" className="absolute inset-x-0 -bottom-px h-2 w-full">
+                    <path d="M0 6C12 1 25 1 37 5S62 10 75 5 92 1 100 4V10H0Z" fill={P.bg} />
+                </svg>
             </span>
             <span className="flex flex-[2] items-center gap-1.5 px-2.5">
                 {[0, 1].map(i => (
