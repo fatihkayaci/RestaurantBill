@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -9,9 +9,15 @@ import type { UpdateUser } from "@/features/users/types";
 import { authService } from "@/features/auth/api/authService";
 import { VerificationCodeType } from "@/features/auth/types";
 import { jwtDecode } from "jwt-decode";
-import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardTitle } from "@/components/ui/card";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
+import { QueryState } from "@/components/ui/query-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useLoader } from "@/lib/useLoader";
 import {
     Dialog,
     DialogContent,
@@ -20,7 +26,6 @@ import {
     DialogDescription,
     DialogFooter,
 } from "@/components/ui/dialog";
-import { inputClass, labelClass } from '@/lib/formStyles';
 
 const profileSchema = z.object({
     fullName: z.string().min(1, "Ad soyad zorunludur."),
@@ -69,16 +74,16 @@ export default function Profile() {
     // watch() yerine useWatch: React Compiler ile uyumlu, sadece fullName değişince yeniden render eder.
     const watchedFullName = useWatch({ control: profileForm.control, name: "fullName" });
 
-    useEffect(() => {
-        userService.getCurrentUser().then(u => {
-            setUserCode(u.userCode);
-            setRole(u.role);
-            setUserName(u.userName);
-            setInitials(u.fullName.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase());
-            setIsEmailVerified(u.isEmailVerified);
-            resetProfileForm({ fullName: u.fullName, email: u.email ?? "", phoneNumber: u.phoneNumber ?? "" });
-        }).catch(console.error);
-    }, [resetProfileForm]);
+    // Hesap bilgisi gelmezse boş form değil hata kutusu + Tekrar dene görünür (boş formu kaydetmek bilgileri silerdi).
+    const load = useLoader(async () => {
+        const u = await userService.getCurrentUser();
+        setUserCode(u.userCode);
+        setRole(u.role);
+        setUserName(u.userName);
+        setInitials(u.fullName.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase());
+        setIsEmailVerified(u.isEmailVerified);
+        resetProfileForm({ fullName: u.fullName, email: u.email ?? "", phoneNumber: u.phoneNumber ?? "" });
+    });
 
     const handleSendEmailVerification = async () => {
         if (!userId) return;
@@ -167,157 +172,150 @@ export default function Profile() {
         }
     };
 
+    const { errors } = profileForm.formState;
+
     return (
-        <div className="space-y-1">
-            {/* Page Header */}
-            <div className="mb-6">
-                <h1 className="text-2xl font-serif font-bold text-foreground">Profil Ayarları</h1>
-                <p className="text-sm text-muted-foreground mt-0.5">Hesap bilgileri</p>
-            </div>
+        <div className="space-y-5">
+            <PageHeader title="Profil" description="Hesap bilgileri" />
 
-            <div className="space-y-4">
-                {/* User Header Card */}
-                <div className="rounded-xl bg-sidebar p-5 flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-full border-2 border-rb-purple flex items-center justify-center shrink-0 bg-rb-purple-bg">
-                        <span className="text-rb-purple text-lg font-bold">{initials}</span>
+            <QueryState
+                state={load}
+                errorTitle="Hesap bilgileri yüklenemedi"
+                loading={
+                    <div role="status" aria-label="Yükleniyor" className="space-y-4">
+                        <Skeleton className="h-24 rounded-xl" />
+                        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                            <Skeleton className="h-80 rounded-xl" />
+                            <Skeleton className="h-64 rounded-xl" />
+                        </div>
                     </div>
-                    <div>
-                        <p className="text-sidebar-foreground font-bold text-lg leading-tight">
-                            {watchedFullName || "—"}
-                        </p>
-                        <p className="text-rb-purple text-xs font-semibold tracking-widest uppercase mt-0.5">
-                            {roleLabel[role] ?? "Yönetici"}
-                        </p>
-                    </div>
-                </div>
+                }
+            >
+                <div className="space-y-4">
+                    {/* Kullanıcı başlığı */}
+                    <Card padding="lg" className="flex-row items-center gap-4">
+                        <div className="flex size-14 shrink-0 items-center justify-center rounded-full bg-rb-purple-bg text-title font-bold text-rb-purple" aria-hidden="true">
+                            {initials}
+                        </div>
+                        <div className="min-w-0">
+                            <p className="truncate text-title font-bold text-foreground">{watchedFullName || "—"}</p>
+                            <p className="mt-0.5 text-label font-medium text-muted-foreground">{roleLabel[role] ?? "Yönetici"}</p>
+                        </div>
+                    </Card>
 
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-                    {/* Kişisel Bilgiler */}
-                    <div className="rounded-xl border border-border bg-card p-5">
-                        <h2 className="text-base font-semibold text-foreground mb-4">Kişisel Bilgiler</h2>
-                        <form onSubmit={profileForm.handleSubmit(onProfileSubmit)} className="space-y-4">
-                            <div>
-                                <label className={labelClass}>Ad Soyad</label>
-                                <input className={cn(inputClass, profileForm.formState.errors.fullName && "border-destructive")} {...profileForm.register("fullName")} />
-                                {profileForm.formState.errors.fullName && <p className="text-xs text-destructive mt-1">{profileForm.formState.errors.fullName.message}</p>}
-                            </div>
-                            <div>
-                                <div className="flex items-center justify-between mb-1.5">
-                                    <label className={cn(labelClass, "mb-0")}>E-posta</label>
-                                    <div className="flex items-center gap-2">
+                    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+                        {/* Kişisel bilgiler */}
+                        <Card padding="lg">
+                            <CardTitle>Kişisel bilgiler</CardTitle>
+                            <form onSubmit={profileForm.handleSubmit(onProfileSubmit)} className="space-y-4">
+                                <Field label="Ad Soyad" error={errors.fullName?.message}>
+                                    <Input {...profileForm.register("fullName")} />
+                                </Field>
+                                <div className="space-y-1.5">
+                                    <div className="flex flex-wrap items-center justify-end gap-2">
                                         {isEmailVerified ? (
-                                            <Badge className="bg-rb-green-bg text-rb-green">Doğrulandı</Badge>
+                                            <Badge variant="success">Doğrulandı</Badge>
                                         ) : (
                                             <>
-                                                <Badge variant="destructive">Doğrulanmadı</Badge>
-                                                <button
-                                                    type="button"
-                                                    onClick={handleSendEmailVerification}
-                                                    disabled={emailVerifySending}
-                                                    className="text-xs font-semibold text-rb-accent hover:underline disabled:opacity-60"
-                                                >
-                                                    {emailVerifySending ? "Gönderiliyor..." : "Doğrula"}
-                                                </button>
+                                                <Badge variant="danger">Doğrulanmadı</Badge>
+                                                <Button variant="link" size="sm" onClick={handleSendEmailVerification} loading={emailVerifySending}>
+                                                    E-postayı doğrula
+                                                </Button>
                                             </>
                                         )}
                                     </div>
+                                    <Field label="E-posta" error={errors.email?.message}>
+                                        <Input type="email" {...profileForm.register("email")} />
+                                    </Field>
                                 </div>
-                                <input type="email" className={cn(inputClass, profileForm.formState.errors.email && "border-destructive")} {...profileForm.register("email")} />
-                                {profileForm.formState.errors.email && <p className="text-xs text-destructive mt-1">{profileForm.formState.errors.email.message}</p>}
-                            </div>
-                            <div>
-                                <label className={labelClass}>Telefon</label>
-                                <input className={inputClass} placeholder="0532 000 00 00" {...profileForm.register("phoneNumber")} />
-                            </div>
-                            <div className="flex justify-end">
-                                <button
-                                    type="submit"
-                                    disabled={profileForm.formState.isSubmitting}
-                                    className="px-5 py-2 rounded-lg bg-rb-gold hover:opacity-90 disabled:opacity-60 text-rb-gold-foreground text-sm font-medium transition-colors"
-                                >
-                                    {profileForm.formState.isSubmitting ? "Kaydediliyor..." : "Bilgileri Kaydet →"}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
+                                <Field label="Telefon">
+                                    <Input type="tel" placeholder="0532 000 00 00" {...profileForm.register("phoneNumber")} />
+                                </Field>
+                                <div className="flex justify-end">
+                                    <Button variant="primary" size="lg" type="submit" loading={profileForm.formState.isSubmitting}>
+                                        Bilgileri kaydet
+                                    </Button>
+                                </div>
+                            </form>
+                        </Card>
 
-                    {/* Şifre Değiştir */}
-                    <div className="rounded-xl border border-border bg-card p-5">
-                        <h2 className="text-base font-semibold text-foreground mb-4">Şifre Değiştir</h2>
-                        <form onSubmit={onPasswordSubmit} className="space-y-4">
-                            <div>
-                                <label className={labelClass}>Mevcut Şifre</label>
-                                <input
-                                    type="password"
-                                    className={inputClass}
-                                    placeholder="Mevcut şifreniz..."
-                                    value={currentPassword}
-                                    onChange={e => setCurrentPassword(e.target.value)}
-                                />
-                            </div>
-                            <div className="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label className={labelClass}>Yeni Şifre</label>
-                                    <input
+                        {/* Şifre değiştir */}
+                        <Card padding="lg">
+                            <CardTitle>Şifre değiştir</CardTitle>
+                            <form onSubmit={onPasswordSubmit} className="space-y-4">
+                                <Field label="Mevcut şifre">
+                                    <Input
                                         type="password"
-                                        className={cn(inputClass, passwordError && "border-destructive")}
-                                        placeholder="Yeni şifre..."
-                                        value={newPassword}
-                                        onChange={e => setNewPassword(e.target.value)}
+                                        autoComplete="current-password"
+                                        placeholder="Mevcut şifreniz..."
+                                        value={currentPassword}
+                                        onChange={e => setCurrentPassword(e.target.value)}
                                     />
+                                </Field>
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    <Field label="Yeni şifre">
+                                        <Input
+                                            type="password"
+                                            autoComplete="new-password"
+                                            aria-invalid={passwordError ? true : undefined}
+                                            placeholder="Yeni şifre..."
+                                            value={newPassword}
+                                            onChange={e => setNewPassword(e.target.value)}
+                                        />
+                                    </Field>
+                                    <Field label="Şifre tekrar">
+                                        <Input
+                                            type="password"
+                                            autoComplete="new-password"
+                                            aria-invalid={passwordError ? true : undefined}
+                                            placeholder="Şifreyi tekrar girin..."
+                                            value={confirmPassword}
+                                            onChange={e => setConfirmPassword(e.target.value)}
+                                        />
+                                    </Field>
                                 </div>
-                                <div>
-                                    <label className={labelClass}>Şifre Tekrar</label>
-                                    <input
-                                        type="password"
-                                        className={cn(inputClass, passwordError && "border-destructive")}
-                                        placeholder="Şifreyi tekrar girin..."
-                                        value={confirmPassword}
-                                        onChange={e => setConfirmPassword(e.target.value)}
-                                    />
+                                {passwordError && <p role="alert" className="text-label text-rb-red">{passwordError}</p>}
+                                <div className="flex justify-end">
+                                    <Button variant="secondary" size="lg" type="submit" loading={passwordLoading}>
+                                        Şifreyi güncelle
+                                    </Button>
                                 </div>
-                            </div>
-                            {passwordError && <p className="text-xs text-destructive">{passwordError}</p>}
-                            <div className="flex justify-end">
-                                <button
-                                    type="submit"
-                                    disabled={passwordLoading}
-                                    className="px-5 py-2 rounded-lg bg-rb-gold hover:opacity-90 disabled:opacity-60 text-rb-gold-foreground text-sm font-medium transition-colors"
-                                >
-                                    {passwordLoading ? "Güncelleniyor..." : "Şifreyi Güncelle →"}
-                                </button>
-                            </div>
-                        </form>
+                            </form>
+                        </Card>
                     </div>
                 </div>
-            </div>
+            </QueryState>
 
             <Dialog open={emailVerifyModalOpen} onOpenChange={setEmailVerifyModalOpen}>
-                <DialogContent>
+                <DialogContent dirty={emailVerifyCode !== ""}>
                     <DialogHeader>
-                        <DialogTitle>E-posta Doğrulama</DialogTitle>
+                        <DialogTitle>E-posta doğrulama</DialogTitle>
                         <DialogDescription>
                             E-posta adresinize gönderilen 6 haneli kodu girin.
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleVerifyEmailCode} className="space-y-4">
-                        <input
+                        <Input
                             type="text"
                             inputMode="numeric"
+                            autoComplete="one-time-code"
+                            aria-label="Doğrulama kodu"
                             maxLength={6}
                             autoFocus
                             value={emailVerifyCode}
                             onChange={e => setEmailVerifyCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                             placeholder="123456"
-                            className={cn(inputClass, "text-center text-lg tracking-[0.5em]")}
+                            className="text-center text-title tracking-[0.5em] tabular-nums md:text-title"
                         />
                         <DialogFooter>
                             <Button
+                                variant="primary"
+                                size="lg"
                                 type="submit"
-                                disabled={emailVerifyCode.length !== 6 || emailVerifySubmitting}
-                                className="bg-rb-gold hover:opacity-90 text-rb-gold-foreground"
+                                disabled={emailVerifyCode.length !== 6}
+                                loading={emailVerifySubmitting}
                             >
-                                {emailVerifySubmitting ? "Doğrulanıyor..." : "Doğrula"}
+                                Doğrula
                             </Button>
                         </DialogFooter>
                     </form>

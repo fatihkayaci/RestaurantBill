@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import { shiftService } from '@/features/cashier/api/shiftService';
 import type { Shift } from '@/features/cashier/types';
 import { getApiErrorMessage } from '@/lib/apiError';
 import { formatTL } from '@/lib/format';
-import { Modal, ModalTitle } from '@/components/ui/modal';
+import { Modal, ModalBody, ModalFooter, ModalHeader, ModalPanel } from '@/components/ui/modal';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 
 interface Props {
     shift: Shift;
@@ -13,20 +15,25 @@ interface Props {
     onCounted: () => void;
 }
 
+// Sayım alanı metin (Türkçe virgül çalışsın): "1250,50" → 1250.5. Boşsa NaN.
+const parseCount = (text: string) => (text.trim() === '' ? NaN : Number(text.replace(/\s/g, '').replace(',', '.')));
+
 export default function LateCountModal({ shift, onClose, onCounted }: Props) {
     const [countedAmount, setCountedAmount] = useState('');
+    const [countError, setCountError] = useState<string | null>(null);
     const [note, setNote] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
-    const countedNum = parseFloat(countedAmount.replace(',', '.'));
-    const hasValidCounted = countedAmount !== '' && !Number.isNaN(countedNum);
+    const countedNum = parseCount(countedAmount);
+    const hasValidCounted = !Number.isNaN(countedNum);
     const diff = hasValidCounted ? countedNum - shift.expectedClosingBalance : 0;
 
     const handleSubmit = async () => {
         if (!hasValidCounted || countedNum < 0) {
-            toast.error('Geçerli bir sayım tutarı girin.');
+            setCountError('Geçerli bir sayım tutarı girin.');
             return;
         }
+        setCountError(null);
         setSubmitting(true);
         try {
             await shiftService.applyLateCount(shift.id, countedNum, note || undefined);
@@ -40,62 +47,55 @@ export default function LateCountModal({ shift, onClose, onCounted }: Props) {
     };
 
     return (
-        <Modal onClose={onClose} closeOnOverlay={false} overlayClassName="z-50 bg-black/60 backdrop-blur-[3px] p-4">
-            <div className="w-full max-w-sm bg-card border border-border rounded-2xl shadow-2xl p-6">
-                <div className="flex items-start justify-between mb-1">
-                    <div>
-                        <ModalTitle className="font-serif text-xl font-bold text-foreground">Günü Kapat</ModalTitle>
-                        <p className="text-sm text-muted-foreground mt-0.5">{shift.cashRegisterName} — sayımsız kapanmıştı, kapanış sayımını girin</p>
+        <Modal onClose={onClose} closeOnOverlay={false} dirty={countedAmount !== '' || note !== ''}>
+            <ModalPanel size="sm">
+                <ModalHeader
+                    title="Günü kapat"
+                    description={`${shift.cashRegisterName} — sayımsız kapanmıştı, kapanış sayımını girin`}
+                    onClose={onClose}
+                    closeDisabled={submitting}
+                />
+
+                <ModalBody>
+                    <div className="flex items-center justify-between gap-3 rounded-lg bg-muted px-4 py-3">
+                        <span className="text-label text-muted-foreground">Beklenen (kapanış anı)</span>
+                        <span className="font-serif text-title font-bold text-foreground tabular-nums">{formatTL(shift.expectedClosingBalance)}</span>
                     </div>
-                    <button
-                        onClick={onClose}
-                        disabled={submitting}
-                        className="w-8 h-8 rounded-lg border border-border flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
-                    >
-                        <X className="w-4 h-4" />
-                    </button>
-                </div>
 
-                <div className="mt-4 rounded-lg bg-muted px-4 py-3 flex items-center justify-between">
-                    <span className="text-xs text-muted-foreground uppercase tracking-wide">Beklenen (Kapanış Anı)</span>
-                    <span className="font-serif text-lg font-bold text-foreground tabular-nums">{formatTL(shift.expectedClosingBalance)}</span>
-                </div>
+                    <div className="space-y-2">
+                        <Field label="Kasada sayılan nakit" error={countError}>
+                            <Input
+                                type="text"
+                                inputMode="decimal"
+                                size="touch"
+                                className="tabular-nums"
+                                value={countedAmount}
+                                onChange={e => { setCountedAmount(e.target.value); setCountError(null); }}
+                                placeholder="Sayım tutarı..."
+                                autoFocus
+                            />
+                        </Field>
+                        {hasValidCounted && !countError && (
+                            <p aria-live="polite" className={`text-label font-medium ${diff < 0 ? 'text-rb-red' : diff > 0 ? 'text-rb-amber' : 'text-rb-green'}`}>
+                                {diff === 0 ? 'Fark yok.' : diff < 0 ? `${formatTL(Math.abs(diff))} eksik` : `${formatTL(diff)} fazla`}
+                            </p>
+                        )}
+                        <Input
+                            type="text"
+                            aria-label="Not"
+                            value={note}
+                            onChange={e => setNote(e.target.value)}
+                            placeholder="Not (isteğe bağlı)"
+                        />
+                    </div>
+                </ModalBody>
 
-                <div className="mt-5">
-                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 block">
-                        Kasada Sayılan Nakit
-                    </label>
-                    <input
-                        type="number"
-                        inputMode="decimal"
-                        value={countedAmount}
-                        onChange={e => setCountedAmount(e.target.value)}
-                        placeholder="Sayım tutarı..."
-                        className="w-full rounded-lg border border-border bg-muted/50 px-4 py-3 text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                        autoFocus
-                    />
-                    {hasValidCounted && (
-                        <p className={`mt-1.5 text-sm font-medium ${diff < 0 ? 'text-rb-red' : diff > 0 ? 'text-rb-amber' : 'text-rb-green'}`}>
-                            {diff === 0 ? 'Fark yok.' : diff < 0 ? `${formatTL(Math.abs(diff))} eksik` : `${formatTL(diff)} fazla`}
-                        </p>
-                    )}
-                    <input
-                        type="text"
-                        value={note}
-                        onChange={e => setNote(e.target.value)}
-                        placeholder="Not (isteğe bağlı)"
-                        className="mt-2 w-full rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                    />
-                </div>
-
-                <button
-                    onClick={handleSubmit}
-                    disabled={submitting}
-                    className="mt-5 w-full rounded-xl py-3.5 text-sm font-semibold text-rb-gold-foreground bg-rb-gold hover:opacity-90 transition-opacity disabled:opacity-50"
-                >
-                    {submitting ? 'Kaydediliyor...' : 'Günü Kapat'}
-                </button>
-            </div>
+                <ModalFooter>
+                    <Button variant="primary" size="touch" className="w-full" onClick={handleSubmit} loading={submitting}>
+                        Günü kapat
+                    </Button>
+                </ModalFooter>
+            </ModalPanel>
         </Modal>
     );
 }

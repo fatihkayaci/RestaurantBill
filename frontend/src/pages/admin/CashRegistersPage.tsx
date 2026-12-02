@@ -1,7 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { X, Pencil, ArrowDownCircle, ArrowUpCircle, ArrowLeftRight, Wallet, Trash2 } from 'lucide-react';
+import { Card, StatCard } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Field } from '@/components/ui/field';
+import { Input, NativeSelect } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
+import { PageHeader } from '@/components/ui/page-header';
+import { QueryState } from '@/components/ui/query-state';
+import { Skeleton, SkeletonCards } from '@/components/ui/skeleton';
+import { Pencil, Plus, ArrowDownCircle, ArrowUpCircle, ArrowLeftRight, Wallet, Trash2, Landmark, PlayCircle } from 'lucide-react';
 import { EmptyState } from '@/components/ui/empty-state';
 import axios from 'axios';
 import { toast } from 'sonner';
@@ -13,10 +21,16 @@ import CloseShiftModal from './components/CloseShiftModal';
 import LateCountModal from './components/LateCountModal';
 import StartShiftModal from './components/StartShiftModal';
 import { getApiErrorMessage } from '@/lib/apiError';
-import { formatAmount, formatPrice } from '@/lib/format';
-import { Modal, ModalTitle } from '@/components/ui/modal';
-import { inputClass, labelClass } from '@/lib/formStyles';
+import { formatAmount, formatPrice, formatTime } from '@/lib/format';
+import { useLoader } from '@/lib/useLoader';
+import { Modal, ModalFooter, ModalHeader, ModalPanel } from '@/components/ui/modal';
 
+// Tutar alanı metin olarak tutulur (Türkçe virgül çalışsın): "1250,50" → 1250.5. Boşsa NaN.
+const parseAmount = (text: string) => (text.trim() === '' ? NaN : Number(text.replace(/\s/g, '').replace(',', '.')));
+
+const REGISTER_FORM_ID = 'cash-register-form';
+const TX_FORM_ID = 'cash-register-tx-form';
+const TRANSFER_FORM_ID = 'cash-register-transfer-form';
 
 export default function CashRegisters() {
     const [registers, setRegisters] = useState<CashRegister[]>([]);
@@ -42,25 +56,23 @@ export default function CashRegisters() {
     const [transferDestinationId, setTransferDestinationId] = useState<string | ''>('');
     const [transferAmount, setTransferAmount] = useState<string>('');
     const [transferError, setTransferError] = useState<string | null>(null);
-    const [loaded, setLoaded] = useState(false);
+    const [saving, setSaving] = useState(false);
+    // Pencere açıldığındaki değerler: değişiklik varken dışarı tıklama/Escape pencereyi kapatmaz.
+    const [registerSnapshot, setRegisterSnapshot] = useState('');
 
     const totalBalance = registers.reduce((sum, r) => sum + r.balance, 0);
     const openCount = registers.filter(r => r.status === 1).length;
 
-    const refresh = async () => {
-        try {
-            const [data, candidates] = await Promise.all([
-                cashRegisterService.getCashRegisters(),
-                shiftService.getStartCandidates(),
-            ]);
-            setRegisters(data);
-            setShiftCandidates(candidates);
-        } catch (err) {
-            console.error(err);
-        } finally {
-            setLoaded(true);
-        }
-    };
+    // Kasalar ve vardiya durumu birlikte yüklenir. Hata "Henüz kasa yok" ya da "0 ₺" gibi görünmez.
+    const load = useLoader(async () => {
+        const [data, candidates] = await Promise.all([
+            cashRegisterService.getCashRegisters(),
+            shiftService.getStartCandidates(),
+        ]);
+        setRegisters(data);
+        setShiftCandidates(candidates);
+    });
+    const refresh = load.reload;
 
     // Sayımsız kapanan son vardiyanın sayımını girmek için vardiyayı id ile çek.
     const openLateCount = async (shiftId: string) => {
@@ -71,14 +83,12 @@ export default function CashRegisters() {
         }
     };
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- refresh() is async; its setState calls happen after the await, not synchronously.
-    useEffect(() => { refresh(); }, []);
-
     const openCreateModal = () => {
         setEditTarget(null);
         setName('');
         setBalanceInput('');
         setStatus(1);
+        setRegisterSnapshot(JSON.stringify({ name: '', balance: '', status: 1 }));
         setFieldErrors({});
         setIsModalOpen(true);
     };
@@ -86,8 +96,9 @@ export default function CashRegisters() {
     const openEditModal = (r: CashRegister) => {
         setEditTarget(r);
         setName(r.name);
-        setBalanceInput(r.balance.toString());
+        setBalanceInput(r.balance.toString().replace('.', ','));
         setStatus(r.status);
+        setRegisterSnapshot(JSON.stringify({ name: r.name, balance: r.balance.toString().replace('.', ','), status: r.status }));
         setFieldErrors({});
         setIsModalOpen(true);
     };
@@ -97,10 +108,11 @@ export default function CashRegisters() {
         const errors: Record<string, string> = {};
         if (!name.trim()) errors.name = 'Kasa adı boş olamaz.';
         else if (name.length > 50) errors.name = 'En fazla 50 karakter.';
-        const balanceNum = balanceInput === '' ? 0 : Number(balanceInput);
+        const balanceNum = balanceInput.trim() === '' ? 0 : parseAmount(balanceInput);
         if (isNaN(balanceNum) || balanceNum < 0) errors.balance = 'Geçerli bir bakiye giriniz.';
         if (Object.keys(errors).length > 0) { setFieldErrors(errors); return; }
         setFieldErrors({});
+        setSaving(true);
         try {
             if (editTarget) {
                 await cashRegisterService.updateCashRegister(editTarget.id, name, balanceNum, status);
@@ -118,6 +130,8 @@ export default function CashRegisters() {
                     setFieldErrors(mapped);
                 }
             }
+        } finally {
+            setSaving(false);
         }
     };
 
@@ -155,9 +169,10 @@ export default function CashRegisters() {
     const handleTxSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!txTarget) return;
-        const amount = Number(txAmount);
+        const amount = parseAmount(txAmount);
         if (isNaN(amount) || amount <= 0) { setTxError('Geçerli bir tutar giriniz.'); return; }
         setTxError(null);
+        setSaving(true);
         try {
             await cashRegisterService.addTransaction(txTarget.id, txType, amount);
             await refresh();
@@ -166,6 +181,8 @@ export default function CashRegisters() {
             if (axios.isAxiosError(err)) {
                 setTxError(err.response?.data?.error ?? err.response?.data?.message ?? 'İşlem gerçekleştirilemedi.');
             }
+        } finally {
+            setSaving(false);
         }
     };
 
@@ -186,9 +203,10 @@ export default function CashRegisters() {
     const handleTransferSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!transferSource || transferDestinationId === '') return;
-        const amount = Number(transferAmount);
+        const amount = parseAmount(transferAmount);
         if (isNaN(amount) || amount <= 0) { setTransferError('Geçerli bir tutar giriniz.'); return; }
         setTransferError(null);
+        setSaving(true);
         try {
             await cashRegisterService.transferBetweenCashRegisters(transferSource.id, transferDestinationId, amount);
             await refresh();
@@ -197,354 +215,265 @@ export default function CashRegisters() {
             if (axios.isAxiosError(err)) {
                 setTransferError(err.response?.data?.error ?? err.response?.data?.message ?? 'Aktarım gerçekleştirilemedi.');
             }
+        } finally {
+            setSaving(false);
         }
     };
 
+    const registerDirty = isModalOpen && JSON.stringify({ name, balance: balanceInput, status }) !== registerSnapshot;
+
     return (
         <div className="space-y-5">
-            {/* Header */}
-            <div className="flex items-start justify-between">
-                <div>
-                    <h1 className="text-2xl font-serif font-bold text-foreground">Kasalar</h1>
-                    <p className="text-sm text-muted-foreground mt-0.5">{registers.length} kasa</p>
-                </div>
-                <button
-                    onClick={openCreateModal}
-                    className="flex items-center gap-1.5 bg-rb-gold hover:opacity-90 text-rb-gold-foreground text-sm font-medium px-4 py-2 rounded-lg transition-colors"
-                >
-                    + Kasa Ekle
-                </button>
-            </div>
+            <PageHeader
+                title="Kasalar"
+                description={load.status === 'ready' ? `${registers.length} kasa` : undefined}
+                actions={
+                    <Button variant="primary" size="lg" onClick={openCreateModal}>
+                        <Plus aria-hidden="true" />Kasa ekle
+                    </Button>
+                }
+            />
 
-            {loaded && registers.length === 0 && (
-                <EmptyState
-                    icon={Wallet}
-                    title="Henüz kasa yok"
-                    description="Ödemeler ve vardiyalar bir kasaya bağlanır. Kasiyerin işe başlaması için en az bir kasa gerekir."
-                    action={{ label: 'İlk kasayı aç', onClick: openCreateModal }}
-                    hint="Kurulum listesinde 5. adım · sonra personel"
-                />
-            )}
-
-            {registers.length > 0 && (<>
-            {/* Stat Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="rounded-xl border border-rb-green/30 bg-rb-green-bg p-5">
-                    <p className="text-xs font-semibold tracking-widest uppercase text-rb-green">Toplam Bakiye</p>
-                    <p className="text-3xl font-bold text-foreground mt-2">{formatPrice(totalBalance)} ₺</p>
-                    <p className="text-xs text-muted-foreground mt-1">tüm kasalar</p>
-                </div>
-                <div className="rounded-xl border border-rb-accent/30 bg-rb-accent-bg p-5">
-                    <p className="text-xs font-semibold tracking-widest uppercase text-rb-accent">Toplam Kasa</p>
-                    <p className="text-3xl font-bold text-foreground mt-2">{registers.length}</p>
-                    <p className="text-xs text-muted-foreground mt-1">kayıtlı</p>
-                </div>
-                <div className="rounded-xl border border-rb-amber/30 bg-rb-amber-bg p-5">
-                    <p className="text-xs font-semibold tracking-widest uppercase text-rb-amber">Kullanımda</p>
-                    <p className="text-3xl font-bold text-foreground mt-2">{openCount}</p>
-                    <p className="text-xs text-muted-foreground mt-1">kasiyer kapısında görünen</p>
-                </div>
-            </div>
-
-            {/* Kasa Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {registers.map(r => {
-                    const candidate = shiftCandidates.find(c => c.cashRegisterId === r.id);
-                    // Rozet kasanın sabit bayrağını değil vardiya durumunu söyler; bayrak "Kullanımda" olarak modalda.
-                    const shiftState: 'disabled' | 'open' | 'uncounted' | 'empty' =
-                        r.status !== 1 ? 'disabled' : candidate?.hasOpenShift ? 'open' : candidate?.requiresCount ? 'uncounted' : 'empty';
-                    const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-                    return (
-                    <div
-                        key={r.id}
-                        className={cn(
-                            "rounded-xl border p-5 flex flex-col gap-4",
-                            shiftState === 'disabled' ? "bg-muted/30 border-border opacity-70" : "bg-card border-border",
-                            shiftState === 'uncounted' && "border-rb-amber/50"
-                        )}
-                    >
-                        {/* Top row */}
-                        <div className="flex items-start justify-between">
-                            <div className="flex items-center gap-2.5">
-                                <div className={cn(
-                                    "w-9 h-9 rounded-lg flex items-center justify-center shrink-0",
-                                    shiftState === 'open' ? "bg-rb-green-bg" : shiftState === 'uncounted' ? "bg-rb-amber-bg" : "bg-muted"
-                                )}>
-                                    <Wallet className={cn("h-4 w-4", shiftState === 'open' ? "text-rb-green" : shiftState === 'uncounted' ? "text-rb-amber" : "text-muted-foreground")} />
-                                </div>
-                                <p className="font-semibold text-foreground">{r.name}</p>
-                            </div>
-                            <div className="flex items-center gap-1">
-                                <button onClick={() => openEditModal(r)} aria-label={`${r.name} kasasını düzenle`} className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
-                                    <Pencil className="h-3.5 w-3.5" />
-                                </button>
-                                <button onClick={() => setDeleteTargetId(r.id)} aria-label={`${r.name} kasasını sil`} className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-rb-red-bg hover:text-destructive transition-colors">
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                </button>
-                            </div>
+            <QueryState
+                state={load}
+                errorTitle="Kasalar yüklenemedi"
+                isEmpty={registers.length === 0}
+                empty={
+                    <EmptyState
+                        icon={Wallet}
+                        title="Henüz kasa yok"
+                        description="Ödemeler ve vardiyalar bir kasaya bağlanır. Kasiyerin işe başlaması için en az bir kasa gerekir."
+                        action={{ label: 'İlk kasayı aç', onClick: openCreateModal }}
+                        hint="Kurulum listesinde 5. adım · sonra personel"
+                    />
+                }
+                loading={
+                    <div role="status" aria-label="Yükleniyor" className="space-y-5">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                            {[0, 1, 2].map(i => <Skeleton key={i} className="h-28 rounded-xl" />)}
+                        </div>
+                        <SkeletonCards count={3} cardClassName="h-56" />
+                    </div>
+                }
+            >
+                {() => (
+                    <div className="space-y-5">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                            <StatCard label="Toplam bakiye" value={`${formatPrice(totalBalance)} ₺`} hint="tüm kasalar" icon={Wallet} tone="success" />
+                            <StatCard label="Toplam kasa" value={registers.length} hint="kayıtlı" icon={Landmark} />
+                            <StatCard label="Kullanımda" value={openCount} hint="kasiyer kapısında görünen" icon={PlayCircle} tone="warning" />
                         </div>
 
-                        {/* Balance */}
-                        <div>
-                            <p className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">Bakiye</p>
-                            <p className="text-2xl font-bold text-foreground mt-1">{formatAmount(r.balance)} ₺</p>
-                        </div>
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                            {registers.map(r => {
+                                const candidate = shiftCandidates.find(c => c.cashRegisterId === r.id);
+                                // Rozet kasanın sabit bayrağını değil vardiya durumunu söyler; bayrak "Kullanımda" olarak modalda.
+                                const shiftState: 'disabled' | 'open' | 'uncounted' | 'empty' =
+                                    r.status !== 1 ? 'disabled' : candidate?.hasOpenShift ? 'open' : candidate?.requiresCount ? 'uncounted' : 'empty';
+                                const canTransfer = r.status === 1 && registers.some(x => x.id !== r.id && x.status === 1);
+                                return (
+                                    <Card
+                                        key={r.id}
+                                        padding="lg"
+                                        className={cn(
+                                            shiftState === 'disabled' && "bg-muted/40",
+                                            shiftState === 'uncounted' && "border-rb-amber/50"
+                                        )}
+                                    >
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div className="flex min-w-0 items-center gap-2.5">
+                                                <div className={cn(
+                                                    "flex size-9 shrink-0 items-center justify-center rounded-lg",
+                                                    shiftState === 'open' ? "bg-rb-green-bg text-rb-green" : shiftState === 'uncounted' ? "bg-rb-amber-bg text-rb-amber" : "bg-muted text-muted-foreground"
+                                                )}>
+                                                    <Wallet className="size-4" aria-hidden="true" />
+                                                </div>
+                                                <p className="truncate text-body font-semibold text-foreground">{r.name}</p>
+                                            </div>
+                                            <div className="flex shrink-0 items-center gap-1">
+                                                <Button variant="ghost" size="icon" onClick={() => openEditModal(r)} aria-label={`${r.name} kasasını düzenle`} className="text-muted-foreground">
+                                                    <Pencil aria-hidden="true" />
+                                                </Button>
+                                                <Button variant="ghost" size="icon" onClick={() => setDeleteTargetId(r.id)} aria-label={`${r.name} kasasını sil`} className="text-muted-foreground hover:bg-rb-red-bg hover:text-rb-red">
+                                                    <Trash2 aria-hidden="true" />
+                                                </Button>
+                                            </div>
+                                        </div>
 
-                        {/* Vardiya durumu + işlemler */}
-                        <div className="flex items-start justify-between flex-wrap gap-2">
-                            <div className="flex flex-col gap-1 min-w-0">
-                                <span className={cn(
-                                    "self-start inline-flex items-center gap-1.5 text-xs font-bold tracking-widest uppercase px-2 py-0.5 rounded-full",
-                                    shiftState === 'open' && "bg-rb-green-bg text-rb-green",
-                                    shiftState === 'uncounted' && "bg-rb-amber-bg text-rb-amber",
-                                    shiftState === 'empty' && "bg-muted text-muted-foreground",
-                                    shiftState === 'disabled' && "bg-muted text-muted-foreground/70"
-                                )}>
-                                    {shiftState === 'open' && <span className="h-1.5 w-1.5 rounded-full bg-rb-green" />}
-                                    {shiftState === 'open' ? 'Vardiyada' : shiftState === 'uncounted' ? 'Sayım bekliyor' : shiftState === 'empty' ? 'Boş' : 'Devre dışı'}
-                                </span>
-                                <span className="text-xs text-muted-foreground truncate">
-                                    {shiftState === 'open' && `${candidate?.openShiftOwnerName || '—'}${candidate?.openedAt ? ` · ${timeOf(candidate.openedAt)}'den beri` : ''}`}
-                                    {shiftState === 'uncounted' && `${candidate?.lastShiftOwnerName || 'Önceki vardiya'} · ${candidate?.lastClosedBySystem ? 'sistem kapattı' : 'sayımsız kapandı'}`}
-                                    {shiftState === 'empty' && (candidate?.lastClosedAt ? 'Son vardiya sayımla kapandı' : 'Henüz vardiya açılmadı')}
-                                    {shiftState === 'disabled' && 'Kullanımda değil'}
-                                </span>
-                                <div className="flex items-center gap-1.5 flex-wrap mt-1">
-                                    {(shiftState === 'empty' || shiftState === 'uncounted') && candidate && (
-                                        <button onClick={() => setStartTarget(candidate)} className="rounded-lg bg-rb-gold px-2.5 py-1 text-xs font-semibold text-rb-gold-foreground hover:opacity-90 transition-opacity">Vardiya başlat</button>
-                                    )}
-                                    {shiftState === 'uncounted' && candidate?.lastClosedShiftId && (
-                                        <button onClick={() => openLateCount(candidate.lastClosedShiftId!)} className="rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted transition-colors">Sayım gir</button>
-                                    )}
-                                    {shiftState === 'open' && candidate?.openShiftId && (
-                                        <button onClick={() => setCloseTarget({ id: candidate.openShiftId!, cashRegisterName: candidate.cashRegisterName })} className="rounded-lg bg-rb-gold px-2.5 py-1 text-xs font-semibold text-rb-gold-foreground hover:opacity-90 transition-opacity">Sayımla kapat</button>
-                                    )}
-                                    {shiftState === 'disabled' && (
-                                        <button onClick={() => openEditModal(r)} className="rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted transition-colors">Kullanıma al</button>
-                                    )}
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                                <button
-                                    disabled={r.status !== 1}
-                                    onClick={() => openTxDialog(r, 1)}
-                                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-border text-xs font-medium text-rb-green hover:bg-rb-green-bg disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                                >
-                                    <ArrowDownCircle className="h-3.5 w-3.5" />
-                                    Giriş
-                                </button>
-                                <button
-                                    disabled={r.status !== 1}
-                                    onClick={() => openTxDialog(r, 2)}
-                                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-border text-xs font-medium text-rb-red hover:bg-rb-red-bg disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                                >
-                                    <ArrowUpCircle className="h-3.5 w-3.5" />
-                                    Çıkış
-                                </button>
-                                <button
-                                    disabled={r.status !== 1 || registers.filter(x => x.id !== r.id && x.status === 1).length === 0}
-                                    onClick={() => openTransferDialog(r)}
-                                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-border text-xs font-medium text-rb-accent hover:bg-rb-accent-bg disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                                >
-                                    <ArrowLeftRight className="h-3.5 w-3.5" />
-                                    Aktar
-                                </button>
-                            </div>
+                                        <div>
+                                            <p className="text-label text-muted-foreground">Bakiye</p>
+                                            <p className="mt-0.5 text-heading font-bold tabular-nums text-foreground">{formatAmount(r.balance)} ₺</p>
+                                        </div>
+
+                                        {/* Vardiya durumu */}
+                                        <div className="flex min-w-0 flex-col gap-1">
+                                            <Badge
+                                                size="lg"
+                                                variant={shiftState === 'open' ? 'success' : shiftState === 'uncounted' ? 'warning' : 'neutral'}
+                                            >
+                                                {shiftState === 'open' && <span className="size-1.5 rounded-full bg-rb-green" aria-hidden="true" />}
+                                                {shiftState === 'open' ? 'Vardiyada' : shiftState === 'uncounted' ? 'Sayım bekliyor' : shiftState === 'empty' ? 'Boş' : 'Devre dışı'}
+                                            </Badge>
+                                            <span className="truncate text-label text-muted-foreground">
+                                                {shiftState === 'open' && `${candidate?.openShiftOwnerName || '—'}${candidate?.openedAt ? ` · ${formatTime(candidate.openedAt)}'den beri` : ''}`}
+                                                {shiftState === 'uncounted' && `${candidate?.lastShiftOwnerName || 'Önceki vardiya'} · ${candidate?.lastClosedBySystem ? 'sistem kapattı' : 'sayımsız kapandı'}`}
+                                                {shiftState === 'empty' && (candidate?.lastClosedAt ? 'Son vardiya sayımla kapandı' : 'Henüz vardiya açılmadı')}
+                                                {shiftState === 'disabled' && 'Kullanımda değil'}
+                                            </span>
+                                        </div>
+
+                                        <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                                            {(shiftState === 'empty' || shiftState === 'uncounted') && candidate && (
+                                                <Button variant="secondary" size="sm" onClick={() => setStartTarget(candidate)}>Vardiya başlat</Button>
+                                            )}
+                                            {shiftState === 'uncounted' && candidate?.lastClosedShiftId && (
+                                                <Button variant="secondary" size="sm" onClick={() => openLateCount(candidate.lastClosedShiftId!)}>Sayım gir</Button>
+                                            )}
+                                            {shiftState === 'open' && candidate?.openShiftId && (
+                                                <Button variant="secondary" size="sm" onClick={() => setCloseTarget({ id: candidate.openShiftId!, cashRegisterName: candidate.cashRegisterName })}>Sayımla kapat</Button>
+                                            )}
+                                            {shiftState === 'disabled' && (
+                                                <Button variant="secondary" size="sm" onClick={() => openEditModal(r)}>Kullanıma al</Button>
+                                            )}
+                                            <div className="ml-auto flex flex-wrap items-center gap-1">
+                                                <Button variant="ghost" size="sm" disabled={r.status !== 1} onClick={() => openTxDialog(r, 1)}>
+                                                    <ArrowDownCircle className="text-rb-green" aria-hidden="true" />Giriş
+                                                </Button>
+                                                <Button variant="ghost" size="sm" disabled={r.status !== 1} onClick={() => openTxDialog(r, 2)}>
+                                                    <ArrowUpCircle className="text-rb-red" aria-hidden="true" />Çıkış
+                                                </Button>
+                                                <Button variant="ghost" size="sm" disabled={!canTransfer} onClick={() => openTransferDialog(r)}>
+                                                    <ArrowLeftRight aria-hidden="true" />Aktar
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </Card>
+                                );
+                            })}
                         </div>
                     </div>
-                    );
-                })}
-            </div>
-            </>)}
+                )}
+            </QueryState>
 
-            {/* Kasa Ekle / Düzenle Modal */}
+            {/* Kasa ekle / düzenle */}
             {isModalOpen && (
-                <Modal onClose={() => setIsModalOpen(false)} overlayClassName="bg-black/40 backdrop-blur-sm">
-                    <div className="relative bg-white dark:bg-[#26221e] rounded-2xl shadow-xl w-full max-w-sm mx-4 flex flex-col overflow-hidden max-h-[calc(100dvh-2rem)] sm:max-h-[90vh]">
-                        <div className="shrink-0 px-6 pt-6 pb-4 border-b border-border flex items-center justify-between">
-                            <ModalTitle className="text-xl font-bold text-foreground">
-                                {editTarget ? 'Kasayı Düzenle' : 'Kasa Ekle'}
-                            </ModalTitle>
-                            <button onClick={() => setIsModalOpen(false)} className="text-muted-foreground hover:text-foreground transition-colors">
-                                <X className="h-5 w-5" />
-                            </button>
-                        </div>
+                <Modal onClose={() => setIsModalOpen(false)} dirty={registerDirty}>
+                    <ModalPanel size="sm">
+                        <ModalHeader title={editTarget ? 'Kasayı düzenle' : 'Kasa ekle'} onClose={() => setIsModalOpen(false)} closeDisabled={saving} />
+                        <form id={REGISTER_FORM_ID} onSubmit={handleSubmit} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+                            <Field label="Kasa adı" error={fieldErrors.name}>
+                                <Input placeholder="Ana Kasa" value={name} onChange={e => setName(e.target.value)} autoFocus />
+                            </Field>
 
-                        <form onSubmit={handleSubmit} className="min-h-0 flex-1 overflow-y-auto px-6 py-5 space-y-4">
-                            <div>
-                                <label className={labelClass}>Kasa Adı</label>
-                                <input
-                                    className={cn(inputClass, fieldErrors.name && "border-destructive")}
-                                    placeholder="Ana Kasa"
-                                    value={name}
-                                    onChange={e => setName(e.target.value)}
-                                    autoFocus
-                                />
-                                {fieldErrors.name && <p className="text-xs text-destructive mt-1">{fieldErrors.name}</p>}
-                            </div>
-
-                            <div>
-                                <label className={labelClass}>{editTarget ? 'Mevcut Bakiye (₺)' : 'Açılış Bakiyesi (₺)'}</label>
-                                <input
-                                    type="number"
-                                    step="0.01"
-                                    min="0"
-                                    className={cn(inputClass, fieldErrors.balance && "border-destructive")}
-                                    placeholder="0.00"
+                            <Field label={editTarget ? 'Mevcut bakiye (₺)' : 'Açılış bakiyesi (₺)'} error={fieldErrors.balance}>
+                                <Input
+                                    type="text"
+                                    inputMode="decimal"
+                                    className="tabular-nums"
+                                    placeholder="0,00"
                                     value={balanceInput}
                                     onChange={e => setBalanceInput(e.target.value)}
                                 />
-                                {fieldErrors.balance && <p className="text-xs text-destructive mt-1">{fieldErrors.balance}</p>}
-                            </div>
+                            </Field>
 
-                            <label className="flex items-start justify-between gap-3 rounded-lg border border-border px-3 py-2.5 cursor-pointer">
+                            <div className="flex items-start justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
                                 <span className="flex flex-col gap-0.5">
-                                    <span className="text-sm font-semibold text-foreground">Kullanımda</span>
-                                    <span className="text-xs text-muted-foreground">Kapalıysa kasiyer kapısında görünmez, vardiya açılamaz. Bakiye ve geçmiş korunur.</span>
+                                    <span className="text-body font-semibold text-foreground">Kullanımda</span>
+                                    <span className="text-label text-muted-foreground">Kapalıysa kasiyer kapısında görünmez, vardiya açılamaz. Bakiye ve geçmiş korunur.</span>
                                 </span>
-                                <input
-                                    type="checkbox"
+                                <Switch
                                     checked={status === 1}
-                                    onChange={e => setStatus((e.target.checked ? 1 : 2) as CashRegisterStatus)}
-                                    className="mt-0.5 h-4 w-4 accent-rb-gold"
+                                    onCheckedChange={checked => setStatus((checked ? 1 : 2) as CashRegisterStatus)}
+                                    aria-label="Kullanımda"
+                                    buttonClassName="mt-0.5 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                                 />
-                            </label>
+                            </div>
                         </form>
-
-                        <div className="shrink-0 px-6 py-4 border-t border-border flex items-center justify-end gap-3">
-                            <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 text-sm rounded-lg border border-border text-foreground hover:bg-muted transition-colors">İptal</button>
-                            <button type="button" onClick={handleSubmit} className="px-4 py-2 text-sm rounded-lg bg-rb-gold hover:opacity-90 text-rb-gold-foreground font-medium transition-colors">
+                        <ModalFooter>
+                            <Button variant="secondary" size="lg" onClick={() => setIsModalOpen(false)} disabled={saving}>İptal</Button>
+                            <Button variant="primary" size="lg" type="submit" form={REGISTER_FORM_ID} loading={saving}>
                                 {editTarget ? 'Kaydet' : 'Ekle'}
-                            </button>
-                        </div>
-                    </div>
+                            </Button>
+                        </ModalFooter>
+                    </ModalPanel>
                 </Modal>
             )}
 
-            {/* Para Giriş / Çıkış Modal */}
+            {/* Para giriş / çıkış */}
             {txTarget && (
-                <Modal onClose={closeTxDialog} overlayClassName="bg-black/40 backdrop-blur-sm">
-                    <div className="relative bg-white dark:bg-[#26221e] rounded-2xl shadow-xl w-full max-w-sm mx-4 flex flex-col overflow-hidden max-h-[calc(100dvh-2rem)] sm:max-h-[90vh]">
-                        <div className="shrink-0 px-6 pt-6 pb-4 border-b border-border flex items-center justify-between">
-                            <div>
-                                <ModalTitle className="text-xl font-bold text-foreground">
-                                    {txType === 1 ? 'Para Girişi' : 'Para Çıkışı'}
-                                </ModalTitle>
-                                <p className="text-sm text-muted-foreground mt-0.5">{txTarget.name}</p>
-                            </div>
-                            <button onClick={closeTxDialog} className="text-muted-foreground hover:text-foreground transition-colors">
-                                <X className="h-5 w-5" />
-                            </button>
-                        </div>
-
-                        <form onSubmit={handleTxSubmit} className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-                            <label className={labelClass}>Tutar (₺)</label>
-                            <input
-                                type="number"
-                                step="0.01"
-                                min="0.01"
-                                className={cn(inputClass, txError && "border-destructive")}
-                                placeholder="0.00"
-                                value={txAmount}
-                                onChange={e => setTxAmount(e.target.value)}
-                                autoFocus
-                            />
-                            {txError && <p className="text-xs text-destructive mt-1">{txError}</p>}
-                            <p className="text-xs text-muted-foreground mt-2">
-                                Mevcut bakiye: {formatAmount(txTarget.balance)} ₺
-                            </p>
+                <Modal onClose={closeTxDialog} dirty={txAmount !== ''}>
+                    <ModalPanel size="sm">
+                        <ModalHeader title={txType === 1 ? 'Para girişi' : 'Para çıkışı'} description={txTarget.name} onClose={closeTxDialog} closeDisabled={saving} />
+                        <form id={TX_FORM_ID} onSubmit={handleTxSubmit} className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+                            <Field label="Tutar (₺)" error={txError} hint={`Mevcut bakiye: ${formatAmount(txTarget.balance)} ₺`}>
+                                <Input
+                                    type="text"
+                                    inputMode="decimal"
+                                    className="tabular-nums"
+                                    placeholder="0,00"
+                                    value={txAmount}
+                                    onChange={e => setTxAmount(e.target.value)}
+                                    autoFocus
+                                />
+                            </Field>
                         </form>
-
-                        <div className="shrink-0 px-6 py-4 border-t border-border flex items-center justify-end gap-3">
-                            <button type="button" onClick={closeTxDialog} className="px-4 py-2 text-sm rounded-lg border border-border text-foreground hover:bg-muted transition-colors">İptal</button>
-                            <button
-                                type="button"
-                                onClick={handleTxSubmit}
-                                className={cn(
-                                    "px-4 py-2 text-sm rounded-lg font-medium transition-colors",
-                                    txType === 1 ? "bg-rb-green text-rb-green-foreground hover:opacity-90" : "bg-rb-red text-rb-red-foreground hover:opacity-90"
-                                )}
-                            >
-                                Onayla
-                            </button>
-                        </div>
-                    </div>
+                        <ModalFooter>
+                            <Button variant="secondary" size="lg" onClick={closeTxDialog} disabled={saving}>İptal</Button>
+                            <Button variant="primary" size="lg" type="submit" form={TX_FORM_ID} loading={saving}>
+                                {txType === 1 ? 'Girişi kaydet' : 'Çıkışı kaydet'}
+                            </Button>
+                        </ModalFooter>
+                    </ModalPanel>
                 </Modal>
             )}
 
-            {/* Kasalar Arası Aktarım Modal */}
+            {/* Kasalar arası aktarım */}
             {transferSource && (
-                <Modal onClose={closeTransferDialog} overlayClassName="bg-black/40 backdrop-blur-sm">
-                    <div className="relative bg-white dark:bg-[#26221e] rounded-2xl shadow-xl w-full max-w-sm mx-4 flex flex-col overflow-hidden max-h-[calc(100dvh-2rem)] sm:max-h-[90vh]">
-                        <div className="shrink-0 px-6 pt-6 pb-4 border-b border-border flex items-center justify-between">
-                            <div>
-                                <ModalTitle className="text-xl font-bold text-foreground">Kasalar Arası Aktarım</ModalTitle>
-                                <p className="text-sm text-muted-foreground mt-0.5">{transferSource.name}</p>
-                            </div>
-                            <button onClick={closeTransferDialog} className="text-muted-foreground hover:text-foreground transition-colors">
-                                <X className="h-5 w-5" />
-                            </button>
-                        </div>
-
-                        <form onSubmit={handleTransferSubmit} className="min-h-0 flex-1 overflow-y-auto px-6 py-5 space-y-4">
-                            <div>
-                                <label className={labelClass}>Hedef Kasa</label>
-                                <select
-                                    className={inputClass}
-                                    value={transferDestinationId}
-                                    onChange={e => setTransferDestinationId(e.target.value)}
-                                >
+                <Modal onClose={closeTransferDialog} dirty={transferAmount !== '' || transferDestinationId !== ''}>
+                    <ModalPanel size="sm">
+                        <ModalHeader title="Kasalar arası aktarım" description={transferSource.name} onClose={closeTransferDialog} closeDisabled={saving} />
+                        <form id={TRANSFER_FORM_ID} onSubmit={handleTransferSubmit} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+                            <Field label="Hedef kasa">
+                                <NativeSelect value={transferDestinationId} onChange={e => setTransferDestinationId(e.target.value)}>
                                     <option value="">Seçiniz</option>
                                     {registers.filter(x => x.id !== transferSource.id && x.status === 1).map(x => (
                                         <option key={x.id} value={x.id}>{x.name}</option>
                                     ))}
-                                </select>
-                            </div>
+                                </NativeSelect>
+                            </Field>
 
-                            <div>
-                                <div className="flex items-center justify-between mb-1.5">
-                                    <label className={cn(labelClass, "mb-0")}>Tutar (₺)</label>
-                                    <button
-                                        type="button"
-                                        onClick={() => setTransferAmount(transferSource.balance.toString())}
-                                        className="text-xs font-semibold text-rb-accent hover:opacity-80 transition-colors"
-                                    >
-                                        Tümünü Yaz
-                                    </button>
-                                </div>
-                                <input
-                                    type="number"
-                                    step="0.01"
-                                    min="0.01"
-                                    className={cn(inputClass, transferError && "border-destructive")}
-                                    placeholder="0.00"
-                                    value={transferAmount}
-                                    onChange={e => setTransferAmount(e.target.value)}
-                                    autoFocus
-                                />
-                                {transferError && <p className="text-xs text-destructive mt-1">{transferError}</p>}
-                                <p className="text-xs text-muted-foreground mt-2">
-                                    Mevcut bakiye: {formatAmount(transferSource.balance)} ₺
-                                </p>
+                            <div className="space-y-1.5">
+                                <Field label="Tutar (₺)" error={transferError} hint={`Mevcut bakiye: ${formatAmount(transferSource.balance)} ₺`}>
+                                    <Input
+                                        type="text"
+                                        inputMode="decimal"
+                                        className="tabular-nums"
+                                        placeholder="0,00"
+                                        value={transferAmount}
+                                        onChange={e => setTransferAmount(e.target.value)}
+                                        autoFocus
+                                    />
+                                </Field>
+                                <Button
+                                    variant="link"
+                                    size="sm"
+                                    onClick={() => setTransferAmount(transferSource.balance.toString().replace('.', ','))}
+                                >
+                                    Tümünü yaz
+                                </Button>
                             </div>
                         </form>
-
-                        <div className="shrink-0 px-6 py-4 border-t border-border flex items-center justify-end gap-3">
-                            <button type="button" onClick={closeTransferDialog} className="px-4 py-2 text-sm rounded-lg border border-border text-foreground hover:bg-muted transition-colors">İptal</button>
-                            <button
-                                type="button"
-                                onClick={handleTransferSubmit}
-                                disabled={transferDestinationId === ''}
-                                className="px-4 py-2 text-sm rounded-lg bg-rb-gold hover:opacity-90 text-rb-gold-foreground font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                            >
+                        <ModalFooter>
+                            <Button variant="secondary" size="lg" onClick={closeTransferDialog} disabled={saving}>İptal</Button>
+                            <Button variant="primary" size="lg" type="submit" form={TRANSFER_FORM_ID} loading={saving} disabled={transferDestinationId === ''}>
                                 Aktar
-                            </button>
-                        </div>
-                    </div>
+                            </Button>
+                        </ModalFooter>
+                    </ModalPanel>
                 </Modal>
             )}
 
-            {/* Delete Confirm */}
+            {/* Silme onayı */}
             <AlertDialog open={deleteTargetId !== null} onOpenChange={open => !open && closeDeleteDialog()}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
@@ -554,9 +483,9 @@ export default function CashRegisters() {
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>İptal</AlertDialogCancel>
+                        <AlertDialogCancel>{deleteError ? 'Kapat' : 'İptal'}</AlertDialogCancel>
                         {!deleteError && (
-                            <Button variant="destructive" onClick={handleDelete}>Sil</Button>
+                            <Button variant="danger" onClick={handleDelete}>Sil</Button>
                         )}
                     </AlertDialogFooter>
                 </AlertDialogContent>
