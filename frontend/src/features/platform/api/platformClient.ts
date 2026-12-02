@@ -43,10 +43,22 @@ export function hasPlatformToken() {
 // paralel iki refresh birbirini geçersiz kılardı.
 let refreshPromise: Promise<SessionResponse | null> | null = null;
 
+// Sekmeler arası kilit: aynı tarayıcıda iki sekme aynı anda yenilerse ikincisi eski (döndürülmüş) çerezi gönderir ve
+// sunucu bunu çalıntı token sayıp oturumu kapatır. Kilit sırayı tek tek yaptırır; sıradaki sekme yeni çerezi gönderir.
+const REFRESH_LOCK = 'rb-platform-refresh';
+
+function postRefresh() {
+    return axios.post<SessionResponse>(`${API_BASE_URL}/api/platform/auth/refresh`, null, { withCredentials: true, timeout: 15000 });
+}
+
+async function lockedRefresh() {
+    if (typeof navigator === 'undefined' || !navigator.locks) return postRefresh();
+    return navigator.locks.request(REFRESH_LOCK, () => postRefresh());
+}
+
 export function refreshPlatformSession(): Promise<SessionResponse | null> {
     if (!refreshPromise) {
-        refreshPromise = axios
-            .post<SessionResponse>(`${API_BASE_URL}/api/platform/auth/refresh`, null, { withCredentials: true, timeout: 15000 })
+        refreshPromise = lockedRefresh()
             .then(response => {
                 setPlatformSession(response.data);
                 return response.data;
