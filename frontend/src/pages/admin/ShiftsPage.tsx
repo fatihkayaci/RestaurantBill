@@ -413,18 +413,18 @@ export default function ShiftsPage() {
                                                     <div className="flex flex-col items-end gap-0.5">
                                                         {openingPending && (
                                                             <div className="flex gap-2">
-                                                                <Button variant="link" size="sm" onClick={() => { setReviewTarget({ shift: s, type: 'opening', action: 'approve' }); setRejectNote(''); }}>Açılışı onayla</Button>
-                                                                <Button variant="link" size="sm" className="text-rb-red" onClick={() => { setReviewTarget({ shift: s, type: 'opening', action: 'reject' }); setRejectNote(''); }}>Reddet</Button>
+                                                                <Button variant="link" className="min-h-8" onClick={() => { setReviewTarget({ shift: s, type: 'opening', action: 'approve' }); setRejectNote(''); }}>Açılışı onayla</Button>
+                                                                <Button variant="link" className="min-h-8 text-rb-red" onClick={() => { setReviewTarget({ shift: s, type: 'opening', action: 'reject' }); setRejectNote(''); }}>Reddet</Button>
                                                             </div>
                                                         )}
                                                         {closingPending && (
                                                             <div className="flex gap-2">
-                                                                <Button variant="link" size="sm" onClick={() => { setReviewTarget({ shift: s, type: 'closing', action: 'approve' }); setRejectNote(''); }}>Kapanışı onayla</Button>
-                                                                <Button variant="link" size="sm" className="text-rb-red" onClick={() => { setReviewTarget({ shift: s, type: 'closing', action: 'reject' }); setRejectNote(''); }}>Reddet</Button>
+                                                                <Button variant="link" className="min-h-8" onClick={() => { setReviewTarget({ shift: s, type: 'closing', action: 'approve' }); setRejectNote(''); }}>Kapanışı onayla</Button>
+                                                                <Button variant="link" className="min-h-8 text-rb-red" onClick={() => { setReviewTarget({ shift: s, type: 'closing', action: 'reject' }); setRejectNote(''); }}>Reddet</Button>
                                                             </div>
                                                         )}
-                                                        {isOpen && <Button variant="link" size="sm" onClick={() => setCloseTarget({ id: s.id, cashRegisterName: s.cashRegisterName })}>Gün kapat</Button>}
-                                                        {requiresCount(s) && <Button variant="link" size="sm" onClick={() => setLateCountTarget(s)}>Gün kapat</Button>}
+                                                        {isOpen && <Button variant="link" className="min-h-8" onClick={() => setCloseTarget({ id: s.id, cashRegisterName: s.cashRegisterName })}>Gün kapat</Button>}
+                                                        {requiresCount(s) && <Button variant="link" className="min-h-8" onClick={() => setLateCountTarget(s)}>Gün kapat</Button>}
                                                         <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setDetailTarget({ id: s.id, cashRegisterName: s.cashRegisterName })}>Detay</Button>
                                                     </div>
                                                 </td>

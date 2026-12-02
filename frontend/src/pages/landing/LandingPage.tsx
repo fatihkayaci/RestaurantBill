@@ -76,7 +76,7 @@ function Hero() {
                         Restoran yönetim sistemi
                     </span>
 
-                    <h1 className="font-serif text-hero font-bold tracking-tight text-sidebar-foreground">
+                    <h1 className="font-serif text-poster font-bold text-sidebar-foreground">
                         Siparişten hesaba,
                         <br />
                         <em className="italic text-rb-gold">tek akışta.</em>
@@ -361,7 +361,7 @@ function Pricing() {
 
                     <div>
                         <div className="flex items-baseline gap-1 text-sidebar-foreground">
-                            <span className="font-serif text-hero font-bold leading-none tabular-nums">{formatPrice(billing.priceMonthlyEquivalent)}</span>
+                            <span className="font-serif text-poster font-bold leading-none tabular-nums">{formatPrice(billing.priceMonthlyEquivalent)}</span>
                             <span className="text-title font-semibold">₺</span>
                             <span className="text-label text-sidebar-foreground/60">/ ay</span>
                         </div>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { publicService } from '@/features/customerSite/api/publicService';
 import { isReservationDayOpen, type DaySlot, type ReservationRules } from '@/features/customerSite/types';
-import { formatDateWeekday } from '@/lib/format';
+import { formatDateWeekday, formatMonth, formatWeekdayShort } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 const DAYS = 7;
@@ -53,9 +53,9 @@ export default function DergiReserve({ branchId, rules, onContinue }: {
         const value = toDateInput(date);
         return {
             value,
-            top: i === 0 ? 'Bugün' : i === 1 ? 'Yarın' : date.toLocaleDateString('tr-TR', { weekday: 'short' }),
+            top: i === 0 ? 'Bugün' : i === 1 ? 'Yarın' : formatWeekdayShort(date),
             num: String(date.getDate()),
-            month: date.toLocaleDateString('tr-TR', { month: 'long' }),
+            month: formatMonth(date),
             full: formatDateWeekday(date),
             open: isReservationDayOpen(rules, value),
         };

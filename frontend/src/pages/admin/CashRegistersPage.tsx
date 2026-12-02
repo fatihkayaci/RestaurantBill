@@ -382,7 +382,7 @@ export default function CashRegisters() {
                                     checked={status === 1}
                                     onCheckedChange={checked => setStatus((checked ? 1 : 2) as CashRegisterStatus)}
                                     aria-label="Kullanımda"
-                                    buttonClassName="mt-0.5 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                                    buttonClassName="mt-0.5 rounded-full"
                                 />
                             </div>
                         </form>

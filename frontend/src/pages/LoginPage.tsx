@@ -206,7 +206,7 @@ export default function LoginPage() {
                     onClassName="bg-rb-gold"
                     offClassName="bg-sidebar-foreground/15"
                     label={<span className="text-label text-sidebar-foreground/70">Koyu tema</span>}
-                    buttonClassName="min-h-11 rounded-lg px-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                    buttonClassName="min-h-11 rounded-lg px-2"
                 />
             </aside>
 
@@ -289,7 +289,7 @@ export default function LoginPage() {
                                 {!isTenantHost && (
                                     <p className="text-center text-label text-muted-foreground">
                                         Hesabınız yok mu?{" "}
-                                        <Button variant="link" onClick={() => setActiveTab("register")} className="h-auto p-0 text-label font-semibold">
+                                        <Button variant="link" onClick={() => setActiveTab("register")} className="text-label font-semibold">
                                             Kayıt olun
                                         </Button>
                                     </p>
@@ -423,7 +423,7 @@ export default function LoginPage() {
 
                                     <p className="text-center text-label text-muted-foreground">
                                         Zaten hesabınız var mı?{" "}
-                                        <Button variant="link" onClick={() => setActiveTab("login")} className="h-auto p-0 text-label font-semibold">
+                                        <Button variant="link" onClick={() => setActiveTab("login")} className="text-label font-semibold">
                                             Giriş yapın
                                         </Button>
                                     </p>

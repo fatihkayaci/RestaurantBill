@@ -187,7 +187,7 @@ export default function PhoneVerificationPage() {
                         onClick={handleResend}
                         disabled={cooldown > 0}
                         loading={resendLoading}
-                        className="h-auto p-0 text-label font-semibold tabular-nums"
+                        className="text-label font-semibold tabular-nums"
                     >
                         {resendLoading ? "Gönderiliyor..." : cooldown > 0 ? `Tekrar gönder (${cooldown} sn)` : "Tekrar gönder"}
                     </Button>

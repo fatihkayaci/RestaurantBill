@@ -15,10 +15,10 @@ interface Props {
     onDone: () => void;
 }
 
-// Dolu = turuncu (garson masa kartıyla aynı); Badge'de turuncu varyant yok, sınıfla verilir.
-const STATUS_BADGE: Record<number, { label: string; variant: 'success' | 'warning' | 'neutral'; cls?: string }> = {
+// Dolu = turuncu (garson masa kartıyla aynı): Badge "busy".
+const STATUS_BADGE: Record<number, { label: string; variant: 'success' | 'warning' | 'neutral' | 'busy' }> = {
     1: { label: 'Boş', variant: 'success' },
-    2: { label: 'Dolu', variant: 'neutral', cls: 'bg-rb-orange-bg text-rb-orange' },
+    2: { label: 'Dolu', variant: 'busy' },
     3: { label: 'Rezerve', variant: 'warning' },
     4: { label: 'Hizmet dışı', variant: 'neutral' },
 };
@@ -131,7 +131,7 @@ export default function TableTransferModal({ sourceTable, tables, onClose, onDon
                                                     )}
                                                 >
                                                     <span className="truncate text-body font-medium text-foreground">{table.name}</span>
-                                                    {badge && <Badge variant={badge.variant} className={badge.cls}>{badge.label}</Badge>}
+                                                    {badge && <Badge variant={badge.variant}>{badge.label}</Badge>}
                                                 </button>
                                             );
                                         })}

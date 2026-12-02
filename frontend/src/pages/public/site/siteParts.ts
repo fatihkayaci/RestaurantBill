@@ -1,5 +1,6 @@
 import type { PublicSite } from '@/features/customerSite/types';
 import { cn } from '@/lib/utils';
+import { formatNumber } from '@/lib/format';
 import { fullAddress, hoursText } from './useSite';
 
 // Restoran sitesinin ortak parçaları: yazı tipleri, sınıf dizileri, hareket CSS'i ve hangi sayfanın gösterileceği
@@ -173,7 +174,7 @@ export function sinceYear(year: number): string {
 
 /** 4.7 → "4,7" */
 export function formatRating(value: number): string {
-    return value.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    return formatNumber(value, 1);
 }
 
 /** Arama için: küçük harf, aksanlar ve Türkçe harfler sadeleşir ("Köfte" → "kofte"). */

@@ -43,10 +43,8 @@ function formatShortName(fullName: string): string {
 /** Kasiyer ekranının ikinci sekmesi (?sekme=paket): online paket siparişler; kurye kasası panonun içinde. */
 const DELIVERY_TAB = 'paket';
 
-// Yandan açılan paneller (ödeme, işlem detayı): sağa yaslı, tam yükseklik. Ortak Modal odak tuzağı, Escape ve
-// role="dialog" verir; ModalPanel'in ortalanmış kart biçimi burada yan panele çevrilir.
-const SHEET_OVERLAY = 'z-80 items-stretch justify-end overflow-hidden bg-black/60 backdrop-blur-sm animate-in fade-in duration-200';
-const SHEET_PANEL = 'm-0 h-dvh max-h-dvh max-w-full rounded-none border-y-0 border-r-0 animate-in slide-in-from-right duration-300';
+// Sağdan açılan paneller (ödeme, işlem ayrıntısı): Modal variant="sheet"; kasada en üstte ve biraz daha koyu karartma.
+const SHEET_OVERLAY = 'z-80 bg-black/60';
 
 /** Koyu özet çubuğunda bir değer: veri gelmeden "0 ₺" yerine iskelet, hata varsa "—". */
 function ShiftStat({ label, value, ready, failed, valueClassName }: {
@@ -376,8 +374,8 @@ export default function CashierDashboardPage() {
 
             {/* Ödeme paneli: hazırlık (bölme, indirim, nakit) varken dışarı dokunma ve Escape kapatmaz. */}
             {selectedOrder && (
-                <Modal onClose={closePayment} dirty={paymentDirty} overlayClassName={SHEET_OVERLAY}>
-                    <ModalPanel className={cn(SHEET_PANEL, 'w-full sm:w-190 lg:w-240')}>
+                <Modal variant="sheet" onClose={closePayment} dirty={paymentDirty} overlayClassName={SHEET_OVERLAY}>
+                    <ModalPanel variant="sheet" className="w-full sm:w-190 lg:w-240">
                         <ModalTitle className="sr-only">
                             {selectedOrder.tableName ? `${selectedOrder.tableName} · Ödeme` : 'Ödeme'}
                         </ModalTitle>
@@ -395,8 +393,8 @@ export default function CashierDashboardPage() {
 
             {/* İşlem detay paneli */}
             {selectedTransaction && (
-                <Modal onClose={() => setSelectedTransaction(null)} overlayClassName={SHEET_OVERLAY}>
-                    <ModalPanel className={cn(SHEET_PANEL, 'w-full sm:w-110')}>
+                <Modal variant="sheet" onClose={() => setSelectedTransaction(null)} overlayClassName={SHEET_OVERLAY}>
+                    <ModalPanel variant="sheet" className="w-full sm:w-110">
                         <TransactionDetailPanel
                             transaction={selectedTransaction}
                             onClose={() => setSelectedTransaction(null)}

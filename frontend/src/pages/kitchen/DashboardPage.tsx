@@ -285,7 +285,7 @@ export default function KitchenDashboardPage() {
                     ) : rail.length === 0 ? (
                         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 pb-8 text-center">
                             <div aria-hidden="true" className={cn('h-3.5 w-64 max-w-full', RAIL_CLASS)} />
-                            <p className="font-serif text-hero font-bold">Ray boş</p>
+                            <p className="font-serif text-poster font-bold">Ray boş</p>
                             <p className="text-title font-semibold text-muted-foreground">
                                 Yeni bilet soldan girer. Bağlantı: <span className={hub.cls}>{hub.text}</span>
                             </p>

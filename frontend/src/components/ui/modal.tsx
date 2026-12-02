@@ -17,18 +17,23 @@ interface ModalProps {
     dirty?: boolean;
     /** Karartma katmanı: z-index, hizalama ve iç boşluk. Varsayılan bg-black/50, ortalanmış. */
     overlayClassName?: string;
+    /**
+     * `sheet`: sağdan açılan tam yükseklik panel (masa paneli, ödeme, işlem ayrıntısı). Kutuya da
+     * `<ModalPanel variant="sheet">` verin; genişliği `className` ile (ör. `w-full md:w-190`).
+     */
+    variant?: 'center' | 'sheet';
     /** Tek bir öğe: pencerenin kutusu (tercihen <ModalPanel>). Radix içeriği olur (odak tuzağı, role="dialog", kaydırma kilidi). */
     children: ReactElement;
 }
 
 // Tüm pencerelerin ortak kabuğu. Davranış (Escape, odak, ekran okuyucu, dışarı tıklama) buradan gelir.
 // Kutu için <ModalPanel> + <ModalHeader> + <ModalBody> + <ModalFooter> kullanın; elle "bg-white dark:bg-[#26221e]" kutusu yazmayın.
-export function Modal({ open = true, onClose, closeOnOverlay = true, dirty = false, overlayClassName, children }: ModalProps) {
+export function Modal({ open = true, onClose, closeOnOverlay = true, dirty = false, overlayClassName, variant = 'center', children }: ModalProps) {
     return (
         <DialogPrimitive.Root open={open} onOpenChange={next => { if (!next) onClose(); }}>
             <DialogPrimitive.Portal>
                 <DialogPrimitive.Overlay
-                    className={cn('fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50', overlayClassName)}
+                    className={cn('fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50', variant === 'sheet' && SHEET_OVERLAY, overlayClassName)}
                 >
                     <DialogPrimitive.Content
                         asChild
@@ -43,6 +48,10 @@ export function Modal({ open = true, onClose, closeOnOverlay = true, dirty = fal
         </DialogPrimitive.Root>
     );
 }
+
+// Sağdan açılan panel: karartma sağa yaslar, kutu tam yükseklik, köşesiz, sağdan kayarak gelir.
+const SHEET_OVERLAY = 'items-stretch justify-end overflow-hidden bg-black/55 backdrop-blur-sm animate-in fade-in duration-200';
+const SHEET_PANEL = 'm-0 h-dvh max-h-dvh max-w-full rounded-none border-y-0 border-r-0 animate-in slide-in-from-right duration-300';
 
 export const ModalTitle = DialogPrimitive.Title;
 export const ModalDescription = DialogPrimitive.Description;
@@ -63,15 +72,17 @@ const modalPanelVariants = cva(
 );
 
 interface ModalPanelProps extends VariantProps<typeof modalPanelVariants> {
+    /** `sheet`: sağdan açılan panel (`<Modal variant="sheet">` ile birlikte). `size` yok sayılır; genişlik className'den. */
+    variant?: 'center' | 'sheet';
     className?: string;
     children: ReactNode;
 }
 
 // Pencerenin kutusu: bg-card, rounded-2xl, gölge, ekrandan taşmaz (gövde kaydırılır).
-export function ModalPanel({ size, className, children, ...props }: ModalPanelProps) {
+export function ModalPanel({ size, variant = 'center', className, children, ...props }: ModalPanelProps) {
     // Radix Content asChild ile props (ref, role, aria-*) buraya iletir; hepsi kutuya geçer.
     return (
-        <div {...props} className={cn(modalPanelVariants({ size }), className)}>
+        <div {...props} className={cn(modalPanelVariants({ size }), variant === 'sheet' && SHEET_PANEL, className)}>
             {children}
         </div>
     );

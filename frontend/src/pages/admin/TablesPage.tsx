@@ -71,35 +71,32 @@ const STATUS_CARD = {
     1: {
         bg:     'bg-rb-green-bg',
         border: 'border-rb-green/25',
-        badge:  'bg-rb-green-bg text-rb-green',
+        badge:  'success',
         hint:   'text-rb-gold font-semibold',
         label:  'Boş',
     },
     2: {
         bg:     'bg-rb-orange-bg',
         border: 'border-rb-orange/25',
-        badge:  'bg-rb-orange-bg text-rb-orange',
+        badge:  'busy',
         hint:   'text-muted-foreground',
         label:  'Dolu',
     },
     3: {
         bg:     'bg-rb-amber-bg',
         border: 'border-rb-amber/25',
-        badge:  'bg-rb-amber-bg text-rb-amber',
+        badge:  'warning',
         hint:   'text-rb-amber font-medium',
         label:  'Rezerve',
     },
 } as const;
 
-const PANEL_STATUS_CONFIG: Record<number, { label: string; cls: string }> = {
-    1: { label: 'Boş', cls: 'bg-rb-green-bg text-rb-green' },
-    2: { label: 'Dolu', cls: 'bg-rb-orange-bg text-rb-orange' },
-    3: { label: 'Rezerve', cls: 'bg-rb-amber-bg text-rb-amber' },
+const PANEL_STATUS_CONFIG: Record<number, { label: string; variant: 'success' | 'busy' | 'warning' }> = {
+    1: { label: 'Boş', variant: 'success' },
+    2: { label: 'Dolu', variant: 'busy' },
+    3: { label: 'Rezerve', variant: 'warning' },
 };
 
-// Sağdan açılan paneller (masa paneli, ödeme): Modal kabuğu (odak tuzağı, Escape, role="dialog"), tam yükseklik.
-const SHEET_OVERLAY = 'items-stretch justify-end overflow-hidden bg-black/55 backdrop-blur-sm animate-in fade-in duration-200';
-const SHEET_PANEL = 'm-0 h-dvh max-h-dvh max-w-full rounded-none border-y-0 border-r-0 animate-in slide-in-from-right duration-300';
 
 /**
  * "Hesap istendi" şeridi: kartta ve masa panelinin üstünde. Dolu amber zemin + fiş simgesi + yazı + süre; renk tek
@@ -1109,7 +1106,7 @@ export default function Tables() {
                                                                     <span className="min-w-0 font-serif text-title font-bold text-foreground leading-tight line-clamp-2 wrap-anywhere">
                                                                         {table.name}
                                                                     </span>
-                                                                    <Badge variant="neutral" className={cn("mt-0.5 font-semibold", cfg.badge)}>
+                                                                    <Badge variant={cfg.badge} className="mt-0.5 font-semibold">
                                                                         {cfg.label}
                                                                     </Badge>
                                                                 </div>
@@ -1374,15 +1371,15 @@ export default function Tables() {
 
             {/* Masa Paneli — sağdan açılan panel (Modal kabuğu: odak tuzağı, Escape, ekran okuyucu); garson panelinin mantığı. */}
             {selectedTable && panelStatus && (
-                <Modal onClose={closePanel} dirty={panelDirty} overlayClassName={cn(SHEET_OVERLAY, 'z-60')}>
-                    <ModalPanel className={cn(SHEET_PANEL, 'w-full bg-background md:w-190')}>
+                <Modal variant="sheet" onClose={closePanel} dirty={panelDirty} overlayClassName="z-60">
+                    <ModalPanel variant="sheet" className="w-full bg-background md:w-190">
                         {/* Başlık */}
                         <div className="shrink-0 border-b border-border px-6 pt-5 pb-4">
                             <div className="flex items-start justify-between gap-3">
                                 <div className="min-w-0">
                                     <ModalTitle className="font-serif text-heading font-bold text-foreground wrap-anywhere">{selectedTable.name}</ModalTitle>
                                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                                        <Badge variant="neutral" size="lg" className={panelStatus.cls}>{panelStatus.label}</Badge>
+                                        <Badge variant={panelStatus.variant} size="lg">{panelStatus.label}</Badge>
                                         {selectedTable.qrOrderingLocked && (
                                             <Badge variant="neutral" size="lg" className="text-foreground">
                                                 <Lock aria-hidden="true" />QR siparişi kilitli
@@ -1993,8 +1990,8 @@ export default function Tables() {
 
             {/* Ödeme paneli: hazırlık (bölme, indirim, nakit) varken dışarı tıklama ve Escape kapatmaz. */}
             {paymentOrder && (
-                <Modal onClose={closePayment} dirty={paymentDirty} overlayClassName={cn(SHEET_OVERLAY, 'z-80 bg-black/60')}>
-                    <ModalPanel className={cn(SHEET_PANEL, 'w-full md:w-190 lg:w-240')}>
+                <Modal variant="sheet" onClose={closePayment} dirty={paymentDirty} overlayClassName="z-80 bg-black/60">
+                    <ModalPanel variant="sheet" className="w-full md:w-190 lg:w-240">
                         <ModalTitle className="sr-only">
                             {selectedTable ? `${selectedTable.name} · Ödeme` : 'Ödeme'}
                         </ModalTitle>

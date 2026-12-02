@@ -523,7 +523,7 @@ export default function StaffPage() {
                                                     checked={isActive}
                                                     onCheckedChange={() => toggleActive(user)}
                                                     aria-label={`${user.fullName}: erişim ${isActive ? 'açık' : 'kapalı'}`}
-                                                    buttonClassName="min-h-8 rounded-md focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
+                                                    buttonClassName="min-h-8"
                                                     label={<span className="text-label text-muted-foreground">{isActive ? 'Erişim açık' : 'Erişim kapalı'}</span>}
                                                 />
                                                 <Button variant="destructive" size="sm" onClick={() => setDeleteTargetId(user.id)}>

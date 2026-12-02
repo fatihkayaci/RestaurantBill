@@ -37,7 +37,7 @@ interface SwitchProps extends SwitchTrackProps {
     buttonClassName?: string;
 }
 
-// Etiketli anahtar: <Switch checked={x} onCheckedChange={setX} label="Satışta" />.
+// Etiketli anahtar: <Switch checked={x} onCheckedChange={setX} label="Satışta" />. Odak halkası hazır; buttonClassName yalnız yerleşim için.
 export function Switch({ checked, onCheckedChange, label, disabled, buttonClassName, onClassName, offClassName, className, ...rest }: SwitchProps) {
     return (
         <button
@@ -47,7 +47,7 @@ export function Switch({ checked, onCheckedChange, label, disabled, buttonClassN
             aria-label={rest['aria-label']}
             disabled={disabled}
             onClick={() => onCheckedChange(!checked)}
-            className={cn('flex items-center gap-2 disabled:opacity-50', buttonClassName)}
+            className={cn('flex items-center gap-2 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50', buttonClassName)}
         >
             <SwitchTrack checked={checked} onClassName={onClassName} offClassName={offClassName} className={className} />
             {label}

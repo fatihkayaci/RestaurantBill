@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { CalendarCheck, CalendarX, MessageSquareText, UtensilsCrossed } from 'lucide-react';
 import { createHubConnection } from '@/lib/signalrConnection';
 import { notifyStaff, playStaffTone, type StaffAlertTone } from '@/lib/staffAlerts';
-import { formatDate } from '@/lib/format';
+import { formatDayMonth } from '@/lib/format';
 import type { CustomerActivityEvent, CustomerActivityKind } from '@/features/customerSite/types';
 import { playOrderRequestSound } from '@/pages/waiter/waiterSound';
 
@@ -15,9 +15,9 @@ interface Props {
     variant: 'waiter' | 'manager';
 }
 
-/** "2026-11-20" → "20.11" (formatDate "20.11.2026" verir; yıl bildirimde gereksiz). */
+/** "2026-11-20" → "20.11" (yıl bildirimde gereksiz). */
 function shortDate(date: string | null): string {
-    return date ? formatDate(date).slice(0, 5) : '';
+    return date ? formatDayMonth(date, { numeric: true }) : '';
 }
 
 function slot(event: CustomerActivityEvent): string {
@@ -74,7 +74,7 @@ function present(event: CustomerActivityEvent): Presentation {
         contactMessage: () => ({
             title: 'Yeni şikayet / öneri mesajı',
             description: `${guest} restoran sitesinden yazdı`,
-            tone: 'accent',
+            tone: 'info',
             icon: <MessageSquareText aria-hidden="true" />,
             persistent: false,
             actionLabel: 'Oku',

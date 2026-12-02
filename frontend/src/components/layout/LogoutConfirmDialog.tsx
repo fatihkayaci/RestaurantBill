@@ -16,8 +16,8 @@ export default function LogoutConfirmDialog({ open, onOpenChange, onConfirm }: P
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle className="text-title font-semibold">Çıkış yap</AlertDialogTitle>
-                    <AlertDialogDescription className="text-body">
+                    <AlertDialogTitle>Çıkış yap</AlertDialogTitle>
+                    <AlertDialogDescription>
                         Oturumunuz kapatılacak. Çıkış yapmak istediğinizden emin misiniz?
                     </AlertDialogDescription>
                 </AlertDialogHeader>

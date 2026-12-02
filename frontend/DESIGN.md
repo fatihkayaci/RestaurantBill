@@ -60,7 +60,7 @@ Yasak: mavi dolu çip (`bg-rb-accent`), altın dolu çip, bej dolu sekme.
 
 ## 3. Yazı ölçeği
 
-7 basamak. Alt sınır 12 px. `cn()` bu adları yazı boyu olarak tanır.
+7 basamak + uzaktan okunan 2 büyük basamak. Alt sınır 12 px. `cn()` bu adların hepsini yazı boyu olarak tanır.
 
 | Sınıf | Boyut / satır | Ne için |
 |---|---|---|
@@ -70,7 +70,11 @@ Yasak: mavi dolu çip (`bg-rb-accent`), altın dolu çip, bej dolu sekme.
 | `text-title` | 18 / 24 | Kart başlığı, pencere başlığı, öne çıkan fiyat |
 | `text-heading` | 24 / 30 | Sayfa başlığı (`font-serif font-bold`, `PageHeader` verir) |
 | `text-display` | 32 / 38 | KPI sayısı, büyük toplam (`StatCard` verir) |
-| `text-hero` | 40 / 44 | Kasada tahsil edilecek tutar, giriş/tanıtım başlığı |
+| `text-hero` | 40 / 44 | Kasada tahsil edilecek tutar, giriş/tanıtım bölüm başlığı |
+| `text-poster` | 40→56 akışkan / 1,05, −0,015em | Tanıtım ana başlığı ve fiyatı, mutfakta "Ray boş", müşteri sayfasında ikincil kapak/rozet |
+| `text-billboard` | 48→72 akışkan / 1,0, −0,02em | Müşteri kapak başlığı (paket sipariş, sipariş takibi; telefonda 48) |
+
+**Büyük basamaklar (`poster`, `billboard`)** yalnız üç yerde: tanıtım sayfası, müşteri kapakları (QR/paket/takip/site kapak başlığı) ve uzaktan okunan mutfak ekranı. `clamp()` ile ekran genişliğine göre büyür (poster 375 px'te 40, ~1000 px'te 56; billboard 375 px'te 48, ~1000 px'te 72). **Yönetim, kasa, garson ve kurye ekranlarında yazılmaz**: oradaki en büyük boy `text-hero`. Satır yüksekliği ve harf aralığı sınıfla gelir; dar sütunda `leading-[…]` ile sıkılaştırılabilir.
 
 Eşleme (taşırken):
 
@@ -83,7 +87,7 @@ Eşleme (taşırken):
 | `text-[17px]`…`text-[20px]`, `text-lg`, `text-xl` | `text-title` |
 | `text-[22px]`…`text-[26px]`, `text-2xl` | `text-heading` |
 | `text-[28px]`…`text-[34px]`, `text-3xl` | `text-display` |
-| `text-[36px]` ve üstü, `text-4xl`+ | `text-hero` |
+| `text-[36px]` ve üstü, `text-4xl`+ | `text-hero` (tanıtım/müşteri kapağı/mutfakta 48+ ise `text-poster` ya da `text-billboard`) |
 
 - `text-sm` yalnız `components/ui` içindeki yoğun boyutlarda (sm düğme, tablo hücresi) kalır; ekran kodunda yazılmaz.
 - Ağırlık: gövde 400, vurgu 500–600, başlık ve sayılar 700. `font-black` yok.
@@ -139,7 +143,8 @@ Eşleme (taşırken):
 | `destructive` | Listede "Sil" gibi tehlikeli tetik (soluk kırmızı) |
 | `danger` | Onay penceresindeki geri alınamaz son adım ("Sil", "Hesabı kapat") |
 | `success` | "Servis edildi", "Teslim edildi" gibi onay (ödeme alma `primary`'dir) |
-| `link` | Bağlantı görünümlü eylem (altın yazı) |
+| `link` | Bağlantı görünümlü eylem (altın yazı). Satır içidir: `size` yükseklik/iç boşluk vermez, `h-auto p-0` yazılmaz. Dokunma alanı gerekiyorsa `className="min-h-11 px-3"` |
+| `on-dark` | Koyu yüzeydeki (kenar çubuğu, üst bar, `.rb-on-dark`) ikincil düğme: yarı saydam beyaz zemin, altın odak halkası. Koyu barda ana eylem yine `primary` |
 
 `outline`, `default`, `danger-ghost` eski varyantlardır; yeni kodda yazılmaz (platform kullanıyor, silinmedi).
 
@@ -174,7 +179,7 @@ Boyutlar: `sm` 32 · `default` 36 · `lg` 40 (panel formu ve sayfa başlığı) 
 <Badge variant="info">Hesap istendi</Badge>
 <Badge variant="warning" size="lg">Şu an kapalı</Badge>
 ```
-Varyantlar: `neutral`, `success`, `warning`, `danger`, `info`, `brand`, `solid` (sayaç). Büyük harf + geniş harf aralığı yazılmaz.
+Varyantlar: `neutral`, `success`, `warning`, `danger`, `info`, `brand`, `busy` (= `orange`: "Dolu" masa, turuncu), `solid` (sayaç). Büyük harf + geniş harf aralığı yazılmaz. Masa durumu: Boş `success`, Dolu `busy`, Rezerve `warning`, Hizmet dışı `neutral`.
 
 ### Çip ve segment — `@/components/ui/chip`
 
@@ -282,10 +287,23 @@ Yalnız stil kabı: sıralama, sayfalama, seçim yok. Kenara dayalı durur (`Car
 ```
 - **`dirty`**: kaydedilmemiş değişiklik varken dışarı tıklama ve Escape kapatmaz. Form pencerelerinde, ödeme panelinde, sepet/checkout'ta zorunlu. `closeOnOverlay={false}` ise her zaman dışarı tıklamayı kapatır.
 - Boyut: `sm` (onay, kısa form) · `md` (varsayılan form) · `lg` · `xl` (geniş liste).
+- **Sağdan açılan panel** (masa paneli, ödeme, işlem ayrıntısı): `<Modal variant="sheet" dirty={…}>` + `<ModalPanel variant="sheet" className="w-full md:w-190">`. Tam yükseklik, köşesiz, sağdan kayar; davranış (`dirty`, Escape, odak) aynı. Katman sırası/karartma gerekirse `overlayClassName="z-80 bg-black/60"`. Elle `SHEET_OVERLAY/SHEET_PANEL` sınıfı yazılmaz.
 - Kapat düğmesi 44 px ve "Kapat" etiketli (ModalHeader verir).
 - Onay ("Silinsin mi?") için `AlertDialog`; son eylem `<Button variant="danger">`. `window.confirm` yok.
 - shadcn `Dialog` da kullanılabilir (`DialogContent dirty`); yeni kodda `Modal` tercih edilir.
 - Elle `fixed inset-0` pencere yazılmaz (odak tuzağı, Escape, role="dialog" eksik kalıyor).
+
+### Anahtar — `@/components/ui/switch`
+
+`<Switch checked={x} onCheckedChange={setX} label="Satışta" />`. Odak halkası hazır; `buttonClassName` yalnız yerleşim için (`mt-0.5`, `min-h-11 px-2`), içine `focus-visible:…` yazılmaz.
+
+### Onay penceresi — `@/components/ui/alert-dialog`
+
+Başlık `text-title font-semibold`, açıklama `text-body` hazır; `AlertDialogTitle`/`AlertDialogDescription`'a boyut sınıfı yazılmaz. Son adım `AlertDialogAction variant="danger"`; personel ekranından açılıyorsa düğmeler `size="touch"`.
+
+### Personel bildirimi — `@/lib/staffAlerts`
+
+`notifyStaff({ id, title, tone, action })`. Tonlar: `gold` (varsayılan), `red`, `green`, `info` (hesap isteği, garson çağrısı, rezervasyon), `orange`. Görünüm `index.css` `.staff-alert`: başlık 18, metin 15, eylem düğmesi 44 px, düğme yazısı türün `-foreground` token'ı.
 
 ### Sayfa başlığı — `@/components/ui/page-header`
 
@@ -339,14 +357,22 @@ const load = useLoader(async () => { setItems(await service.getAll()); });   // 
 | Kısa gün | `formatDateShort(d)` | `2 Ara Çar` |
 | Gün adıyla tarih | `formatDateWeekday(d)` | `14 Kasım Cumartesi` |
 | Grafik ekseni günü | `formatDayShort(d)` | `02 Ara` |
+| Gün ve ay (yılsız) | `formatDayMonth(d)` | `14 Kasım` |
+| Gün ve ay, sayısal (bildirim) | `formatDayMonth(d, { numeric: true })` | `20.11` |
+| Ay adı | `formatMonth(d)` | `Kasım` |
+| Kısa ay adı (gün çipi) | `formatMonthShort(d)` | `Ara` |
 | Gün adı | `formatWeekday(d)` | `Salı` |
+| Kısa gün adı (gün çipi) | `formatWeekdayShort(d)` | `Çar` |
+| Rezervasyon özet satırı | `` `${formatWeekday(d)}, ${formatDayMonth(d)}` `` | `Cuma, 14 Kasım` |
+| Sayı (adet, yorum sayısı) | `formatNumber(n)` | `1.284` |
+| Puan, sabit ondalık | `formatNumber(n, 1)` | `4,7` |
 | Saat | `formatTime(d)` | `14:05` |
 | Tarih + saat | `formatDateTime(d)` | `02.12.2026 14:05` |
 | Geçen süre | `formatMinutes(dk)`, `formatElapsed(iso)` | `7 dk`, `1 sa 5 dk`, `2 gün 3 sa` |
 | Tutar okuma (girdi → sayı) | `parseAmount(text)` | `"1.250,50"` → `1250.5`, `""` → `null` |
 
 - Para: tutar önce, simge sonra, arada bölünmez boşluk (`1.250 ₺`). `₺1.250` ya da `1250 TL` yazılmaz.
-- Elle `toLocaleDateString` / `toLocaleTimeString` / `new Intl.DateTimeFormat` yazılmaz; gereken biçim yoksa `lib/format`'a eklenmesi istenir.
+- Elle `toLocaleDateString` / `toLocaleTimeString` / `toLocaleString` / `new Intl.DateTimeFormat` yazılmaz; `formatDate(d).slice(…)` gibi kesme de yapılmaz; gereken biçim yoksa `lib/format`'a eklenmesi istenir.
 - Tarih fonksiyonları ISO metni, `Date` ya da zaman damgası alır. `"2026-11-14"` gibi yalnız tarih yerel gün sayılır (elle `split('-')` + `new Date(y, m-1, d)` gerekmez).
 - `<input type="date">` yerine `DateInput` (tarayıcı ABD biçimi gösterebiliyor).
 - `parseAmount` kuralı: virgül varsa ondalık odur, noktalar binlik (`1.250,50`). Virgül yoksa nokta yalnız üçlü gruplarda binliktir (`1.250` → 1250, `12.500.000`); aksi halde ondalık (`1250.5`, `1.25`, `0.500` → 0,5). Boşluk yok sayılır; negatif, harf, birden çok virgül → `null`. Sonuç kuruşa yuvarlanır.
@@ -372,9 +398,16 @@ Ortak temel hazır: `components/ui/*`, `lib/useLoader.ts`, `lib/format.ts`, `ind
 - Yeni ortak bileşenler: `DateInput` (raporlardan taşındı), `FieldGroup`, `DataTable` (raporların `thClass/tdClass/trClass` kalıbı).
 - `paymentTone` `admin` tonunun kontrol ve adım boyları 44 px.
 
-Örnek taşınmış ekranlar: `pages/admin/MenuPage.tsx` (A1'in kalanı hariç), A2/B/C/D gruplarının dosyaları.
+**Bitenler (2 Aralık 2026, ikinci tur):** A1 Menü ve masalar, E Mutfak, F Kurye, G Giriş ve tanıtım, H1 Müşteri: QR ve paket, H2 Müşteri: site ve rezervasyon, I Kabuk ve uyarılar. Ardından ortak son düzeltmeler:
+- Yazı ölçeğine `text-poster` ve `text-billboard` (tanıtım, müşteri kapağı, mutfak); 40'a indirilen başlıklar bunlarla eski boylarına yakın döndü.
+- `lib/format`: `formatDayMonth` (+ `numeric`), `formatMonth`, `formatMonthShort`, `formatWeekdayShort`, `formatNumber`.
+- `Badge variant="busy"` (= `orange`), `Modal`/`ModalPanel variant="sheet"`, `Button variant="on-dark"`; `link` varyantı boyuttan bağımsız.
+- `Switch` varsayılan odak halkası; `AlertDialog` başlık/açıklama ölçekte.
+- `.staff-alert` düğmesi 44 px, yazılar ölçekte, renkler token; `staffAlerts` `accent` tonu → `info`.
 
-**Kalanlar:** A1, A3, E, F, G, H1, H2, I.
+Örnek taşınmış ekranlar: A1/A2/B/C/D/E/F/G/H1/H2/I gruplarının dosyaları.
+
+**Sürüyor:** A3 Ayarlar ve site editörü.
 
 ### Paralel çalışma kuralları
 
@@ -387,40 +420,40 @@ Ortak temel hazır: `components/ui/*`, `lib/useLoader.ts`, `lib/format.ts`, `ind
 
 Sayılar `grep` ile (2 Aralık 2026, `platform` ve site tasarımları hariç). `button` = elle `<button>`, `Button` = ortak bileşen, `hex` = sabit renk kodu, `px` = `text-[Npx]`, `tw` = `text-xs/sm/base/lg/xl/2xl…`, `mavi` = `rb-accent`, `köşe` = `rounded-[Npx]`.
 
-Aşağıdaki sayılar taşıma öncesi döküm; biten gruplar (A2, B, C, D) yalnız kayıt için duruyor.
+Aşağıdaki sayılar taşıma öncesi döküm; biten gruplar yalnız kayıt için duruyor.
 
 | Grup | Dosyalar | Dosya | button | Button | hex | px | tw | mavi | köşe | İş |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **A1 Menü ve masalar** (kalan) | `pages/admin/MenuPage.tsx` (kalanı), `SetMenusPage.tsx`, `TablesPage.tsx`, `pages/admin/components/{MenuOrderPanel,CategoryAvailabilityModal,TableOrderPanel}.tsx`, `features/{products,categories,setMenus,stockImages,tables,orders}/**`, `components/dnd/**` | 38 | 102 | 16 | 18 | 12 | 253 | 45 | 12 | Orta |
+| ~~A1 Menü ve masalar~~ (bitti) | `pages/admin/MenuPage.tsx` (kalanı), `SetMenusPage.tsx`, `TablesPage.tsx`, `pages/admin/components/{MenuOrderPanel,CategoryAvailabilityModal,TableOrderPanel}.tsx`, `features/{products,categories,setMenus,stockImages,tables,orders}/**`, `components/dnd/**` | 38 | 102 | 16 | 18 | 12 | 253 | 45 | 12 | Orta |
 | ~~A2 Şube yönetimi~~ (bitti) | `pages/admin/{StaffPage,CashRegistersPage,ShiftsPage,ProfilePage,ContactMessagesPage,ReservationsPage,OnlineOrdersPage,Layout}.tsx`, `pages/admin/components/{CloseShiftModal,LateCountModal,ShiftDetailModal,StartShiftModal}.tsx`, `features/{delivery,customerSite,regions,users,contactMessages}/**` | 51 | 109 | 5 | 6 | 20 | 365 | 46 | 18 | Büyük |
-| **A3 Ayarlar ve site editörü** (kalan) | `pages/admin/SettingsPage.tsx`, `pages/admin/settings/**`, `pages/admin/site/**`, `pages/admin/components/{BlockedPhonesTab,DeliveryZonesTab,IbanSettingsCard,QrFeaturesCard}.tsx` | 28 | 120 | 4 | 183 | 51 | 239 | 5 | 33 | Büyük (hex'lerin çoğu site önizleme renkleri; önizlemede `--site-*` kalır) |
+| **A3 Ayarlar ve site editörü** (sürüyor) | `pages/admin/SettingsPage.tsx`, `pages/admin/settings/**`, `pages/admin/site/**`, `pages/admin/components/{BlockedPhonesTab,DeliveryZonesTab,IbanSettingsCard,QrFeaturesCard}.tsx` | 28 | 120 | 4 | 183 | 51 | 239 | 5 | 33 | Büyük (hex'lerin çoğu site önizleme renkleri; önizlemede `--site-*` kalır) |
 | ~~B Sahip ve raporlar~~ (bitti) | `pages/owner/**`, `pages/shared/**`, `pages/reports/**`, `features/{stats,reports,branches,auditLogs,companies,dataManagement}/**`, `components/dashboard/**` | 54 | 54 | 2 | 4 | 11 | 372 | 48 | 7 | Orta |
 | ~~C Kasa~~ (bitti) | `pages/cashier/**`, `features/cashier/**` | 22 | 42 | 3 | 5 | 7 | 207 | 22 | 0 | Orta (ödeme paneli örnek olarak yapıldı) |
 | ~~D Garson~~ (bitti) | `pages/waiter/**` | 28 | 66 | 0 | 9 | 81 | 120 | 16 | 10 | Orta |
-| **E Mutfak** (kalan) | `pages/kitchen/**` | 6 | 7 | 0 | 11 | 0 | 37 | 2 | 0 | Küçük (`--kitchen-*` korunur) |
-| **F Kurye** (kalan) | `pages/courier/**`, `features/courier/**` | 4 | 10 | 0 | 0 | 16 | 35 | 13 | 6 | Küçük |
-| **G Giriş ve tanıtım** (kalan) | `pages/{LoginPage,PhoneVerificationPage,AccountClosingPage}.tsx`, `pages/landing/**`, `pages/legal/**`, `features/auth/**`, `components/layout/{PublicNav,PublicFooter,LegalPageLayout}.tsx` | 14 | 14 | 3 | 88 | 79 | 48 | 4 | 9 | Orta |
-| **H1 Müşteri: QR ve paket** (kalan) | `pages/public/{qrMenu,table,delivery,components}/**`, `pages/public/{TableOrderPage,DeliveryOrderPage,DeliveryOrderRoute,DeliveryTrackingPage,ClosedRestaurantGate,NotFoundPage}.tsx`, `pages/public/{customerTheme,useTable*}.ts` | 39 | 96 | 0 | 35 | 218 | 211 | 1 | 42 | Büyük (renk `--site-*`; yazı ölçeği, 44 px, durumlar) |
-| **H2 Müşteri: site ve rezervasyon** (kalan) | `pages/public/site/*` (yalnız klasörün kök dosyaları), `pages/public/Restaurant*.tsx`, `pages/public/Reservation*.tsx`, `pages/public/{reservationCalendar,reservationTone}.ts` | 41 | 55 | 0 | 534 | 233 | 224 | 16 | 118 | Büyük (hex'lerin çoğu `siteTheme.ts` palet tanımı: dokunma) |
-| **I Kabuk ve uyarılar** (kalan) | `components/layout/**` (Public*/Legal* hariç), `components/{ErrorBoundary,PrivateRoute,OwnerCompanyRoute,ThemeTransition}.tsx`, `App.tsx` | 25 | 29 | 0 | 15 | 10 | 69 | 9 | 13 | Küçük–orta (menü yapısı değişmez; yalnız renk, düğme, uyarı pencereleri) |
+| ~~E Mutfak~~ (bitti) | `pages/kitchen/**` | 6 | 7 | 0 | 11 | 0 | 37 | 2 | 0 | Küçük (`--kitchen-*` korunur) |
+| ~~F Kurye~~ (bitti) | `pages/courier/**`, `features/courier/**` | 4 | 10 | 0 | 0 | 16 | 35 | 13 | 6 | Küçük |
+| ~~G Giriş ve tanıtım~~ (bitti) | `pages/{LoginPage,PhoneVerificationPage,AccountClosingPage}.tsx`, `pages/landing/**`, `pages/legal/**`, `features/auth/**`, `components/layout/{PublicNav,PublicFooter,LegalPageLayout}.tsx` | 14 | 14 | 3 | 88 | 79 | 48 | 4 | 9 | Orta |
+| ~~H1 Müşteri: QR ve paket~~ (bitti) | `pages/public/{qrMenu,table,delivery,components}/**`, `pages/public/{TableOrderPage,DeliveryOrderPage,DeliveryOrderRoute,DeliveryTrackingPage,ClosedRestaurantGate,NotFoundPage}.tsx`, `pages/public/{customerTheme,useTable*}.ts` | 39 | 96 | 0 | 35 | 218 | 211 | 1 | 42 | Büyük (renk `--site-*`; yazı ölçeği, 44 px, durumlar) |
+| ~~H2 Müşteri: site ve rezervasyon~~ (bitti) | `pages/public/site/*` (yalnız klasörün kök dosyaları), `pages/public/Restaurant*.tsx`, `pages/public/Reservation*.tsx`, `pages/public/{reservationCalendar,reservationTone}.ts` | 41 | 55 | 0 | 534 | 233 | 224 | 16 | 118 | Büyük (hex'lerin çoğu `siteTheme.ts` palet tanımı: dokunma) |
+| ~~I Kabuk ve uyarılar~~ (bitti) | `components/layout/**` (Public*/Legal* hariç), `components/{ErrorBoundary,PrivateRoute,OwnerCompanyRoute,ThemeTransition}.tsx`, `App.tsx` | 25 | 29 | 0 | 15 | 10 | 69 | 9 | 13 | Küçük–orta (menü yapısı değişmez; yalnız renk, düğme, uyarı pencereleri) |
 | Dokunulmaz | `pages/platform/**`, `features/platform/**`, `pages/public/site/{designs,elite,sicak}/**` | | | | | | | | | — |
 | **Toplam (taşınacak)** | | 406 | 732 | 42 | 927 | 843 | 2302 | 227 | 269 | |
 
-Öncelik sırası: A2, C, D, B bitti. Kalanlar paralel: A1, A3, G, H1, H2, E, F, I.
+Öncelik sırası: A2, C, D, B, ardından A1, G, H1, H2, E, F, I bitti. Sürüyor: A3.
 
 ### Gruplara özel notlar
 
-- **A1:** MenuPage'de kalan: kategori/KDV satırındaki küçük düğmeler (`p-1.5` → `Button size="icon"`), satır içi `<select>` → `NativeSelect size="sm"`, ürün formu alanları → `Field` + `Input`, `MenuPage`/`CategoryAvailabilityModal` legend'leri → `FieldGroup`, "Yeni" bitiş tarihi `toLocaleDateString` → `formatDateLong`. Masalar'daki mavi seçili çip → `Chip`; `TablesPage` `clockTime` → `formatTime`.
+- ~~A1~~ (bitti): MenuPage'de kalan: kategori/KDV satırındaki küçük düğmeler (`p-1.5` → `Button size="icon"`), satır içi `<select>` → `NativeSelect size="sm"`, ürün formu alanları → `Field` + `Input`, `MenuPage`/`CategoryAvailabilityModal` legend'leri → `FieldGroup`, "Yeni" bitiş tarihi `toLocaleDateString` → `formatDateLong`. Masalar'daki mavi seçili çip → `Chip`; `TablesPage` `clockTime` → `formatTime`.
 - ~~A2~~ (bitti): `StaffPage`, `CashRegistersPage`: `loaded` + `.catch(console.error)` → `useLoader` + `QueryState`. Kasalar KPI'ları → `StatCard`. `ContactMessagesPage` `window.confirm` → `AlertDialog`. Rol adı "Admin" → "Yönetici". `OnlineOrdersBoard` rozet süresi `formatMinutes` ile (gün biçimi artık hazır).
-- **A3:** Ayarlar sekmeleri → `Tabs variant="line"`; telefon taşması (`-mx-4 px-4 sm:-mx-6 sm:px-6`). "Gün Sonu Saati 00:00:00" → `formatTime`/`HH:mm`. Yeni kaydet çubuğu `SettingsSaveBar` (başka oturumda eklendi) korunur, özelliği değişmez; içindeki elle düğmeler ortak `Button`'a geçer. `RestaurantInfoTab.tsx` (`useEffect(() => { load(); }, [load])`) lint uyarısı `react-hooks/set-state-in-effect` düzeltilir (`useLoader`'a geçmek yeterli). `DeliveryZonesTab` tablosu → `DataTable`; `ReservationRulesForm` legend → `FieldGroup`; `editorModel.ts` ve `BlockedPhonesTab.tsx` içindeki elle tarih/saat biçimleri → `formatTime`/`formatDateShort`.
+- **A3** (sürüyor): Ayarlar sekmeleri → `Tabs variant="line"`; telefon taşması (`-mx-4 px-4 sm:-mx-6 sm:px-6`). "Gün Sonu Saati 00:00:00" → `formatTime`/`HH:mm`. Yeni kaydet çubuğu `SettingsSaveBar` (başka oturumda eklendi) korunur, özelliği değişmez; içindeki elle düğmeler ortak `Button`'a geçer. `RestaurantInfoTab.tsx` (`useEffect(() => { load(); }, [load])`) lint uyarısı `react-hooks/set-state-in-effect` düzeltilir (`useLoader`'a geçmek yeterli). `DeliveryZonesTab` tablosu → `DataTable`; `ReservationRulesForm` legend → `FieldGroup`; `editorModel.ts` ve `BlockedPhonesTab.tsx` içindeki elle tarih/saat biçimleri → `formatTime`/`formatDateShort`.
 - ~~B~~ (bitti): `useReportTabData` hata durumu ekle → sekmede `QueryState` ya da `InlineError`. Tarih alanlarına "Başlangıç/Bitiş" etiketi (`Field`). Genel Bakış ve Online siparişler `text-[32px]` başlık → `PageHeader`. KPI'lar `StatCard`.
 - ~~C~~ (bitti): `DashboardPage` yükleniyor iskeleti + bölüm hataları (`InlineError`). Ödeme paneli kabuğu (`DashboardPage` içindeki `fixed div`) → `Modal dirty` (bölme/indirim hazırlığı kaybolmasın). "Z Raporu" → "Gün sonu özeti". `EndShiftModal` sayım alanı `inputMode="decimal"`, kapat 44 px.
 - ~~D~~ (bitti): `TableWorkspace` yükleme hatası → "Sipariş yüklenemedi · Tekrar dene" (`InlineError`/`PageError`), "Masa boş" yalnız gerçekten boşsa. Garsonun siyah ana düğmesi (`bg-foreground` ana eylem) → `Button variant="primary"`; koyu dolgu yalnız seçili için. `bg-[#F5F0E8]` → `bg-background`. `text-[Npx]` → ölçek.
-- **E:** `--kitchen-*` ve `.kitchen-paper` korunur. Yalnız düğmeler `Button size="touch"`, kalan hex'ler token'a. Hata/yükleme durumlarında `size="touch"`.
-- **F:** Kuryedeki mavi ana düğme/seçili → `primary` / `bg-selected`. Elle saat biçimi → `formatTime`; hata durumları `size="touch"`.
-- **G:** Giriş formu doğrulaması alan altında (`Field error`). Koyu tanıtım bloklarında `.rb-on-dark` korunur.
-- **H1/H2:** Renkler `--site-*` (restoran teması); `bg-rb-*`/app token'larına çevirmeyin. Odak: yazı en az 12 px, dokunma 44 px, `focus-visible`, yükleniyor/hata/boş ayrımı, dış tıklamayla kapanan dolu formlar (`Modal dirty`). Elle `toLocaleDateString/TimeString` → `formatTime`, `formatDateWeekday`, `formatWeekday` (`reservationCalendar.ts`, `ReservationFlow.tsx`, `DeliveryOrderPage`…; `siteTheme.ts` palet dosyası hariç).
-- **I:** `OrderRequestAlerts` `amber-400`/`red-500` → `rb-amber`/`rb-red`. `HeaderStatCounter` etiketleri büyük harf + geniş aralık (`uppercase tracking-…`): büyük harf yalnız form etiketinde (§8), normal yazıma çevrilir. Toast düğmeleri 44 px (`index.css` `.staff-alert` kuralı dondurulmuş: gerekiyorsa raporla). Mobil çekmecede `inert` + Escape. Sol menü yapısına dokunma.
+- ~~E~~ (bitti): `--kitchen-*` ve `.kitchen-paper` korunur. Yalnız düğmeler `Button size="touch"`, kalan hex'ler token'a. Hata/yükleme durumlarında `size="touch"`.
+- ~~F~~ (bitti): Kuryedeki mavi ana düğme/seçili → `primary` / `bg-selected`. Elle saat biçimi → `formatTime`; hata durumları `size="touch"`.
+- ~~G~~ (bitti): Giriş formu doğrulaması alan altında (`Field error`). Koyu tanıtım bloklarında `.rb-on-dark` korunur.
+- ~~H1/H2~~ (bitti): Renkler `--site-*` (restoran teması); `bg-rb-*`/app token'larına çevirmeyin. Odak: yazı en az 12 px, dokunma 44 px, `focus-visible`, yükleniyor/hata/boş ayrımı, dış tıklamayla kapanan dolu formlar (`Modal dirty`). Elle `toLocaleDateString/TimeString` → `formatTime`, `formatDateWeekday`, `formatWeekday` (`reservationCalendar.ts`, `ReservationFlow.tsx`, `DeliveryOrderPage`…; `siteTheme.ts` palet dosyası hariç).
+- ~~I~~ (bitti): `OrderRequestAlerts` `amber-400`/`red-500` → `rb-amber`/`rb-red`. `HeaderStatCounter` etiketleri büyük harf + geniş aralık (`uppercase tracking-…`): büyük harf yalnız form etiketinde (§8), normal yazıma çevrilir. Toast düğmeleri 44 px (ortak düzeltmede yapıldı). Mobil çekmecede `inert` + Escape. Sol menü yapısına dokunma.
 
 ### Taşırken kontrol listesi (her dosya)
 
@@ -428,7 +461,7 @@ Aşağıdaki sayılar taşıma öncesi döküm; biten gruplar (A2, B, C, D) yaln
 - [ ] Ekranda en fazla bir `primary`. Mavi (`rb-accent`) düğme/çip/bağlantı kalmadı; bilgi rozeti `rb-info`.
 - [ ] Seçili durum: `Chip` / `SegmentedControl` / `bg-selected`.
 - [ ] Sabit hex ve `bg-white dark:bg-[#…]` → `bg-card` / `bg-background` / `bg-field` / `bg-muted`. Tailwind palet renkleri → `rb-*`.
-- [ ] `text-[Npx]` ve `text-sm/base/lg/xl/2xl` → 7 basamaklı ölçek (eşleme tablosu §3). 12 px altı kalmadı.
+- [ ] `text-[Npx]` ve `text-sm/base/lg/xl/2xl` → ölçek (eşleme tablosu §3). 12 px altı kalmadı. `poster`/`billboard` yalnız tanıtım, müşteri kapağı, mutfak.
 - [ ] `rounded-[Npx]` → `md/lg/xl/2xl/full`. Keyfi gölge → kurala uygun.
 - [ ] Kart → `Card`, KPI → `StatCard`, durum → `Badge`, başlık → `PageHeader`.
 - [ ] Pencere → `Modal` + `ModalPanel/Header/Body/Footer`; form penceresinde `dirty`. Onay → `AlertDialog` + `danger`. `window.confirm` ve elle `fixed inset-0` yok.

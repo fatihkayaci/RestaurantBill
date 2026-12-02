@@ -1,7 +1,7 @@
 import {
     RESERVATION_CANCELLED, RESERVATION_CONFIRMED, RESERVATION_NO_SHOW, RESERVATION_PENDING, RESERVATION_REJECTED, RESERVATION_SEATED,
 } from '@/features/customerSite/types';
-import { formatWeekday } from '@/lib/format';
+import { formatDayMonth, formatMonth, formatWeekday } from '@/lib/format';
 
 // Rezervasyon sayfalarının küçük yardımcıları: tarayıcıda üretilen takvim dosyası (.ics), geri sayım ve gün adı.
 // Saatler şubenin yerel saatiyle ("2026-11-14", "19:30") gelir; .ics'e "yüzen" yerel saat olarak yazılır (Z eki yok),
@@ -100,7 +100,7 @@ export function dayWord(date: string, now = new Date()): string {
     if (diff === 0) return 'Bugün';
     if (diff === 1) return 'Yarın';
     if (diff > 1 && diff < 7) return formatWeekday(target);
-    return target.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+    return formatDayMonth(target);
 }
 
 /** Kartlar için: { weekday: "Cuma", day: "14", month: "Kasım" }. */
@@ -109,7 +109,7 @@ export function dateParts(date: string): { weekday: string; day: string; month: 
     return {
         weekday: formatWeekday(value),
         day: String(value.getDate()),
-        month: value.toLocaleDateString('tr-TR', { month: 'long' }),
+        month: formatMonth(value),
     };
 }
 

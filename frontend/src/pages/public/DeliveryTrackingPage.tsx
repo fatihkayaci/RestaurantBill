@@ -255,7 +255,7 @@ export default function DeliveryTrackingPage() {
                             <span className="text-xs font-extrabold uppercase tracking-[0.24em]">
                                 Sipariş #{order.number} · {isPickup ? 'Gel al' : order.zoneName || 'Paket servis'}
                             </span>
-                            <h1 id="takip-baslik" className={cn(serif, 'm-0 break-words text-hero font-extrabold leading-[0.92] tracking-[-0.025em] md:text-[clamp(56px,6.4vw,100px)]')}>
+                            <h1 id="takip-baslik" className={cn(serif, 'm-0 break-words text-billboard font-extrabold leading-[0.92] tracking-[-0.025em] md:text-[clamp(56px,6.4vw,100px)]')}>
                                 {title.lead}<br /><em className={cn('font-semibold italic', tone.em)}>{title.accent}</em>
                             </h1>
                             {reason && (
@@ -266,7 +266,7 @@ export default function DeliveryTrackingPage() {
                         {badge && (
                             <div className={cn('flex h-[150px] w-[150px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-full text-center md:h-[210px] md:w-[210px]', tone.badge)}>
                                 <span className="text-xs font-extrabold uppercase tracking-[0.16em]">{badge.label}</span>
-                                <span className={cn(serif, 'font-extrabold leading-none tabular-nums', badge.value.length > 3 ? 'text-display md:text-hero' : 'text-hero')}>{badge.value}</span>
+                                <span className={cn(serif, 'font-extrabold leading-none tabular-nums', badge.value.length > 3 ? 'text-hero md:text-poster' : 'text-billboard')}>{badge.value}</span>
                                 <span className="text-xs font-bold md:text-label">{badge.sub}</span>
                             </div>
                         )}

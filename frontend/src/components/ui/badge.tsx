@@ -26,6 +26,9 @@ const badgeVariants = cva(
         warning: "bg-rb-amber-bg text-rb-amber",
         danger: "bg-rb-red-bg text-rb-red",
         info: "bg-rb-info-bg text-rb-info",
+        // "Dolu" masa: turuncu, uyarıdan (amber) ayrı. busy aynı görünümün anlamlı adı.
+        orange: "bg-rb-orange-bg text-rb-orange",
+        busy: "bg-rb-orange-bg text-rb-orange",
         brand: "bg-rb-gold-bg text-rb-gold",
         // Dolu, dikkat çeken sayaç/rozet (ör. menüdeki okunmamış sayısı).
         solid: "bg-foreground text-background",

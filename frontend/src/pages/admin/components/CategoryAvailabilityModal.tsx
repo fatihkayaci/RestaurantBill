@@ -91,9 +91,9 @@ export default function CategoryAvailabilityModal({ category, onClose, onSaved }
                                     })}
                                 </div>
                                 <div className="flex flex-wrap gap-x-4 gap-y-1">
-                                    <Button variant="link" size="sm" className="px-0 text-label" onClick={() => preset(ALL_DAYS)}>Her gün</Button>
-                                    <Button variant="link" size="sm" className="px-0 text-label" onClick={() => preset(WEEKDAYS)}>Hafta içi</Button>
-                                    <Button variant="link" size="sm" className="px-0 text-label" onClick={() => preset(WEEKEND)}>Hafta sonu</Button>
+                                    <Button variant="link" className="text-label" onClick={() => preset(ALL_DAYS)}>Her gün</Button>
+                                    <Button variant="link" className="text-label" onClick={() => preset(WEEKDAYS)}>Hafta içi</Button>
+                                    <Button variant="link" className="text-label" onClick={() => preset(WEEKEND)}>Hafta sonu</Button>
                                 </div>
                             </FieldGroup>
 

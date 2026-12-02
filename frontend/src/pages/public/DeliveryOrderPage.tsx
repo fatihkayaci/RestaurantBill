@@ -552,11 +552,11 @@ function Hero({ restaurant, eyebrow, action, status, nav, sicak = false }: {
                         <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />{eyebrow}
                     </p>
                     {sicak ? (
-                        <h1 className={cn(headingFont, 'm-0 break-words text-hero leading-[1.02] tracking-[-0.02em] md:text-[clamp(52px,5.2vw,80px)]')}>
+                        <h1 className={cn(headingFont, 'm-0 break-words text-billboard leading-[1.02] md:text-[clamp(52px,5.2vw,80px)]')}>
                             Paket <span className="text-[var(--site-accent-text)]">sipariş</span>
                         </h1>
                     ) : (
-                        <h1 className={cn(serif, 'm-0 break-words text-hero font-extrabold leading-[0.9] md:text-[clamp(60px,6.4vw,100px)]')}>
+                        <h1 className={cn(serif, 'm-0 break-words text-billboard font-extrabold leading-[0.9] md:text-[clamp(60px,6.4vw,100px)]')}>
                             Paket <em className="rb-accent font-semibold italic text-[var(--site-accent-text)]">sipariş</em>
                         </h1>
                     )}
@@ -606,7 +606,7 @@ function EliteBanner({ cover, eyebrow, status, action, nav, restaurant }: {
                     <p className="m-0 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-[var(--site-accent-on-dark)]">
                         <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />{eyebrow}
                     </p>
-                    <h1 className={cn(serif, 'm-0 break-words text-hero leading-[0.95] md:text-[clamp(56px,5.6vw,84px)]')}>
+                    <h1 className={cn(serif, 'm-0 break-words text-billboard leading-[0.95] md:text-[clamp(56px,5.6vw,84px)]')}>
                         Paket <em className="italic text-[var(--site-accent-on-dark)]">sipariş</em>
                     </h1>
                     <div className="mt-1 flex flex-wrap items-center gap-2">{status}{action}</div>

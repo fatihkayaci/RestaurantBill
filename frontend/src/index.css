@@ -268,7 +268,7 @@
 
 /* Yazı ölçeği (personel uygulaması; kurallar DESIGN.md). Alt sınır 12 px (text-xs): okunacak hiçbir yazı bunun altına inmez.
    7 basamak: 12 xs (rozet, ipucu, zaman) · 13 label (form etiketi, meta, tablo başlığı) · 15 body (gövde, liste, düğme)
-   · 18 title (kart ve pencere başlığı) · 24 heading (sayfa başlığı, serif) · 32 display (KPI ve büyük sayı) · 40 hero (kasada tahsil tutarı).
+   · 18 title (kart ve pencere başlığı) · 24 heading (sayfa başlığı, serif) · 32 display (KPI ve büyük sayı) · 40 hero (kasada tahsil tutarı) · 56 poster ve 72 billboard (yalnız tanıtım, müşteri kapağı, mutfak).
    Yeni kodda sabit text-[Npx] ve text-sm/base/lg/xl/2xl yerine bu adlar kullanılır; eski boyutlar ekran ekran taşınıyor.
    Not: cn() (lib/utils) bu adları yazı boyu olarak tanır; tanımasaydı text-body ile text-foreground çakışıp biri düşerdi. */
 @theme {
@@ -284,6 +284,14 @@
   --text-display--line-height: 2.375rem;
   --text-hero: 2.5rem;
   --text-hero--line-height: 1.1;
+  /* Uzaktan okunan iki büyük basamak (DESIGN.md §3): yalnız tanıtım, müşteri kapakları ve mutfak ekranı. Yönetim ekranlarında yok.
+     Akışkan: telefonda hero'ya yakın başlar, geniş ekranda tam boyuna çıkar. */
+  --text-poster: clamp(2.5rem, 1.5rem + 3.2vw, 3.5rem);
+  --text-poster--line-height: 1.05;
+  --text-poster--letter-spacing: -0.015em;
+  --text-billboard: clamp(3rem, 2rem + 4vw, 4.5rem);
+  --text-billboard--line-height: 1;
+  --text-billboard--letter-spacing: -0.02em;
 }
 
 @layer base {
@@ -457,16 +465,16 @@ html.theme-transition *::after {
   border-left: 6px solid var(--alert) !important;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22) !important;
 }
-[data-sonner-toast].staff-alert [data-title] { font-size: 16px; font-weight: 700; line-height: 1.3; }
-[data-sonner-toast].staff-alert [data-description] { font-size: 14px; }
+/* Yazı boyları ölçekten (title 18, body 15); düğme 44 px dokunma alanı (DESIGN.md §5). Düğme yazısı türün -foreground token'ı. */
+[data-sonner-toast].staff-alert [data-title] { font-size: var(--text-title); font-weight: 700; line-height: var(--text-title--line-height); }
+[data-sonner-toast].staff-alert [data-description] { font-size: var(--text-body); line-height: var(--text-body--line-height); }
 [data-sonner-toast].staff-alert [data-icon] { color: var(--alert); width: 22px; height: 22px; }
 [data-sonner-toast].staff-alert [data-icon] svg { width: 22px; height: 22px; }
-[data-sonner-toast].staff-alert [data-button] { height: 34px; padding: 0 14px; font-size: 14px; font-weight: 700; background: var(--alert); color: #1C1510; }
-[data-sonner-toast].staff-alert--red { --alert: var(--rb-red); }
-[data-sonner-toast].staff-alert--red [data-button] { color: #fff; }
+[data-sonner-toast].staff-alert [data-button] { height: 44px; padding: 0 16px; font-size: var(--text-body); font-weight: 700; background: var(--alert); color: var(--alert-foreground); }
+[data-sonner-toast].staff-alert { --alert-foreground: var(--rb-gold-foreground); }
+[data-sonner-toast].staff-alert--red { --alert: var(--rb-red); --alert-foreground: var(--rb-red-foreground); }
 [data-sonner-toast].staff-alert--green { --alert: var(--rb-green); }
-[data-sonner-toast].staff-alert--accent { --alert: var(--rb-accent); }
-[data-sonner-toast].staff-alert--accent [data-button] { color: #fff; }
+[data-sonner-toast].staff-alert--info { --alert: var(--color-rb-info); --alert-foreground: var(--color-rb-info-foreground); }
 [data-sonner-toast].staff-alert--orange { --alert: var(--rb-orange); }
 
 /* Online siparişler gelen kutusu: sırada bekleyen yeni sipariş altın halkayla nabız gibi atar. */

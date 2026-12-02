@@ -268,7 +268,7 @@ export default function AdminsPage() {
                                         <Switch
                                             checked={admin.isActive}
                                             onCheckedChange={() => toggleActive(admin)}
-                                            buttonClassName="min-h-8 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                                            buttonClassName="min-h-8 rounded-lg"
                                             label={<span className="text-label text-muted-foreground">{admin.isActive ? 'Erişim açık' : 'Erişim kapalı'}</span>}
                                         />
                                         <Button variant="destructive" size="sm" onClick={() => setDeleteTargetId(admin.id)}>

@@ -14,7 +14,7 @@ import { formatAmount } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { setStaffAlertCount } from '@/lib/staffAlerts';
 import { Button } from '@/components/ui/button';
-import { darkBarButton, darkBarButtonWarning, onDarkFocus } from './darkBar';
+import { darkBarButtonWarning, onDarkFocus } from './darkBar';
 
 const REPEAT_MS = 10_000;
 
@@ -163,7 +163,7 @@ export default function OnlineOrderAlerts({ boardPath, soundToggleClassName }: P
                     </p>
                     {soundState === 'off' && (
                         <Button
-                            variant="ghost"
+                            variant="on-dark"
                             size="icon-lg"
                             data-online-order-sound-toggle
                             onClick={onlineOrderSound.toggle}
@@ -178,12 +178,11 @@ export default function OnlineOrderAlerts({ boardPath, soundToggleClassName }: P
                         {pending.length === 1 ? 'Siparişi aç' : 'Siparişlere git'}
                     </Button>
                     <Button
-                        variant="ghost"
+                        variant="on-dark"
                         size="icon-lg"
                         onClick={dismissStrip}
                         aria-label="Uyarıyı kapat"
                         title="Kapat (yeni sipariş gelince yeniden açılır)"
-                        className={cn('border-transparent bg-transparent', darkBarButton)}
                     >
                         <X aria-hidden="true" />
                     </Button>
@@ -215,16 +214,14 @@ export default function OnlineOrderAlerts({ boardPath, soundToggleClassName }: P
             {strips}
             <OnlineOrderSoundToggle className={soundToggleClassName} />
             <Button
-                variant="ghost"
+                variant="on-dark"
                 size="lg"
                 onClick={() => navigate(boardPath)}
                 aria-label={newCount > 0 ? `Online siparişler, ${newCount} yeni` : 'Online siparişler'}
                 title="Online siparişler"
                 className={cn(
                     'px-2.5 font-semibold',
-                    newCount > 0
-                        ? cn('border-rb-gold/60 bg-rb-gold/15 text-rb-gold hover:bg-rb-gold/25 hover:text-rb-gold', onDarkFocus)
-                        : darkBarButton
+                    newCount > 0 && 'border-rb-gold/60 bg-rb-gold/15 text-rb-gold hover:bg-rb-gold/25 hover:text-rb-gold'
                 )}
             >
                 <ShoppingBag aria-hidden="true" />
@@ -244,14 +241,14 @@ function OnlineOrderSoundToggle({ className }: { className?: string }) {
     const label = on ? 'Paket sipariş sesini kapat' : 'Paket sipariş sesini aç';
     return (
         <Button
-            variant="ghost"
+            variant="on-dark"
             size="lg"
             data-online-order-sound-toggle
             onClick={onlineOrderSound.toggle}
             aria-pressed={on}
             aria-label={label}
             title={state === 'locked' ? 'Tarayıcı sesi bekletiyor; açmak için dokunun' : label}
-            className={cn('px-2.5', on ? darkBarButton : darkBarButtonWarning, className)}
+            className={cn('px-2.5', !on && darkBarButtonWarning, className)}
         >
             {on ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
         </Button>

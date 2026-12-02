@@ -4,7 +4,7 @@ import { canReserveOnline, type PublicProduct, type PublicSite } from '@/feature
 import type { OnlineSetMenu } from '@/features/delivery/types';
 import { trackingStepIndex } from '@/features/delivery/deliveryStatus';
 import { useActiveDeliveryOrder, useSiteCart, type SiteCart } from '@/features/delivery/useSiteCart';
-import { formatTime } from '@/lib/format';
+import { formatNumber, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { StockImageLabel } from './components/StockImageLabel';
 import { MyReservations, SiteShell, SiteStatus } from './site/SiteChrome';
@@ -246,7 +246,7 @@ function HomeHero({ site, cart }: { site: PublicSite; cart: SiteCart }) {
                                     <span role="img" aria-label={`Google puanı 5 üzerinden ${formatRating(content.rating)}`} className="text-body tracking-[2px] text-[var(--site-accent-text)]">
                                         {'★★★★★'.slice(0, Math.round(content.rating))}<span className="opacity-40">{'★★★★★'.slice(Math.round(content.rating))}</span>
                                     </span>
-                                    <span className="text-xs font-extrabold">Google{content.reviewCount !== null && <> · {content.reviewCount.toLocaleString('tr-TR')} yorum</>}</span>
+                                    <span className="text-xs font-extrabold">Google{content.reviewCount !== null && <> · {formatNumber(content.reviewCount)} yorum</>}</span>
                                 </span>
                             </div>
                         </EditableBlock>

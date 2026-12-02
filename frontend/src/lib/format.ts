@@ -57,6 +57,11 @@ export function prepCountdown(createdAt: string, prepMinutes: number | null | un
         : { overdue: true, minutes: Math.floor(-diffMinutes) };
 }
 
+// Sayı (adet, yorum sayısı, puan): formatNumber(1284) → "1.284", formatNumber(4.7, 1) → "4,7" (ondalık sabit).
+export function formatNumber(value: number, fractionDigits = 0): string {
+    return value.toLocaleString('tr-TR', { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits });
+}
+
 // ---- Tarih ve saat: uygulamanın tek Türkçe biçimi (DESIGN.md "Biçimler"). Elle toLocaleDateString yazmayın.
 // Saat dilimi tarayıcınınki (restoran cihazları Türkiye saatinde). Girdi ISO metni, Date ya da zaman damgası olabilir.
 type DateInput = string | number | Date;
@@ -75,6 +80,11 @@ const DATE_WEEKDAY = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: '
 const DAY_SHORT = new Intl.DateTimeFormat('tr-TR', { day: '2-digit', month: 'short' });
 const WEEKDAY = new Intl.DateTimeFormat('tr-TR', { weekday: 'long' });
 const TIME = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit' });
+const DAY_MONTH = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long' });
+const DAY_MONTH_NUMERIC = new Intl.DateTimeFormat('tr-TR', { day: '2-digit', month: '2-digit' });
+const MONTH = new Intl.DateTimeFormat('tr-TR', { month: 'long' });
+const MONTH_SHORT = new Intl.DateTimeFormat('tr-TR', { month: 'short' });
+const WEEKDAY_SHORT = new Intl.DateTimeFormat('tr-TR', { weekday: 'short' });
 
 /** Tablo ve formlarda: "02.12.2026". */
 export function formatDate(value: DateInput): string {
@@ -104,6 +114,26 @@ export function formatDayShort(value: DateInput): string {
 /** Yalnız gün adı: "Salı". */
 export function formatWeekday(value: DateInput): string {
     return WEEKDAY.format(toDate(value));
+}
+
+/** Yılsız gün ve ay: "14 Kasım"; `{ numeric: true }` ile bildirim ve dar alan için "20.11". */
+export function formatDayMonth(value: DateInput, options: { numeric?: boolean } = {}): string {
+    return (options.numeric ? DAY_MONTH_NUMERIC : DAY_MONTH).format(toDate(value));
+}
+
+/** Yalnız ay adı (takvim başlığı, tarih kartı): "Kasım". */
+export function formatMonth(value: DateInput): string {
+    return MONTH.format(toDate(value));
+}
+
+/** Kısa ay adı (dar gün çipi): "Ara". */
+export function formatMonthShort(value: DateInput): string {
+    return MONTH_SHORT.format(toDate(value));
+}
+
+/** Kısa gün adı (gün çipi): "Çar". */
+export function formatWeekdayShort(value: DateInput): string {
+    return WEEKDAY_SHORT.format(toDate(value));
 }
 
 /** Saat: "14:05". */

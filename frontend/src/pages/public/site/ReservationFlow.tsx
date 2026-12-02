@@ -8,7 +8,7 @@ import {
 } from '@/features/customerSite/types';
 import { RESERVATION_LOOKUP_PATH } from '@/features/customerSite/reservationCode';
 import { getApiErrorMessage } from '@/lib/apiError';
-import { formatDateShort, formatWeekday } from '@/lib/format';
+import { formatDayMonth, formatMonthShort, formatWeekday, formatWeekdayShort } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { MyReservations } from './SiteChrome';
 import { oliveBg, terracottaBg } from './renkliTones';
@@ -117,9 +117,9 @@ export default function ReservationFlow({ site, restaurantName, mine, onSent, on
         const value = toDateInput(date);
         return {
             value,
-            top: i === 0 ? 'Bugün' : i === 1 ? 'Yarın' : date.toLocaleDateString('tr-TR', { weekday: 'short' }),
+            top: i === 0 ? 'Bugün' : i === 1 ? 'Yarın' : formatWeekdayShort(date),
             num: String(date.getDate()),
-            month: date.toLocaleDateString('tr-TR', { month: 'short' }),
+            month: formatMonthShort(date),
             open: isReservationDayOpen(rules, value),
         };
     }), [now, rules]);
@@ -756,8 +756,7 @@ function SummaryRow({ label, value, muted = false, small = false }: { label: str
 
 // "2026-11-14" → "14 Kasım" ve "Cuma" (bilet kartı).
 function dayMonth(date: string): string {
-    const [year, month, day] = date.split('-').map(Number);
-    return new Date(year, month - 1, day).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+    return formatDayMonth(date);
 }
 
 function weekday(date: string): string {
@@ -839,9 +838,9 @@ function TicketField({ label, value, wide = false }: { label: string; value: str
     );
 }
 
-// "2026-11-14" → "14 Kas Cmt" (seçim özeti satırı).
+// "2026-11-14" → "Cumartesi, 14 Kasım" (seçim özeti satırı).
 function shortDay(date: string): string {
-    return formatDateShort(date);
+    return `${formatWeekday(date)}, ${formatDayMonth(date)}`;
 }
 
 // Onay ekranının eylemleri: ana eylem rezervasyon sayfası (durum ve ön sipariş orada), yanında takvim dosyası ve yol tarifi;

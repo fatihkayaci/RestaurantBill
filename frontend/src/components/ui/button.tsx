@@ -27,8 +27,13 @@ const buttonVariants = cva(
           "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
+        // Koyu yüzey (kenar çubuğu, üst bar: bg-sidebar, .rb-on-dark) üstündeki ikincil düğme: yarı saydam beyaz zemin,
+        // altın odak halkası (ring-ring koyu zeminde 2,5:1 kalıyordu). Ana eylem koyu barda da primary'dir.
+        "on-dark":
+          "border-white/10 bg-white/5 text-sidebar-foreground/75 hover:bg-white/10 hover:text-sidebar-foreground aria-expanded:bg-white/10 aria-expanded:text-sidebar-foreground focus-visible:ring-rb-gold/70",
         // Bağlantı görünümlü eylem: koyu altın yazı (açık zeminde 5,6:1). Eskiden text-primary idi (2,2:1, okunmuyordu).
-        link: "h-auto px-0 text-rb-gold underline-offset-4 hover:underline",
+        // Satır içinde kullanılır: boyutu yazıdan gelir, size sınıflarının yükseklik/iç boşluğu uygulanmaz (compoundVariants).
+        link: "text-rb-gold underline-offset-4 hover:underline",
       },
       size: {
         default:
@@ -49,6 +54,10 @@ const buttonVariants = cva(
         "icon-touch": "size-11 rounded-xl [&_svg:not([class*='size-'])]:size-5",
       },
     },
+    // compoundVariants size sınıflarından sonra yazılır; böylece link'te h-9/px-2.5 gibi boyutlar ezilir.
+    compoundVariants: [
+      { variant: "link", class: "h-auto gap-1 rounded-sm p-0 has-data-[icon=inline-end]:pr-0 has-data-[icon=inline-start]:pl-0" },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",
