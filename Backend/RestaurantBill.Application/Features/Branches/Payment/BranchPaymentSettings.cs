@@ -22,6 +22,10 @@ public class BranchPaymentSettingsDto
     public string BankName { get; set; } = string.Empty;
     /// <summary>Masa QR sayfasında "IBAN ile öde" açık mı.</summary>
     public bool ShowIbanOnTable { get; set; }
+    /// <summary>Ödeme ekranlarında gösterilen yönetici notu; boşsa ekranın sabit açıklaması.</summary>
+    public string IbanPaymentNote { get; set; } = string.Empty;
+    /// <summary>Havale açıklaması şablonu ({masa}, {siparis}); boşsa otomatik açıklama.</summary>
+    public string IbanTransferDescription { get; set; } = string.Empty;
 
     public static BranchPaymentSettingsDto From(Branch branch) => new()
     {
@@ -30,6 +34,8 @@ public class BranchPaymentSettingsDto
         AccountHolderName = branch.IbanHolderName,
         BankName = branch.PaymentBankName,
         ShowIbanOnTable = branch.ShowIbanOnTable,
+        IbanPaymentNote = branch.IbanPaymentNote,
+        IbanTransferDescription = branch.IbanTransferDescription,
     };
 }
 
@@ -61,6 +67,10 @@ public class UpdateBranchPaymentSettingsCommand : IRequest<Result<BranchPaymentS
     public string BankName { get; set; } = string.Empty;
     /// <summary>Masa QR sayfasında "IBAN ile öde"; geçerli IBAN ve hesap sahibi olmadan açılamaz.</summary>
     public bool ShowIbanOnTable { get; set; }
+    /// <summary>İsteğe bağlı; IBAN gösterilen ekranlarda müşteriye/personele görünen not.</summary>
+    public string IbanPaymentNote { get; set; } = string.Empty;
+    /// <summary>İsteğe bağlı havale açıklaması şablonu; {masa} ve {siparis} ekranda doldurulur.</summary>
+    public string IbanTransferDescription { get; set; } = string.Empty;
 }
 
 public class UpdateBranchPaymentSettingsCommandValidator : AbstractValidator<UpdateBranchPaymentSettingsCommand>
@@ -86,6 +96,14 @@ public class UpdateBranchPaymentSettingsCommandValidator : AbstractValidator<Upd
         RuleFor(x => x.ShowIbanOnTable)
             .Must((command, show) => !show || (TurkishIban.IsValid(command.Iban) && !string.IsNullOrWhiteSpace(command.AccountHolderName)))
             .WithMessage("QR menüde göstermek için önce geçerli bir IBAN ve hesap sahibi girin.");
+
+        RuleFor(x => x.IbanPaymentNote)
+            .Must(v => (v?.Trim().Length ?? 0) <= Branch.IbanPaymentNoteMaxLength)
+            .WithMessage($"Ödeme notu en fazla {Branch.IbanPaymentNoteMaxLength} karakter olabilir.");
+
+        RuleFor(x => x.IbanTransferDescription)
+            .Must(v => (v?.Trim().Length ?? 0) <= Branch.IbanTransferDescriptionMaxLength)
+            .WithMessage($"Havale açıklaması en fazla {Branch.IbanTransferDescriptionMaxLength} karakter olabilir.");
     }
 }
 
@@ -102,6 +120,7 @@ public class UpdateBranchPaymentSettingsCommandHandler(IAppDbContext db, ICurren
         {
             branch.SetIban(request.Iban, request.AccountHolderName, request.BankName);
             branch.SetShowIbanOnTable(request.ShowIbanOnTable);
+            branch.SetIbanNotes(request.IbanPaymentNote, request.IbanTransferDescription);
         }
         catch (DomainException ex)
         {

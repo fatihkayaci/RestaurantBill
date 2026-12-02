@@ -47,6 +47,11 @@ public class RestaurantBillDbContext : DbContext, IAppDbContext
     public DbSet<CustomerPhoneVerification> CustomerPhoneVerifications { get; set; }
     public DbSet<ContactMessage> ContactMessages { get; set; }
     public DbSet<StockImage> StockImages { get; set; }
+    // Gelir & Gider (kayıt + rapor; kasaya dokunmaz).
+    public DbSet<FinanceCategory> FinanceCategories { get; set; }
+    public DbSet<FinanceEntry> FinanceEntries { get; set; }
+    public DbSet<FinanceRecurring> FinanceRecurrings { get; set; }
+    public DbSet<FinanceRecurringOccurrence> FinanceRecurringOccurrences { get; set; }
 
     // Platform paneli (yönetici sistemi, restoran tablolarından ayrı).
     public DbSet<PlatformAdmin> PlatformAdmins { get; set; }

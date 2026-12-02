@@ -40,6 +40,10 @@ public interface IAppDbContext
     DbSet<CustomerPhoneVerification> CustomerPhoneVerifications { get; }
     DbSet<ContactMessage> ContactMessages { get; }
     DbSet<StockImage> StockImages { get; }
+    DbSet<FinanceCategory> FinanceCategories { get; }
+    DbSet<FinanceEntry> FinanceEntries { get; }
+    DbSet<FinanceRecurring> FinanceRecurrings { get; }
+    DbSet<FinanceRecurringOccurrence> FinanceRecurringOccurrences { get; }
 
     DbSet<PlatformAdmin> PlatformAdmins { get; }
     DbSet<PlatformAdminSession> PlatformAdminSessions { get; }

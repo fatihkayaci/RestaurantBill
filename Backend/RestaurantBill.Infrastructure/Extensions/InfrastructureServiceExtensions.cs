@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using RestaurantBill.Application.Common;
 using RestaurantBill.Application.Features.DataManagement;
 using RestaurantBill.Application.Features.Delivery.Staff;
+using RestaurantBill.Application.Features.Finance;
 using RestaurantBill.Application.Features.Orders.Overdue;
 using RestaurantBill.Application.Interfaces;
 using RestaurantBill.Infrastructure.Monitoring;
@@ -51,6 +52,10 @@ namespace RestaurantBill.Infrastructure.Extensions
             services.AddHostedService<OverdueOrderItemAlertService>();
             services.AddHostedService<DeliveryAutoRejectService>();
             services.AddHostedService<CompanyPurgeService>();
+
+            // Gelir & Gider tekrarlayan kalemleri: vade üretimi (sayfa açılışında da çalışır) ve günlük arka plan servisi.
+            services.AddScoped<FinanceRecurringGenerator>();
+            services.AddHostedService<FinanceRecurringService>();
 
             // Platform paneli izleme: hata/yavaş istek kuyruğu (tek örnek), toplu yazıcı ve günlük temizlik.
             services.TryAddSingleton<MonitoringQueue>();
