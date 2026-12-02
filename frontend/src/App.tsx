@@ -1,8 +1,9 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from './components/ui/sonner';
 import PrivateRoute from './components/PrivateRoute';
 import OwnerCompanyRoute from './components/OwnerCompanyRoute';
-import { getTenantSlug } from './lib/tenant';
+import { getTenantSlug, isPlatformHost } from './lib/tenant';
 
 import LoginPage from './pages/LoginPage';
 import LandingPage from './pages/landing/LandingPage';
@@ -66,6 +67,9 @@ import ContactMessagesPage from './pages/admin/ContactMessagesPage';
 import DeliveryOrderRoute from './pages/public/DeliveryOrderRoute';
 import DeliveryTrackingPage from './pages/public/DeliveryTrackingPage';
 import NotFoundPage from './pages/public/NotFoundPage';
+
+// Platform paneli ayrı parça olarak yüklenir: restoran ekranlarının paketine girmez.
+const PlatformApp = lazy(() => import('./pages/platform/PlatformApp'));
 
 function App() {
     return (
@@ -163,6 +167,19 @@ function App() {
                 <Route path="/masa/:tableId" element={<ClosedRestaurantGate><TableOrderPage /></ClosedRestaurantGate>} />
                 <Route path="/siparis" element={<ClosedRestaurantGate><DeliveryOrderRoute /></ClosedRestaurantGate>} />
                 <Route path="/siparis/takip/:token" element={<ClosedRestaurantGate><DeliveryTrackingPage /></ClosedRestaurantGate>} />
+
+                {/* Platform yönetim paneli: yalnızca ana alan adında (sophram.com/platform; yerelde localhost/platform, dev slug olsa da).
+                    Restoran alt alan adında rota hiç tanımlanmaz; /platform orada 404'e düşer. */}
+                {isPlatformHost() && (
+                    <Route
+                        path="/platform/*"
+                        element={
+                            <Suspense fallback={<div role="status" className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground">Yükleniyor...</div>}>
+                                <PlatformApp />
+                            </Suspense>
+                        }
+                    />
+                )}
 
                 {/* Bulunamayan adres (ör. /qr, eksik masa adresi): boş ekran yerine 404 ve "Ana sayfaya dön". */}
                 <Route path="*" element={<NotFoundPage />} />

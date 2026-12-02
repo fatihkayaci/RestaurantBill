@@ -488,3 +488,15 @@ html.theme-transition *::after {
   .qr-pop, .qr-toast { animation: none; }
   .qr-cart-bump { animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--site-accent) 28%, transparent), 0 14px 30px -12px rgba(0, 0, 0, 0.45); }
 }
+
+/* Platform paneli (/platform, PlatformApp html'e "platform-ui" ekler): okunurluk için Inter + JetBrains Mono.
+   Katmansız kural: @theme inline font sınıflarını sabit değere çevirdiği için değişkenle değil, sınıfla ezilir.
+   Önce panelde deneniyor; beğenilirse personel ekranlarına da taşınacak. Marka yazısı (font-serif) değişmez. */
+html.platform-ui,
+html.platform-ui body,
+html.platform-ui .font-sans {
+  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+}
+html.platform-ui .font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+}

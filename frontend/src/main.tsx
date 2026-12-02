@@ -6,6 +6,10 @@ import './index.css'
 import App from './App.tsx'
 import ThemeTransition from './components/ThemeTransition'
 import ErrorBoundary from './components/ErrorBoundary'
+import { installClientErrorReporting } from './lib/clientErrorReporter'
+
+// Yakalanmayan tarayıcı hataları (window.onerror, unhandledrejection) arka uca bildirilir.
+installClientErrorReporting()
 
 // Veri yönlendiricisi: tüm rotalar App içindeki <Routes>'ta; tek "*" rotası yeterli. useBlocker (kaydedilmemiş
 // değişiklik varken sayfadan çıkma onayı, Ayarlar) yalnızca veri yönlendiricisinde çalışır. Hata sınırı rotanın içinde:
