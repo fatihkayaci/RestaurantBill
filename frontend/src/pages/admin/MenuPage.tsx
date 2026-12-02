@@ -10,7 +10,7 @@ import StockImagePickerModal from "@/features/stockImages/components/StockImageP
 import type { StockImage } from "@/features/stockImages/api/stockImageService";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { X, Check, Pencil, Image as ImageIcon, Images, Upload, Crop, UtensilsCrossed, Trash2 } from 'lucide-react';
+import { X, Check, Plus, Pencil, Image as ImageIcon, Images, Upload, Crop, UtensilsCrossed, Trash2 } from 'lucide-react';
 import { EmptyState, SearchEmptyState } from '@/components/ui/empty-state';
 import { SuggestedChips } from '@/components/ui/suggested-chips';
 import { CATEGORY_SUGGESTIONS } from '@/features/categories/constants';
@@ -18,7 +18,14 @@ import { cn } from "@/lib/utils";
 import axios from "axios";
 import { formatPrice } from '@/lib/format';
 import { Switch } from '@/components/ui/switch';
-import { Modal, ModalTitle } from '@/components/ui/modal';
+import { Modal, ModalFooter, ModalHeader, ModalPanel } from '@/components/ui/modal';
+import { PageHeader } from '@/components/ui/page-header';
+import { Chip, chipVariants } from '@/components/ui/chip';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { QueryState } from '@/components/ui/query-state';
+import { SkeletonCards } from '@/components/ui/skeleton';
+import { useLoader } from '@/lib/useLoader';
 import { inputClass, labelClass } from '@/lib/formStyles';
 import { getApiErrorMessage } from '@/lib/apiError';
 import { SortModeButton } from '@/components/dnd/SortMode';
@@ -50,13 +57,14 @@ function profitHint(price: number, cost: number): { text: string; isLoss: boolea
 export default function Menu() {
     const [products, setProducts] = useState<ProductWithCost[]>([]);
     const [categories, setCategories] = useState<Category[]>([]);
-    const [loaded, setLoaded] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState<string | 'all'>('all');
     const [sorting, setSorting] = useState(false);
 
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editProduct, setEditProduct] = useState<ProductWithCost | null>(null);
     const [form, setForm] = useState({ ...EMPTY_FORM });
+    // Pencere açıldığındaki form: değişiklik varsa dışarı tıklama / Escape pencereyi kapatmaz (bilgi kaybolmasın).
+    const [initialForm, setInitialForm] = useState({ ...EMPTY_FORM });
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
     const [isSaving, setIsSaving] = useState(false);
     const [cropSource, setCropSource] = useState<{ src: string; revokeOnClose: boolean } | null>(null);
@@ -92,12 +100,15 @@ export default function Menu() {
         count: products.filter(p => p.categoryId === cat.id).length,
     }));
 
-    useEffect(() => {
-        Promise.all([
-            productService.getProductsWithCost().then(setProducts),
-            categoryService.getCategories().then(setCategories),
-        ]).catch(console.error).finally(() => setLoaded(true));
-    }, []);
+    // Hata yutulmaz: istek başarısızsa "Henüz yemek yok" değil, hata kutusu + Tekrar dene görünür.
+    const load = useLoader(async () => {
+        const [productList, categoryList] = await Promise.all([
+            productService.getProductsWithCost(),
+            categoryService.getCategories(),
+        ]);
+        setProducts(productList);
+        setCategories(categoryList);
+    });
 
     useEffect(() => {
         // Close the inline tax-rate editor whenever the selected category changes.
@@ -173,6 +184,7 @@ export default function Menu() {
     const openCreateModal = () => {
         setEditProduct(null);
         setForm({ ...EMPTY_FORM });
+        setInitialForm({ ...EMPTY_FORM });
         setFieldErrors({});
         clearPendingImage();
         setIsModalOpen(true);
@@ -180,14 +192,16 @@ export default function Menu() {
 
     const openEditModal = (product: ProductWithCost) => {
         setEditProduct(product);
-        setForm({
+        const productForm = {
             name: product.name, price: product.price, cost: product.cost, categoryId: product.categoryId, isActive: product.isActive, id: product.id,
             description: product.description ?? '', isFeatured: product.isFeatured ?? false, isNew: product.isNew ?? false,
             prepMinutes: product.prepMinutes != null ? String(product.prepMinutes) : '',
             useCategoryTax: product.taxRate == null,
             taxRate: product.taxRate != null ? String(product.taxRate) : '',
             allergens: product.allergens ?? 0, dietTags: product.dietTags ?? 0,
-        });
+        };
+        setForm(productForm);
+        setInitialForm(productForm);
         setFieldErrors({});
         clearPendingImage();
         setIsModalOpen(true);
@@ -419,24 +433,24 @@ export default function Menu() {
         }
     };
 
+    const formDirty = isModalOpen && (
+        JSON.stringify(form) !== JSON.stringify(initialForm) || pendingImage !== null || pendingStock !== null
+    );
+
     const header = (
-        <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-                <h1 className="text-2xl font-serif font-bold text-foreground">Yemeklerimiz</h1>
-                <p className="text-sm text-muted-foreground mt-0.5">{activeCount} aktif ürün</p>
-            </div>
-            <div className="flex items-center gap-2">
+        <PageHeader
+            title="Yemeklerimiz"
+            description={load.status === 'ready' ? `${activeCount} aktif ürün` : undefined}
+            actions={<>
                 {categories.length > 0 && <SortModeButton active={sorting} onToggle={() => setSorting(v => !v)} />}
                 {!sorting && (
-                    <button
-                        onClick={openCreateModal}
-                        className="flex items-center gap-1.5 bg-rb-gold hover:opacity-90 text-rb-gold-foreground text-sm font-medium px-4 py-2 rounded-lg transition-colors"
-                    >
-                        + Ürün Ekle
-                    </button>
+                    <Button variant="primary" size="lg" onClick={openCreateModal} className="px-4">
+                        <Plus aria-hidden="true" />
+                        Ürün Ekle
+                    </Button>
                 )}
-            </div>
-        </div>
+            </>}
+        />
     );
 
     // Sıralama modu: kartlar ve düzenleme düğmeleri yerine sürüklenebilir kategori/ürün listeleri.
@@ -494,7 +508,7 @@ export default function Menu() {
                                             if (e.key === 'Enter') saveBannerTaxRate(activeCat);
                                             if (e.key === 'Escape') cancelBannerTaxRateEdit();
                                         }}
-                                        className="w-24 px-3 py-1.5 rounded-full text-sm border border-rb-accent bg-background text-foreground focus:outline-none"
+                                        className="w-24 px-3 py-1.5 rounded-full text-sm border border-ring bg-field text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
                                     />
                                 )}
                                 <button
@@ -561,19 +575,11 @@ export default function Menu() {
                 />
             )}
 
-            {/* Category Pills */}
-            <div className="flex gap-2 flex-wrap">
-                <button
-                    onClick={() => setSelectedCategory('all')}
-                    className={cn(
-                        "px-4 py-1.5 rounded-full text-sm font-medium transition-colors",
-                        selectedCategory === 'all'
-                            ? "bg-rb-accent text-rb-accent-foreground"
-                            : "border border-border text-muted-foreground hover:text-foreground"
-                    )}
-                >
-                    Tümü ({products.length})
-                </button>
+            {/* Kategori çipleri: veri gelmeden "Tümü 0" görünmesin. */}
+            {load.status === 'ready' && <div className="flex gap-2 flex-wrap">
+                <Chip selected={selectedCategory === 'all'} count={products.length} onClick={() => setSelectedCategory('all')}>
+                    Tümü
+                </Chip>
                 {categoryCounts.map(({ category: cat, count }) => (
                     editCategory?.id === cat.id ? (
                         <div key={cat.id} className="flex items-center gap-1.5">
@@ -585,7 +591,7 @@ export default function Menu() {
                                     if (e.key === 'Enter') handleSaveCategory();
                                     if (e.key === 'Escape') cancelCategoryEdit();
                                 }}
-                                className="px-4 py-1.5 rounded-full text-sm border border-rb-accent bg-background text-foreground focus:outline-none w-40"
+                                className="px-4 py-1.5 rounded-full text-sm border border-ring bg-field text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30 w-40"
                             />
                             <button
                                 onClick={handleSaveCategory}
@@ -602,24 +608,26 @@ export default function Menu() {
                             </button>
                         </div>
                     ) : (
+                        // Çip + düzenle/sil: görünüm Chip ile aynı (chipVariants), içinde üç ayrı düğme.
                         <div
                             key={cat.id}
-                            className={cn(
-                                "flex items-center gap-1 pl-4 pr-1.5 py-1 rounded-full text-sm font-medium transition-colors",
-                                selectedCategory === cat.id
-                                    ? "bg-rb-accent text-rb-accent-foreground"
-                                    : "border border-border text-muted-foreground hover:text-foreground"
-                            )}
+                            className={cn(chipVariants({ selected: selectedCategory === cat.id }), "gap-0.5 pr-1 pl-0")}
                         >
-                            <button onClick={() => setSelectedCategory(cat.id)} className="py-0.5">
-                                {cat.name} ({count})
+                            <button
+                                type="button"
+                                aria-pressed={selectedCategory === cat.id}
+                                onClick={() => setSelectedCategory(cat.id)}
+                                className="flex h-full items-center gap-1.5 rounded-full pl-3.5 pr-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                            >
+                                {cat.name}
+                                <span className={cn("tabular-nums", selectedCategory === cat.id ? "opacity-75" : "text-muted-foreground")}>{count}</span>
                             </button>
                             <button
                                 onClick={() => startEditCategory(cat)}
                                 aria-label={`${cat.name} kategorisini düzenle`}
                                 className={cn(
-                                    "p-1 rounded-full transition-colors",
-                                    selectedCategory === cat.id ? "hover:bg-white/20" : "hover:bg-muted"
+                                    "flex size-7 items-center justify-center rounded-full transition-colors",
+                                    selectedCategory === cat.id ? "hover:bg-background/20" : "hover:bg-muted"
                                 )}
                             >
                                 <Pencil className="h-3 w-3" />
@@ -628,8 +636,8 @@ export default function Menu() {
                                 onClick={() => setCategoryDeleteTargetId(cat.id)}
                                 aria-label={`${cat.name} kategorisini sil`}
                                 className={cn(
-                                    "p-1 rounded-full transition-colors",
-                                    selectedCategory === cat.id ? "hover:bg-white/20" : "hover:bg-muted"
+                                    "flex size-7 items-center justify-center rounded-full transition-colors",
+                                    selectedCategory === cat.id ? "hover:bg-background/20" : "hover:bg-muted"
                                 )}
                             >
                                 <Trash2 className="h-3 w-3" />
@@ -648,7 +656,7 @@ export default function Menu() {
                                 if (e.key === 'Escape') cancelCategoryEdit();
                             }}
                             placeholder="Kategori adı..."
-                            className="px-4 py-1.5 rounded-full text-sm border border-rb-accent bg-background text-foreground focus:outline-none w-40"
+                            className="px-4 py-1.5 rounded-full text-sm border border-ring bg-field text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30 w-40"
                         />
                         <button
                             onClick={handleSaveCategory}
@@ -665,14 +673,12 @@ export default function Menu() {
                         </button>
                     </div>
                 ) : (
-                    <button
-                        onClick={startAddCategory}
-                        className="px-4 py-1.5 rounded-full text-sm font-medium border border-dashed border-border text-muted-foreground hover:text-foreground hover:border-foreground/40 transition-colors"
-                    >
-                        + Kategori Ekle
-                    </button>
+                    <Chip onClick={startAddCategory} className="border-dashed">
+                        <Plus aria-hidden="true" />
+                        Kategori Ekle
+                    </Chip>
                 )}
-            </div>
+            </div>}
 
             {categories.length > 0 && (
                 <SuggestedChips
@@ -694,7 +700,12 @@ export default function Menu() {
             )}
 
             {/* Kartlar */}
-            {!loaded ? null : products.length === 0 ? (
+            <QueryState
+                state={load}
+                errorTitle="Menü yüklenemedi"
+                loading={<SkeletonCards count={8} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" cardClassName="h-72" />}
+            >
+            {() => products.length === 0 ? (
                 <EmptyState
                     icon={UtensilsCrossed}
                     title={categories.length === 0 ? 'Önce bir kategori oluştur' : 'Henüz yemek yok'}
@@ -722,7 +733,7 @@ export default function Menu() {
             ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                     {filteredProducts.map(product => (
-                        <div key={product.id} className="flex h-full flex-col gap-3 rounded-xl border border-border bg-card p-4">
+                        <Card key={product.id} className="h-full">
                             <div className="aspect-video rounded-lg bg-muted flex items-center justify-center overflow-hidden">
                                 {product.imageUrl ? (
                                     <img
@@ -738,7 +749,7 @@ export default function Menu() {
 
                             <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0">
-                                    <p className="font-semibold text-foreground text-sm">{product.name}</p>
+                                    <p className="text-body font-semibold text-foreground">{product.name}</p>
                                     <p className="text-xs text-muted-foreground truncate">{product.categoryName}</p>
                                     {(product.prepMinutes != null || product.taxRate != null) && (
                                         <p className="text-xs text-muted-foreground truncate">
@@ -750,24 +761,19 @@ export default function Menu() {
                                     )}
                                 </div>
                                 <div className="flex items-center gap-1.5 shrink-0">
-                                    {product.isOutOfStock && (
-                                        <span className="px-2 py-0.5 rounded-full text-xs font-bold tracking-wide uppercase bg-rb-red-bg text-rb-red">
-                                            Tükendi
-                                        </span>
-                                    )}
-                                    <span className={cn(
-                                        "px-2 py-0.5 rounded-full text-xs font-bold tracking-wide uppercase",
-                                        product.isActive ? "bg-rb-green-bg text-rb-green" : "bg-muted text-muted-foreground"
-                                    )}>
+                                    {product.isOutOfStock && <Badge variant="danger">Tükendi</Badge>}
+                                    <Badge variant={product.isActive ? 'success' : 'neutral'}>
                                         {product.isActive ? 'Aktif' : 'Pasif'}
-                                    </span>
-                                    <button
+                                    </Badge>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
                                         onClick={() => openEditModal(product)}
                                         aria-label={`${product.name} ürününü düzenle`}
-                                        className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                                        className="text-muted-foreground"
                                     >
-                                        <Pencil className="h-3.5 w-3.5" />
-                                    </button>
+                                        <Pencil className="size-3.5" aria-hidden="true" />
+                                    </Button>
                                 </div>
                             </div>
 
@@ -775,7 +781,7 @@ export default function Menu() {
                                 olsa da olmasa da aynı satırdaki kartlarda fiyat ve çizgi hizalı kalır. */}
                             <div className="mt-auto space-y-3">
                                 <div className="flex items-baseline justify-between gap-2">
-                                    <p className="text-lg font-bold text-foreground">{formatPrice(product.price)} ₺</p>
+                                    <p className="text-title font-bold tabular-nums text-foreground">{formatPrice(product.price)} ₺</p>
                                     {(() => {
                                         const hint = profitHint(product.price, product.cost);
                                         return hint && (
@@ -799,31 +805,27 @@ export default function Menu() {
                                         aria-label={`${product.name}: tükendi`}
                                         label={<span className="text-xs text-muted-foreground">Tükendi</span>}
                                     />
-                                    <button
+                                    <Button
+                                        variant="destructive"
+                                        size="sm"
                                         onClick={() => setDeleteTargetId(product.id)}
-                                        className="text-xs px-3 py-1.5 rounded-lg border border-border text-muted-foreground hover:text-destructive hover:border-destructive/40 transition-colors shrink-0"
+                                        aria-label={`${product.name} ürününü sil`}
                                     >
                                         Sil
-                                    </button>
+                                    </Button>
                                 </div>
                             </div>
-                        </div>
+                        </Card>
                     ))}
                 </div>
             )}
+            </QueryState>
 
             {/* Modal */}
             {isModalOpen && (
-                <Modal onClose={closeModal} overlayClassName="bg-black/40 backdrop-blur-sm">
-                    <div className="relative bg-white dark:bg-[#26221e] rounded-2xl shadow-xl w-full max-w-md mx-4 flex flex-col overflow-hidden max-h-[calc(100dvh-2rem)] sm:max-h-[90dvh]">
-                        <div className="shrink-0 px-6 pt-6 pb-4 border-b border-border flex items-center justify-between">
-                            <ModalTitle className="text-xl font-bold text-foreground">
-                                {editProduct ? 'Ürünü Düzenle' : 'Ürün Ekle'}
-                            </ModalTitle>
-                            <button onClick={closeModal} className="text-muted-foreground hover:text-foreground transition-colors">
-                                <X className="h-5 w-5" />
-                            </button>
-                        </div>
+                <Modal onClose={closeModal} dirty={formDirty || isSaving} overlayClassName="bg-black/40 backdrop-blur-sm">
+                    <ModalPanel size="xl" className="sm:max-h-[90dvh]">
+                        <ModalHeader title={editProduct ? 'Ürünü Düzenle' : 'Ürün Ekle'} onClose={closeModal} closeDisabled={isSaving} />
 
                         <form onSubmit={handleSubmit} className="min-h-0 flex-1 overflow-y-auto px-6 py-5 space-y-4">
                             <div>
@@ -848,7 +850,7 @@ export default function Menu() {
                                 <div className="flex items-center gap-3 mt-2">
                                     <label
                                         htmlFor="product-image-input"
-                                        className="inline-flex items-center gap-1.5 text-xs font-medium text-rb-accent hover:opacity-80 cursor-pointer transition-opacity"
+                                        className="inline-flex items-center gap-1.5 text-xs font-medium text-rb-gold hover:opacity-80 cursor-pointer transition-opacity"
                                     >
                                         <Upload className="h-3.5 w-3.5" />
                                         {(pendingImage ?? pendingStock ?? editProduct?.imageUrl) ? 'Farklı görsel yükle' : 'Görsel seç'}
@@ -856,7 +858,7 @@ export default function Menu() {
                                     <button
                                         type="button"
                                         onClick={() => setIsStockPickerOpen(true)}
-                                        className="inline-flex items-center gap-1.5 text-xs font-medium text-rb-accent hover:opacity-80 transition-opacity"
+                                        className="inline-flex items-center gap-1.5 text-xs font-medium text-rb-gold hover:opacity-80 transition-opacity"
                                     >
                                         <Images className="h-3.5 w-3.5" />
                                         Hazır görsellerden seç
@@ -1054,7 +1056,6 @@ export default function Menu() {
                                 hint="Müşteri menüsünde uyarı olarak görünür. Emin olmadığınız alerjeni işaretleyin."
                                 options={ALLERGENS}
                                 value={form.allergens}
-                                tone="warn"
                                 onChange={allergens => setForm({ ...form, allergens })}
                             />
                             <DietaryChips
@@ -1062,30 +1063,19 @@ export default function Menu() {
                                 hint="Yalnız gerçekten sağlıyorsa işaretleyin. Acılı bir bilgi etiketidir."
                                 options={DIET_TAGS}
                                 value={form.dietTags}
-                                tone="ok"
                                 onChange={dietTags => setForm({ ...form, dietTags })}
                             />
                         </form>
 
-                        <div className="shrink-0 px-6 py-4 border-t border-border flex items-center justify-end gap-3">
-                            <button
-                                type="button"
-                                onClick={closeModal}
-                                disabled={isSaving}
-                                className="px-4 py-2 text-sm rounded-lg border border-border text-foreground hover:bg-muted transition-colors disabled:opacity-50"
-                            >
+                        <ModalFooter>
+                            <Button variant="secondary" size="lg" onClick={closeModal} disabled={isSaving} className="px-4">
                                 İptal
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleSubmit}
-                                disabled={isSaving}
-                                className="px-4 py-2 text-sm rounded-lg bg-rb-gold hover:opacity-90 text-rb-gold-foreground font-medium transition-colors disabled:opacity-50"
-                            >
+                            </Button>
+                            <Button variant="primary" size="lg" onClick={handleSubmit} loading={isSaving} className="px-4">
                                 {isSaving ? 'Kaydediliyor...' : 'Kaydet'}
-                            </button>
-                        </div>
-                    </div>
+                            </Button>
+                        </ModalFooter>
+                    </ModalPanel>
                 </Modal>
             )}
 
@@ -1118,7 +1108,7 @@ export default function Menu() {
                     <AlertDialogFooter>
                         <AlertDialogCancel>İptal</AlertDialogCancel>
                         {!productDeleteError && (
-                            <Button variant="destructive" onClick={handleDelete}>Sil</Button>
+                            <Button variant="danger" onClick={handleDelete}>Sil</Button>
                         )}
                     </AlertDialogFooter>
                 </AlertDialogContent>
@@ -1136,7 +1126,7 @@ export default function Menu() {
                     <AlertDialogFooter>
                         <AlertDialogCancel>İptal</AlertDialogCancel>
                         {!categoryDeleteError && (
-                            <Button variant="destructive" onClick={handleDeleteCategory}>Sil</Button>
+                            <Button variant="danger" onClick={handleDeleteCategory}>Sil</Button>
                         )}
                     </AlertDialogFooter>
                 </AlertDialogContent>
@@ -1146,12 +1136,11 @@ export default function Menu() {
 }
 
 // Ürün formunda sabit listeden çoklu seçim: "İçerir" (alerjen uyarısı) ve "Uygun" (iddia) iki ayrı grup.
-function DietaryChips({ legend, hint, options, value, tone, onChange }: {
+function DietaryChips({ legend, hint, options, value, onChange }: {
     legend: string;
     hint: string;
     options: readonly DietaryOption[];
     value: number;
-    tone: 'warn' | 'ok';
     onChange: (value: number) => void;
 }) {
     const selected = flagsToLabel(value, options);
@@ -1163,14 +1152,11 @@ function DietaryChips({ legend, hint, options, value, tone, onChange }: {
                 {options.map(o => {
                     const on = (value & o.value) !== 0;
                     return (
-                        <button key={o.value} type="button" aria-pressed={on} title={o.hint}
-                            onClick={() => onChange(toggleFlag(value, o.value))}
-                            className={cn('min-h-9 rounded-full border px-3 text-xs font-semibold transition-colors',
-                                on
-                                    ? tone === 'warn' ? 'border-rb-amber bg-rb-amber-bg text-rb-amber' : 'border-rb-green bg-rb-green-bg text-rb-green'
-                                    : 'border-border text-muted-foreground hover:bg-muted hover:text-foreground')}>
+                        <Chip key={o.value} size="sm" selected={on} title={o.hint}
+                            onClick={() => onChange(toggleFlag(value, o.value))}>
+                            {on && <Check className="size-3.5" aria-hidden="true" />}
                             {o.label}
-                        </button>
+                        </Chip>
                     );
                 })}
             </div>
