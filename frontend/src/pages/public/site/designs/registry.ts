@@ -37,6 +37,7 @@ import SophraReservation from './sophra/SophraReservation';
 import { SophraFooter, SophraHeader } from './sophra/SophraFrame';
 import { renkliLayout } from './renkli';
 import { sadeLayout } from './sade';
+import { sicakLayout } from './sicak';
 
 // Tasarım kaydı: bir tasarımın KENDİ düzeni (sayfa bileşenleri, üst menü, alt bilgi, akış giydirmesi) tek yerde.
 // Yazılmayan her parça ortak bileşene düşer (Renkli/Sade/Sıcak'ın paylaştığı düzen): tasarım yalnız değiştirdiğini yazar.
@@ -98,6 +99,7 @@ const LAYOUTS: Partial<Record<SiteDesignKey, () => LayoutParts>> = {
     // Renkli, Sade ve Sıcak: kendi klasörlerindeki index.ts düzeni verir (yazılmayan parça ortak bileşene düşer).
     renkli: () => renkliLayout(),
     sade: () => sadeLayout(),
+    sicak: () => sicakLayout(),
 };
 
 /** Tasarımın düzeni: kendi bileşenleri + veri özellikleri. Boş/bilinmeyen tasarım = varsayılan (yalnız ortak bileşenler). */
