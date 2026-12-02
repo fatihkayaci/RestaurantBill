@@ -37,7 +37,6 @@ import AdminLayout from './pages/admin/Layout';
 import StaffPage from './pages/admin/StaffPage';
 import TablesPage from './pages/admin/TablesPage';
 import MenuPage from './pages/admin/MenuPage';
-import SetMenusPage from './pages/admin/SetMenusPage';
 import CashRegistersPage from './pages/admin/CashRegistersPage';
 import ShiftsPage from './pages/admin/ShiftsPage';
 import ProfilePage from './pages/admin/ProfilePage';
@@ -126,7 +125,8 @@ function App() {
                     <Route path="audit-log" element={<PrivateRoute allowedRoles={["Owner"]}><OwnerAuditLogPage /></PrivateRoute>} />
                     <Route path="overview" element={<OverViewPage />} />
                     <Route path="menu" element={<MenuPage />} />
-                    <Route path="set-menus" element={<SetMenusPage />} />
+                    {/* Set menüler "Yemeklerimiz"in sekmesi oldu; eski adres oraya yönlenir. */}
+                    <Route path="set-menus" element={<Navigate to="/admin/menu?sekme=set-menuler" replace />} />
                     <Route path="staff" element={<StaffPage />} />
                     <Route path="tables" element={<TablesPage />} />
                     <Route path="cash-registers" element={<CashRegistersPage />} />

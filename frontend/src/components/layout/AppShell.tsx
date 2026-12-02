@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FocusEvent, type MouseEvent } from 'r
 import type { LucideIcon } from 'lucide-react';
 import {
     House, UtensilsCrossed, Users, LayoutGrid, Wallet, Clock, BarChart3, Settings, Briefcase,
-    UserCog, Palette, History, CalendarCheck, Globe, Menu, X, PanelLeftClose, PanelLeftOpen, Layers, Bike, MessageSquareText, ChevronDown, Trash2, Landmark,
+    UserCog, Palette, History, CalendarCheck, Globe, Menu, X, PanelLeftClose, PanelLeftOpen, Bike, MessageSquareText, ChevronDown, Trash2, Landmark,
 } from 'lucide-react';
 import { authService } from '@/features/auth/api/authService';
 import { userService } from '@/features/users/api/userService';
@@ -37,23 +37,22 @@ interface NavSection { key: string; label: string; icon: LucideIcon; items: NavI
 
 // Şube modu: Admin ve (bir şube seçmiş) Owner aynı menüyü görür.
 // Profil listede yok: kenar çubuğunun altındaki kullanıcı satırında ve üst bardaki kullanıcı düğmesinde duruyor.
+// En sık açılan iki ekran (Masalar, Online siparişler) grupsuz, Genel Bakış'ın hemen altında. Set menüler
+// "Yemeklerimiz"in sekmesi olduğu için Menü grubu tek öğeye indi; o da üst düzey bağlantı.
 const branchTop: NavItem[] = [
     { to: '/admin/overview', icon: House, label: 'Genel Bakış' },
+    { to: '/admin/tables', icon: LayoutGrid, label: 'Masalar' },
+    { to: '/admin/online-orders', icon: Bike, label: 'Online siparişler' },
+    { to: '/admin/menu', icon: UtensilsCrossed, label: 'Yemeklerimiz' },
 ];
 
 const branchSections: NavSection[] = [
     { key: 'operasyon', label: 'Operasyon', icon: LayoutGrid, items: [
-        { to: '/admin/tables', icon: LayoutGrid, label: 'Masalar' },
         { to: '/admin/reservations', icon: CalendarCheck, label: 'Rezervasyonlar' },
-        { to: '/admin/online-orders', icon: Bike, label: 'Online siparişler' },
         { to: '/admin/cash-registers', icon: Wallet, label: 'Kasalar' },
         { to: '/admin/shifts', icon: Clock, label: 'Vardiyalar' },
         // Şube modunda yalnız bu şubenin mesajları; bütün şubeler sahibin "Tümü" menüsünde.
         { to: '/admin/contact-messages', icon: MessageSquareText, label: 'Şikayet ve Öneriler', badge: 'unreadContactMessages' },
-    ] },
-    { key: 'menu', label: 'Menü', icon: UtensilsCrossed, items: [
-        { to: '/admin/menu', icon: UtensilsCrossed, label: 'Yemeklerimiz' },
-        { to: '/admin/set-menus', icon: Layers, label: 'Set menüler' },
     ] },
     { key: 'yonetim', label: 'Yönetim', icon: Briefcase, items: [
         { to: '/admin/staff', icon: Users, label: 'Çalışanlar' },

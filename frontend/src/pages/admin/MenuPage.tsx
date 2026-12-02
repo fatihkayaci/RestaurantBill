@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { productService } from "@/features/products/api/productService";
@@ -33,6 +33,8 @@ import { SortModeButton } from '@/components/dnd/SortMode';
 import MenuOrderPanel from './components/MenuOrderPanel';
 import CategoryAvailabilityModal from './components/CategoryAvailabilityModal';
 import { ALLERGENS, DIET_TAGS, flagsToLabel, toggleFlag, type DietaryOption } from '@/features/products/dietaryTags';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import SetMenusPage from './SetMenusPage';
 
 
 // Hazırlanma süresi ve KDV metin olarak tutulur: boş alan "yok / kategori varsayılanı" demektir.
@@ -61,7 +63,37 @@ function profitHint(price: number, cost: number): { text: string; isLoss: boolea
     };
 }
 
-export default function Menu() {
+// "Yemeklerimiz" iki sekme: ürünler ve set menüler. Sekme adreste (?sekme=set-menuler) tutulur; geri tuşu ve paylaşılan
+// bağlantı aynı sekmeyi açar. Eski /admin/set-menus adresi buraya yönlenir (App.tsx).
+type MenuTab = 'urunler' | 'set-menuler';
+
+export default function MenuPage() {
+    const [searchParams, setSearchParams] = useSearchParams();
+    const tab: MenuTab = searchParams.get('sekme') === 'set-menuler' ? 'set-menuler' : 'urunler';
+
+    // Sekme değişince adres yenilenir (push): geri tuşu önceki sekmeye döner. Ürün filtresi (?fotografsiz) sekmeyle düşer.
+    const changeTab = (value: string) => {
+        if (value === tab) return;
+        setSearchParams(value === 'set-menuler' ? { sekme: 'set-menuler' } : {});
+    };
+
+    const tabs = (
+        <Tabs value={tab} onValueChange={changeTab}>
+            <TabsList
+                variant="line"
+                aria-label="Yemeklerimiz bölümleri"
+                className="w-full justify-start border-b border-border group-data-horizontal/tabs:h-auto [&>[data-slot=tabs-trigger]]:h-10 [&>[data-slot=tabs-trigger]]:flex-none"
+            >
+                <TabsTrigger value="urunler" className="px-3 text-body">Ürünler</TabsTrigger>
+                <TabsTrigger value="set-menuler" className="px-3 text-body">Set menüler</TabsTrigger>
+            </TabsList>
+        </Tabs>
+    );
+
+    return tab === 'set-menuler' ? <SetMenusPage tabs={tabs} /> : <ProductsTab tabs={tabs} />;
+}
+
+function ProductsTab({ tabs }: { tabs: ReactNode }) {
     const [products, setProducts] = useState<ProductWithCost[]>([]);
     const [categories, setCategories] = useState<Category[]>([]);
     const [selectedCategory, setSelectedCategory] = useState<string | 'all'>('all');
@@ -475,6 +507,7 @@ export default function Menu() {
         return (
             <div className="space-y-5">
                 {header}
+                {tabs}
                 <MenuOrderPanel
                     categories={categories}
                     products={products}
@@ -489,6 +522,7 @@ export default function Menu() {
     return (
         <div className="space-y-5">
             {header}
+            {tabs}
 
             {/* Uygulanan KDV oranı + kategori ayarları */}
             {(() => {
@@ -845,11 +879,11 @@ export default function Menu() {
                                     );
                                 })()}
                                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                                    <Button variant="link" size="sm" className="px-0 text-label" onClick={() => imageInputRef.current?.click()}>
+                                    <Button variant="link" size="sm" className="text-label" onClick={() => imageInputRef.current?.click()}>
                                         <Upload aria-hidden="true" />
                                         {(pendingImage ?? pendingStock ?? editProduct?.imageUrl) ? 'Farklı görsel yükle' : 'Görsel seç'}
                                     </Button>
-                                    <Button variant="link" size="sm" className="px-0 text-label" onClick={() => setIsStockPickerOpen(true)}>
+                                    <Button variant="link" size="sm" className="text-label" onClick={() => setIsStockPickerOpen(true)}>
                                         <Images aria-hidden="true" />
                                         Hazır görsellerden seç
                                     </Button>

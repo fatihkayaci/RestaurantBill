@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Image as ImageIcon, Layers, Pencil, Plus, Star } from 'lucide-react';
 import { setMenuService } from '@/features/setMenus/api/setMenuService';
@@ -36,7 +36,8 @@ function slotSummary(menu: SetMenu): string[] {
 }
 
 // Set menüler ("Adana Menü"): sabit fiyatlı paketler. Siparişte tek satır, mutfakta içindeki ürünler ayrı ayrı.
-export default function SetMenusPage() {
+// Ayrı sayfa değil: "Yemeklerimiz"in (MenuPage) "Set menüler" sekmesi; tabs, başlığın altındaki sekme şeridi.
+export default function SetMenusPage({ tabs }: { tabs: ReactNode }) {
     const [menus, setMenus] = useState<SetMenu[]>([]);
     const [products, setProducts] = useState<ProductWithCost[]>([]);
     const [categories, setCategories] = useState<Category[]>([]);
@@ -122,8 +123,8 @@ export default function SetMenusPage() {
     return (
         <div className="space-y-5">
             <PageHeader
-                title="Set menüler"
-                description={ready ? `${activeCount} aktif menü` : undefined}
+                title="Yemeklerimiz"
+                description={ready ? `${activeCount} aktif set menü` : undefined}
                 actions={ready && (
                     <>
                         {menus.length > 1 && <SortModeButton active={sorting} onToggle={() => setSorting(v => !v)} />}
@@ -137,6 +138,7 @@ export default function SetMenusPage() {
                     </>
                 )}
             />
+            {tabs}
 
             {sorting && menus.length > 1 ? (
                 <div className="space-y-4">
