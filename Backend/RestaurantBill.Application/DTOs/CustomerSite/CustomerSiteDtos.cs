@@ -182,6 +182,10 @@ public class TableIbanPaymentDto
     public string WhatsappPhone { get; set; } = string.Empty;
     /// <summary>Gösterilen ve "Ara" ile aranan numara: WhatsApp numarası, yoksa şube telefonu; boş olabilir.</summary>
     public string Phone { get; set; } = string.Empty;
+    /// <summary>Yöneticinin ödeme notu (Ayarlar → Ödeme); boşsa sayfanın kendi açıklaması gösterilir.</summary>
+    public string PaymentNote { get; set; } = string.Empty;
+    /// <summary>Havale açıklaması şablonu; {masa} ve {siparis} sayfada doldurulur. Boşsa sayfanın otomatik açıklaması.</summary>
+    public string TransferDescription { get; set; } = string.Empty;
 
     /// <summary>Masa QR'ı: gösterim kapalıysa ya da IBAN geçersizse null.</summary>
     public static TableIbanPaymentDto? From(Branch branch) => branch.ShowsIbanOnTable ? ForPayment(branch) : null;
@@ -205,6 +209,8 @@ public class TableIbanPaymentDto
             BankName = branch.PaymentBankName,
             WhatsappPhone = whatsapp,
             Phone = whatsapp.Length > 0 ? whatsapp : branchPhone,
+            PaymentNote = branch.IbanPaymentNote,
+            TransferDescription = branch.IbanTransferDescription,
         };
     }
 

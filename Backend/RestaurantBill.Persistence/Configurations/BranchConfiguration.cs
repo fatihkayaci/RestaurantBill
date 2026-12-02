@@ -26,6 +26,14 @@ public class BranchConfiguration : IEntityTypeConfiguration<Branch>
             .HasMaxLength(Branch.PaymentBankNameMaxLength)
             .HasDefaultValue(string.Empty);
 
+        builder.Property(b => b.IbanPaymentNote)
+            .HasMaxLength(Branch.IbanPaymentNoteMaxLength)
+            .HasDefaultValue(string.Empty);
+
+        builder.Property(b => b.IbanTransferDescription)
+            .HasMaxLength(Branch.IbanTransferDescriptionMaxLength)
+            .HasDefaultValue(string.Empty);
+
         // Masa QR'ında "IBAN ile öde": restoran açmadıkça kapalı.
         builder.Property(b => b.ShowIbanOnTable)
             .HasDefaultValue(false);

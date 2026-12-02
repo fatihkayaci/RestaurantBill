@@ -16,6 +16,10 @@ export interface TableIbanPayment {
     whatsappPhone: string;
     /** Gösterilen ve "Ara" ile aranan numara; boş olabilir. */
     phone: string;
+    /** Yöneticinin ödeme notu; boşsa sayfanın kendi açıklaması. Eski sunucu göndermez. */
+    paymentNote?: string;
+    /** Havale açıklaması şablonu ({masa}, {siparis}); boşsa sayfanın otomatik açıklaması. Eski sunucu göndermez. */
+    transferDescription?: string;
 }
 
 /**

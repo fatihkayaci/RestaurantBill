@@ -20,3 +20,37 @@ export function isValidTrIban(value: string): boolean {
 export function formatIban(value: string): string {
     return normalizeIban(value).replace(/(.{4})/g, '$1 ').trim();
 }
+
+// Ayarlar → Ödeme'deki IBAN notları; sunucudaki Branch.IbanPaymentNoteMaxLength / IbanTransferDescriptionMaxLength ile aynı.
+export const IBAN_PAYMENT_NOTE_MAX = 300;
+export const IBAN_TRANSFER_DESCRIPTION_MAX = 140;
+
+/** Havale açıklaması şablonunun yer tutucuları: {masa} → masa adı, {siparis} (ya da {sipariş}) → sipariş numarası. */
+export const TRANSFER_PLACEHOLDERS = ['{masa}', '{siparis}'] as const;
+
+export interface TransferContext {
+    /** Masa adı; paket siparişte "Paket" gibi bir karşılık. Boş olabilir. */
+    masa?: string | null;
+    /** Sipariş numarası/kısa kodu ("ABC123", "12"). Boş olabilir. */
+    siparis?: string | null;
+}
+
+/** Şablon sipariş numarası bekliyor mu (paket siparişte numara gönderimden sonra belli olur). */
+export function templateNeedsOrder(template: string | null | undefined): boolean {
+    return /\{sipari[sş]\}/i.test(template ?? '');
+}
+
+/**
+ * Yöneticinin havale açıklaması şablonunu doldurur ("Ad Soyad - {masa}" → "Ad Soyad - Masa 5"). Şablon boşsa ya da
+ * doldurulunca boş kalıyorsa ekranın otomatik açıklaması (fallback) kullanılır.
+ */
+export function resolveTransferDescription(template: string | null | undefined, context: TransferContext, fallback: string): string {
+    const raw = (template ?? '').trim();
+    if (!raw) return fallback;
+    const resolved = raw
+        .replace(/\{masa\}/gi, (context.masa ?? '').trim())
+        .replace(/\{sipari[sş]\}/gi, (context.siparis ?? '').trim())
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+    return resolved || fallback;
+}

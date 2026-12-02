@@ -39,8 +39,9 @@ public class TableIbanPaymentTests : ApplicationTestBase
         return (branch, await SeedTableAsync());
     }
 
-    private static UpdateBranchPaymentSettingsCommand Command(string iban = ValidIban, string holder = "Ocak Gıda Ltd.", string bank = "", bool show = false)
-        => new() { Iban = iban, AccountHolderName = holder, BankName = bank, ShowIbanOnTable = show };
+    private static UpdateBranchPaymentSettingsCommand Command(string iban = ValidIban, string holder = "Ocak Gıda Ltd.", string bank = "", bool show = false,
+        string note = "", string description = "")
+        => new() { Iban = iban, AccountHolderName = holder, BankName = bank, ShowIbanOnTable = show, IbanPaymentNote = note, IbanTransferDescription = description };
 
     private async Task<TableIbanPaymentDto?> PublicIbanAsync(Guid tableId)
     {
@@ -96,6 +97,47 @@ public class TableIbanPaymentTests : ApplicationTestBase
         Assert.False(_validator.Validate(Command(bank: new string('b', 61))).IsValid);
         // İkisi de boş: IBAN kaldırma isteği geçerlidir.
         Assert.True(_validator.Validate(Command(iban: "", holder: "")).IsValid);
+    }
+
+    // ── Ödeme notu ve havale açıklaması ──────────────────────────────────────────────────────────
+
+    [Fact]
+    public void Validator_LimitsNoteAndDescriptionLengths()
+    {
+        Assert.True(_validator.Validate(Command(note: new string('n', 300), description: new string('d', 140))).IsValid);
+        Assert.False(_validator.Validate(Command(note: new string('n', 301))).IsValid);
+        Assert.False(_validator.Validate(Command(description: new string('d', 141))).IsValid);
+    }
+
+    [Fact]
+    public async Task Update_StoresNotes_AndPublicTableExposesThem()
+    {
+        var (_, table) = await SeedAsync();
+        var handler = new UpdateBranchPaymentSettingsCommandHandler(Db, CurrentUser);
+
+        var result = await handler.Handle(Command(show: true, note: " Dekontu garsona gösterin. ", description: " Ocak - {masa} "), CancellationToken.None);
+
+        Assert.True(result.IsSuccess, result.Error);
+        Assert.Equal("Dekontu garsona gösterin.", result.Value!.IbanPaymentNote);
+        Assert.Equal("Ocak - {masa}", result.Value.IbanTransferDescription);
+
+        TableIbanPaymentDto? iban = await PublicIbanAsync(table.Id);
+        Assert.Equal("Dekontu garsona gösterin.", iban!.PaymentNote);
+        Assert.Equal("Ocak - {masa}", iban.TransferDescription);
+    }
+
+    [Fact]
+    public async Task Update_RemovingIban_ClearsNotes()
+    {
+        var (branch, _) = await SeedAsync();
+        var handler = new UpdateBranchPaymentSettingsCommandHandler(Db, CurrentUser);
+        Assert.True((await handler.Handle(Command(note: "Not", description: "Açıklama"), CancellationToken.None)).IsSuccess);
+
+        var result = await handler.Handle(Command(iban: "", holder: "", note: "Not", description: "Açıklama"), CancellationToken.None);
+
+        Assert.True(result.IsSuccess, result.Error);
+        Assert.Equal(string.Empty, branch.IbanPaymentNote);
+        Assert.Equal(string.Empty, branch.IbanTransferDescription);
     }
 
     // ── Açma kuralı ────────────────────────────────────────────────────────────────────────────

@@ -37,8 +37,21 @@ namespace RestaurantBill.Domain.Entities
         /// <summary>Masa QR sayfasında "IBAN ile öde" görünsün mü (varsayılan kapalı). Geçerli IBAN olmadan açılamaz.</summary>
         public bool ShowIbanOnTable { get; private set; }
 
+        /// <summary>
+        /// İsteğe bağlı ödeme notu: IBAN gösterilen her yerde (kasa/garson ödeme ekranı, masa QR'ı, paket sipariş) müşteriye
+        /// görünen ana not olarak çıkar. Boşsa ekranların kendi sabit açıklaması kullanılır.
+        /// </summary>
+        public string IbanPaymentNote { get; private set; } = string.Empty;
+        /// <summary>
+        /// İsteğe bağlı havale açıklaması şablonu ("Ad Soyad - {masa}"). {masa} ve {siparis} yer tutucuları ekranda masa adı
+        /// ve sipariş numarasıyla doldurulur. Boşsa ekranlar otomatik açıklamayı ("Masa 5 · #ABC123") kullanır.
+        /// </summary>
+        public string IbanTransferDescription { get; private set; } = string.Empty;
+
         public const int IbanHolderNameMaxLength = 100;
         public const int PaymentBankNameMaxLength = 60;
+        public const int IbanPaymentNoteMaxLength = 300;
+        public const int IbanTransferDescriptionMaxLength = 140;
 
         /// <summary>Admin'in kaydettiği rezervasyon kuralları; null ise hiç ayarlanmamış (varsayılanlar geçerli).</summary>
         public ReservationSettings? ReservationSettings { get; private set; }
@@ -109,6 +122,8 @@ namespace RestaurantBill.Domain.Entities
                 IbanHolderName = string.Empty;
                 PaymentBankName = string.Empty;
                 ShowIbanOnTable = false;
+                IbanPaymentNote = string.Empty;
+                IbanTransferDescription = string.Empty;
                 return;
             }
 
@@ -132,6 +147,31 @@ namespace RestaurantBill.Domain.Entities
             if (show && !HasPayableIban)
                 throw new DomainException("QR menüde göstermek için önce geçerli bir IBAN ve hesap sahibi girin.");
             ShowIbanOnTable = show;
+        }
+
+        /// <summary>
+        /// IBAN ödeme notu ve havale açıklaması şablonu; ikisi de isteğe bağlıdır (boş: ekranların varsayılan metni).
+        /// IBAN yokken anlamı olmadığından boşaltılır (IBAN kaldırılınca notlar da kalkar).
+        /// </summary>
+        public void SetIbanNotes(string? paymentNote, string? transferDescription)
+        {
+            string note = paymentNote?.Trim() ?? string.Empty;
+            string description = transferDescription?.Trim() ?? string.Empty;
+
+            if (note.Length > IbanPaymentNoteMaxLength)
+                throw new DomainException($"Ödeme notu en fazla {IbanPaymentNoteMaxLength} karakter olabilir.");
+            if (description.Length > IbanTransferDescriptionMaxLength)
+                throw new DomainException($"Havale açıklaması en fazla {IbanTransferDescriptionMaxLength} karakter olabilir.");
+
+            if (!HasIban)
+            {
+                IbanPaymentNote = string.Empty;
+                IbanTransferDescription = string.Empty;
+                return;
+            }
+
+            IbanPaymentNote = note;
+            IbanTransferDescription = description;
         }
 
         public const int HoursNoteMaxLength = 80;
@@ -305,6 +345,8 @@ namespace RestaurantBill.Domain.Entities
             IbanHolderName = string.Empty;
             PaymentBankName = string.Empty;
             ShowIbanOnTable = false;
+            IbanPaymentNote = string.Empty;
+            IbanTransferDescription = string.Empty;
         }
 
         public void ResetOnlineOrdering()

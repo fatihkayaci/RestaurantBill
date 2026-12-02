@@ -51,7 +51,7 @@ public class GetSalesReportQueryHandler : IRequestHandler<GetSalesReportQuery, R
 
             List<PaymentRow> rows = await _db.Payments
                 .AsNoTracking()
-                .Where(p => p.CashRegister.BranchId == branch.Id && p.CreatedAt >= fromUtc && p.CreatedAt < toUtc)
+                .InBranchRange(branch.Id, fromUtc, toUtc)
                 .Select(p => new PaymentRow(p.CreatedAt, p.TotalAmount, p.Matrah, p.TaxAmount, p.PaymentMethod, p.OrderId, p.IsDeliveryFee, p.Order.OrderType))
                 .ToListAsync(cancellationToken);
 
@@ -102,7 +102,7 @@ public class GetSalesReportQueryHandler : IRequestHandler<GetSalesReportQuery, R
                 (DateTime prevFromUtc, DateTime prevToUtc) = _businessDay.ToUtcRange(branch, prevFrom, prevTo);
                 previousRevenue = await _db.Payments
                     .AsNoTracking()
-                    .Where(p => p.CashRegister.BranchId == branch.Id && p.CreatedAt >= prevFromUtc && p.CreatedAt < prevToUtc)
+                    .InBranchRange(branch.Id, prevFromUtc, prevToUtc)
                     .SumAsync(p => (decimal?)p.TotalAmount, cancellationToken) ?? 0;
 
                 branchRows.Add(new BranchSalesRowDto

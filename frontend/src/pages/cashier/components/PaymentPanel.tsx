@@ -241,10 +241,6 @@ export default function PaymentPanel({
         onPartiallyPaid: onPartialPayment,
     });
 
-    // Havale açıklaması: müşteri ve kasiyer ödemeyi bununla eşleştirir.
-    const shortOrderId = String(displayOrder.id).replace(/-/g, '').slice(0, 6).toUpperCase();
-    // Admin Masalar ekranından gelen siparişte masa adı boş olabilir.
-    const transferDescription = displayOrder.tableName ? `${displayOrder.tableName} · #${shortOrderId}` : `Sipariş #${shortOrderId}`;
     const isAdmin = ['Admin', 'Owner'].includes(session?.role ?? '');
 
     const chipButton = 'min-h-11 rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
@@ -614,7 +610,7 @@ export default function PaymentPanel({
                                 {paymentMethod === 'kart' && <CardPanel net={net} />}
                                 {paymentMethod === 'qr' && <QrPanel net={net} />}
                                 {paymentMethod === 'iban' && hasIban && ibanSettings && (
-                                    <IbanPanel net={net} settings={ibanSettings} reference={transferDescription} />
+                                    <IbanPanel net={net} settings={ibanSettings} tableName={displayOrder.tableName} orderId={String(displayOrder.id)} />
                                 )}
                                 {!paymentMethod && (
                                     <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">

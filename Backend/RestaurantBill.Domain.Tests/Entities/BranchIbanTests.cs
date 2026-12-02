@@ -64,4 +64,58 @@ public class BranchIbanTests
         Assert.Throws<DomainException>(() => branch.SetIban("TR340006100519786457841326", "Ocak"));
         Assert.Throws<DomainException>(() => branch.SetIban(ValidIban, ""));
     }
+
+    // ── IBAN ödeme notu ve havale açıklaması ───────────────────────────────────────────────────
+
+    [Fact]
+    public void SetIbanNotes_TrimsAndStores()
+    {
+        Branch branch = Branch.Create("Merkez");
+        branch.SetIban(ValidIban, "Ocak");
+
+        branch.SetIbanNotes("  Dekontu garsona gösterin.  ", "  Ocak Gıda - {masa}  ");
+
+        Assert.Equal("Dekontu garsona gösterin.", branch.IbanPaymentNote);
+        Assert.Equal("Ocak Gıda - {masa}", branch.IbanTransferDescription);
+    }
+
+    [Fact]
+    public void SetIbanNotes_EnforcesMaxLengths()
+    {
+        Branch branch = Branch.Create("Merkez");
+        branch.SetIban(ValidIban, "Ocak");
+
+        branch.SetIbanNotes(new string('a', Branch.IbanPaymentNoteMaxLength), new string('b', Branch.IbanTransferDescriptionMaxLength));
+        Assert.Throws<DomainException>(() => branch.SetIbanNotes(new string('a', Branch.IbanPaymentNoteMaxLength + 1), null));
+        Assert.Throws<DomainException>(() => branch.SetIbanNotes(null, new string('b', Branch.IbanTransferDescriptionMaxLength + 1)));
+    }
+
+    [Fact]
+    public void SetIbanNotes_WithoutIban_StaysEmpty_AndRemovingIbanClearsNotes()
+    {
+        Branch branch = Branch.Create("Merkez");
+        branch.SetIbanNotes("Not", "Açıklama");
+        Assert.Equal(string.Empty, branch.IbanPaymentNote);
+        Assert.Equal(string.Empty, branch.IbanTransferDescription);
+
+        branch.SetIban(ValidIban, "Ocak");
+        branch.SetIbanNotes("Not", "Açıklama");
+        branch.SetIban("", "");
+
+        Assert.Equal(string.Empty, branch.IbanPaymentNote);
+        Assert.Equal(string.Empty, branch.IbanTransferDescription);
+    }
+
+    [Fact]
+    public void ResetPaymentSettings_ClearsNotes()
+    {
+        Branch branch = Branch.Create("Merkez");
+        branch.SetIban(ValidIban, "Ocak");
+        branch.SetIbanNotes("Not", "Açıklama");
+
+        branch.ResetPaymentSettings();
+
+        Assert.Equal(string.Empty, branch.IbanPaymentNote);
+        Assert.Equal(string.Empty, branch.IbanTransferDescription);
+    }
 }

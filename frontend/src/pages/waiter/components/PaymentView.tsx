@@ -291,7 +291,8 @@ export default function PaymentView({ table, order, canDiscount, openDiscount = 
                                 <IbanPanel
                                     net={net}
                                     settings={iban}
-                                    reference={`${table.name} · #${String(displayOrder.id).replace(/-/g, '').slice(0, 6).toUpperCase()}`}
+                                    tableName={table.name}
+                                    orderId={String(displayOrder.id)}
                                     tone="waiter"
                                 />
                             )}
