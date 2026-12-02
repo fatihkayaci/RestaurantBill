@@ -27,8 +27,10 @@ import HeaderUserMenu from './HeaderUserMenu';
 import { useUnreadContactMessages } from './useUnreadContactMessages';
 import { useSiteHasDraft } from '@/features/customerSite/siteDraftStatus';
 import { useIsDesktop, useSidebarGroups } from './useSidebarGroups';
+import { Button } from '@/components/ui/button';
+import { onDarkFocus } from './darkBar';
 
-// badge: menü öğesinin yanında sayaç gösterilecekse hangi sayaç; dot: turuncu nokta (sitede yayınlanmamış taslak).
+// badge: menü öğesinin yanında sayaç gösterilecekse hangi sayaç; dot: uyarı (amber) noktası (sitede yayınlanmamış taslak).
 interface NavItem { to: string; icon: LucideIcon; label: string; badge?: 'unreadContactMessages'; dot?: 'siteDraft'; }
 // Başlığı açılır/kapanır bir düğme olan bölüm (akordeon).
 interface NavSection { key: string; label: string; icon: LucideIcon; items: NavItem[]; }
@@ -93,7 +95,12 @@ const companyTop: NavItem[] = [
     { to: '/owner/data', icon: Trash2, label: 'Verileri sil' },
 ];
 
-const focusRing = 'outline-none focus-visible:ring-2 focus-visible:ring-ring';
+// Koyu kenar çubuğunda odak halkası altın (ortak ring-ring açık zemine göre; burada okunmuyor).
+const focusRing = onDarkFocus;
+// Kenar çubuğunda etkin sayfa: hafif açık zemin + altın ikon/çizgi. Altın dolgu ana eylem rengidir (DESIGN.md §1);
+// her sayfada menüde altın dolu bir satır, sayfanın kendi ana düğmesiyle yarışıyordu.
+const activeNav = 'bg-white/10 font-semibold text-sidebar-foreground';
+const idleNav = 'text-sidebar-foreground/85 hover:bg-white/5 hover:text-sidebar-foreground';
 
 export default function AppShell() {
     const navigate = useNavigate();
@@ -117,7 +124,7 @@ export default function AppShell() {
     const badgeCount = (badge: NavItem['badge']) => (badge === 'unreadContactMessages' ? unreadContactMessages : 0);
     const siteHasDraft = useSiteHasDraft(isOwner && (companyMode || singleBranch));
     const hasDot = (dot: NavItem['dot']) => dot === 'siteDraft' && siteHasDraft;
-    const draftDot = <span aria-label="Yayınlanmamış değişiklik var" title="Yayınlanmamış değişiklik var" className="ml-auto h-2 w-2 shrink-0 rounded-full bg-[#E0952A]" />;
+    const draftDot = <span role="img" aria-label="Yayınlanmamış değişiklik var" title="Yayınlanmamış değişiklik var" className="ml-auto h-2 w-2 shrink-0 rounded-full bg-rb-amber" />;
 
     useEffect(() => {
         userService.getCurrentUser().then(setCurrentUser).catch(() => {});
@@ -157,6 +164,26 @@ export default function AppShell() {
     // Daraltılmış ikon modu yalnızca masaüstünde; mobil çekmece her zaman tam düzen.
     const iconOnly = collapsed && isDesktop;
 
+    // Mobil çekmece: açılınca odak kapat düğmesine, Escape kapatır ve odağı menü düğmesine geri verir.
+    const menuButtonRef = useRef<HTMLButtonElement>(null);
+    const drawerCloseRef = useRef<HTMLButtonElement>(null);
+    const drawerHidden = !isDesktop && !mobileOpen;
+    const closeMobileMenu = () => {
+        setMobileOpen(false);
+        menuButtonRef.current?.focus();
+    };
+    useEffect(() => {
+        if (!mobileOpen || isDesktop) return;
+        drawerCloseRef.current?.focus();
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key !== 'Escape' || e.defaultPrevented) return;
+            setMobileOpen(false);
+            menuButtonRef.current?.focus();
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [mobileOpen, isDesktop]);
+
     const showTip = (label: string) => (e: MouseEvent<HTMLElement> | FocusEvent<HTMLElement>) => {
         if (!iconOnly || !asideRef.current) return;
         const asideTop = asideRef.current.getBoundingClientRect().top;
@@ -176,13 +203,10 @@ export default function AppShell() {
     const displayName = currentUser?.fullName ?? roleLabel;
     const avatarColors = isOwner ? 'bg-rb-gold text-rb-gold-foreground' : 'bg-rb-amber text-rb-amber-foreground';
 
-    const countBadge = (count: number, onGold = false) => (
+    const countBadge = (count: number) => (
         <span
             aria-label={`${count} okunmamış`}
-            className={cn(
-                'ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums',
-                onGold ? 'bg-rb-gold-foreground text-rb-gold' : 'bg-rb-gold text-rb-gold-foreground'
-            )}
+            className="ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-rb-gold px-1.5 text-xs font-bold tabular-nums text-rb-gold-foreground"
         >
             {count > 99 ? '99+' : count}
         </span>
@@ -204,9 +228,9 @@ export default function AppShell() {
                     isActive ? 'bg-white/10 text-rb-gold' : 'text-sidebar-foreground/60 hover:bg-white/5 hover:text-sidebar-foreground'
                 )}
             >
-                <Icon aria-hidden="true" className="h-[18px] w-[18px] transition-transform duration-200 group-hover:scale-110 motion-reduce:transition-none" />
+                <Icon aria-hidden="true" className="size-4.5 transition-transform duration-200 group-hover:scale-110 motion-reduce:transition-none" />
                 {count > 0 && unreadDot}
-                {hasDot(dot) && <span aria-hidden="true" className="absolute right-2 top-1.5 h-2 w-2 rounded-full bg-[#E0952A]" />}
+                {hasDot(dot) && <span aria-hidden="true" className="absolute right-2 top-1.5 h-2 w-2 rounded-full bg-rb-amber" />}
             </NavLink>
         );
     };
@@ -223,16 +247,16 @@ export default function AppShell() {
                 onClick={() => setMobileOpen(false)}
                 aria-label={count > 0 ? `${label}, ${count} okunmamış` : undefined}
                 className={({ isActive }) => cn(
-                    'flex h-[42px] items-center gap-3 rounded-[10px] px-3 text-sm font-medium transition-colors',
+                    'flex h-10 items-center gap-3 rounded-lg px-3 text-body font-medium transition-colors',
                     focusRing,
-                    isActive ? 'bg-rb-gold font-semibold text-rb-gold-foreground' : 'text-[#E8E1D6] hover:bg-white/5 hover:text-white'
+                    isActive ? activeNav : idleNav
                 )}
             >
                 {({ isActive }) => (
                     <>
-                        <Icon aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
+                        <Icon aria-hidden="true" className={cn('size-4.5 shrink-0', isActive && 'text-rb-gold')} />
                         <span className="truncate">{label}</span>
-                        {count > 0 && countBadge(count, isActive)}
+                        {count > 0 && countBadge(count)}
                         {hasDot(dot) && draftDot}
                     </>
                 )}
@@ -245,13 +269,16 @@ export default function AppShell() {
             {/* Telefon/tablet (lg altı): kenar çubuğu çekmece; arkaplan */}
             {mobileOpen && (
                 <div
-                    className="lg:hidden fixed inset-0 z-40 bg-black/50 animate-in fade-in duration-200"
-                    onClick={() => setMobileOpen(false)}
+                    aria-hidden="true"
+                    className="lg:hidden fixed inset-0 z-40 bg-black/50 animate-in fade-in duration-200 motion-reduce:animate-none"
+                    onClick={closeMobileMenu}
                 />
             )}
 
+            {/* Telefonda kapalı çekmece ekran dışında: inert ile Tab ve ekran okuyucu ona girmez. */}
             <aside
                 ref={asideRef}
+                inert={drawerHidden}
                 className={cn(
                     'fixed lg:relative inset-y-0 left-0 z-50 flex max-w-[85vw] flex-col bg-sidebar transition-all duration-300 ease-in-out motion-reduce:transition-none',
                     'w-68',
@@ -262,13 +289,16 @@ export default function AppShell() {
                 {/* Logo */}
                 <div className="relative flex h-20 shrink-0 items-center justify-center px-5">
                     <img src={sophramLogo} alt="Sophram" className={cn('h-14 w-auto shrink-0 transition-all duration-300', collapsed && 'lg:h-10')} />
-                    <button
-                        onClick={() => setMobileOpen(false)}
+                    <Button
+                        ref={drawerCloseRef}
+                        variant="ghost"
+                        size="icon-touch"
+                        onClick={closeMobileMenu}
                         aria-label="Menüyü kapat"
-                        className={cn('lg:hidden absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-sidebar-foreground/60 hover:text-sidebar-foreground', focusRing)}
+                        className={cn('lg:hidden absolute right-2 top-1/2 -translate-y-1/2 text-sidebar-foreground/60 hover:bg-white/10 hover:text-sidebar-foreground', focusRing)}
                     >
-                        <X className="w-5 h-5" />
-                    </button>
+                        <X aria-hidden="true" />
+                    </Button>
                 </div>
 
                 <nav aria-label="Yönetim menüsü" className="sidebar-nav-scroll flex-1 overflow-y-auto overflow-x-hidden px-3 pb-2">
@@ -300,18 +330,18 @@ export default function AppShell() {
                                             aria-expanded={open}
                                             aria-controls={panelId}
                                             className={cn(
-                                                'flex h-11 w-full items-center gap-3 rounded-[10px] px-2.5 text-left text-sm font-semibold transition-colors',
+                                                'flex h-11 w-full items-center gap-3 rounded-lg px-2.5 text-left text-body font-semibold transition-colors',
                                                 focusRing,
-                                                active ? 'bg-white/[0.07] text-white' : 'text-[#E8E1D6] hover:bg-white/5'
+                                                active ? 'bg-white/5 text-sidebar-foreground' : 'text-sidebar-foreground/85 hover:bg-white/5 hover:text-sidebar-foreground'
                                             )}
                                         >
-                                            <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#2C251F] text-rb-gold">
+                                            <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/5 text-rb-gold">
                                                 <SectionIcon className="h-4 w-4" />
                                             </span>
                                             <span className="flex-1 truncate">{section.label}</span>
                                             {!open && sectionBadge > 0 && countBadge(sectionBadge)}
                                             <ChevronDown aria-hidden="true" className={cn(
-                                                'h-4 w-4 shrink-0 text-[#9A8F80] transition-transform duration-200 motion-reduce:transition-none',
+                                                'h-4 w-4 shrink-0 text-sidebar-foreground/60 transition-transform duration-200 motion-reduce:transition-none',
                                                 open && 'rotate-180'
                                             )} />
                                         </button>
@@ -325,7 +355,7 @@ export default function AppShell() {
                                             )}
                                         >
                                             <div className="min-h-0 overflow-hidden">
-                                                <div className="mb-2 ml-[25px] mt-0.5 flex flex-col border-l border-[#3A322B] pl-3">
+                                                <div className="mb-2 ml-6 mt-0.5 flex flex-col border-l border-white/10 pl-3">
                                                     {section.items.map(({ to, label, badge, dot }) => {
                                                         const count = badgeCount(badge);
                                                         return (
@@ -334,20 +364,16 @@ export default function AppShell() {
                                                                 to={to}
                                                                 onClick={() => setMobileOpen(false)}
                                                                 className={({ isActive }) => cn(
-                                                                    'flex h-9 shrink-0 items-center gap-2 rounded-lg px-2.5 text-[13.5px] transition-colors',
+                                                                    'relative flex h-9 shrink-0 items-center gap-2 rounded-lg px-2.5 text-label transition-colors',
                                                                     focusRing,
                                                                     isActive
-                                                                        ? 'bg-rb-gold font-semibold text-rb-gold-foreground'
-                                                                        : 'text-[#CFC6B8] hover:bg-white/5 hover:text-white'
+                                                                        ? cn(activeNav, 'before:absolute before:-left-3.25 before:inset-y-1.5 before:w-0.5 before:rounded-full before:bg-rb-gold')
+                                                                        : 'text-sidebar-foreground/75 hover:bg-white/5 hover:text-sidebar-foreground'
                                                                 )}
                                                             >
-                                                                {({ isActive }) => (
-                                                                    <>
-                                                                        <span className="flex-1 truncate">{label}</span>
-                                                                        {count > 0 && countBadge(count, isActive)}
-                                                                        {hasDot(dot) && draftDot}
-                                                                    </>
-                                                                )}
+                                                                <span className="flex-1 truncate">{label}</span>
+                                                                {count > 0 && countBadge(count)}
+                                                                {hasDot(dot) && draftDot}
                                                             </NavLink>
                                                         );
                                                     })}
@@ -371,7 +397,7 @@ export default function AppShell() {
                 {iconOnly && hoverTip && (
                     <div
                         role="tooltip"
-                        className="pointer-events-none absolute z-50 -translate-y-1/2 whitespace-nowrap rounded-md border border-white/10 bg-[#1c1712] px-2.5 py-1.5 text-xs font-medium text-sidebar-foreground shadow-lg"
+                        className="pointer-events-none absolute z-50 -translate-y-1/2 whitespace-nowrap rounded-md border border-white/10 bg-sidebar px-2.5 py-1.5 text-xs font-medium text-sidebar-foreground shadow-md"
                         style={{ top: hoverTip.top, left: 84 }}
                     >
                         {hoverTip.label}
@@ -379,7 +405,7 @@ export default function AppShell() {
                 )}
 
                 {/* Alt: kullanıcı satırı (profil) ve daraltma. Şube, tema ve çıkış üst barda. */}
-                <div className={cn('flex flex-col gap-0.5 border-t border-[#3A322B] px-3 py-2.5', companyMode && 'hidden lg:flex')}>
+                <div className={cn('flex flex-col gap-0.5 border-t border-white/10 px-3 py-2.5', companyMode && 'hidden lg:flex')}>
                     {!companyMode && (
                         <NavLink
                             to="/admin/profile"
@@ -387,7 +413,7 @@ export default function AppShell() {
                             aria-label={iconOnly ? 'Profil' : undefined}
                             {...tipHandlers('Profil')}
                             className={({ isActive }) => cn(
-                                'flex h-[42px] items-center gap-3 rounded-[10px] px-3 text-sm transition-colors',
+                                'flex h-10 items-center gap-3 rounded-lg px-3 text-body transition-colors',
                                 focusRing,
                                 iconOnly && 'justify-center px-0',
                                 isActive ? 'bg-white/10' : 'hover:bg-white/5'
@@ -398,8 +424,8 @@ export default function AppShell() {
                             </span>
                             {!iconOnly && (
                                 <span className="flex min-w-0 flex-col leading-tight">
-                                    <span className="truncate font-semibold text-[#E8E1D6]">{displayName}</span>
-                                    <span className="text-xs text-[#9A8F80]">Profil</span>
+                                    <span className="truncate font-semibold text-sidebar-foreground/90">{displayName}</span>
+                                    <span className="text-xs text-sidebar-foreground/60">Profil</span>
                                 </span>
                             )}
                         </NavLink>
@@ -410,7 +436,7 @@ export default function AppShell() {
                         aria-label={collapsed ? 'Menüyü genişlet' : 'Menüyü daralt'}
                         {...tipHandlers('Menüyü genişlet')}
                         className={cn(
-                            'hidden lg:flex h-10 w-full items-center gap-3 rounded-[10px] px-3 text-[13px] text-[#9A8F80] transition-colors hover:bg-white/5 hover:text-sidebar-foreground',
+                            'hidden lg:flex h-10 w-full items-center gap-3 rounded-lg px-3 text-label text-sidebar-foreground/60 transition-colors hover:bg-white/5 hover:text-sidebar-foreground',
                             focusRing,
                             iconOnly && 'justify-center px-0'
                         )}
@@ -429,14 +455,17 @@ export default function AppShell() {
                     @[72rem]+: ses ve tema düğmelerinin yazıları da görünür. */}
                 <header className="@container flex h-14 md:h-16 shrink-0 items-center border-b border-white/10 bg-sidebar px-3 sm:px-5">
                     <div className="flex w-full min-w-0 items-center gap-2 @xl:gap-3">
-                        <button
+                        <Button
+                            ref={menuButtonRef}
+                            variant="ghost"
+                            size="icon-touch"
                             onClick={() => setMobileOpen(true)}
                             aria-label="Menüyü aç"
                             aria-expanded={mobileOpen}
-                            className={cn('lg:hidden flex h-11 w-11 -ml-2 shrink-0 items-center justify-center rounded-lg text-sidebar-foreground/70 hover:text-sidebar-foreground', focusRing)}
+                            className={cn('lg:hidden -ml-2 text-sidebar-foreground/70 hover:bg-white/10 hover:text-sidebar-foreground', focusRing)}
                         >
-                            <Menu className="w-5 h-5" />
-                        </button>
+                            <Menu aria-hidden="true" />
+                        </Button>
 
                         <div className="min-w-0 flex-1 max-w-60">
                             <BranchSwitcher
@@ -477,11 +506,11 @@ export default function AppShell() {
                                     title={companyMode ? displayName : "Profil"}
                                     aria-label={companyMode ? displayName : "Profil"}
                                 >
-                                    <div className={cn("w-8 h-8 rounded-full flex items-center justify-center shrink-0", avatarColors)}>
-                                        <span className="text-sm font-bold">{initials}</span>
+                                    <div aria-hidden="true" className={cn("w-8 h-8 rounded-full flex items-center justify-center shrink-0", avatarColors)}>
+                                        <span className="text-label font-bold">{initials}</span>
                                     </div>
                                     <div className="min-w-0 max-w-44 text-left">
-                                        <p className="text-sidebar-foreground text-sm font-medium leading-tight truncate">{displayName}</p>
+                                        <p className="text-sidebar-foreground text-body font-medium leading-tight truncate">{displayName}</p>
                                         <p className="text-sidebar-foreground/60 text-xs leading-tight truncate">{roleLabel}</p>
                                     </div>
                                 </button>

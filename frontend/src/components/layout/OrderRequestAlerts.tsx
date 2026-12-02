@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { HandPlatter, QrCode } from 'lucide-react';
 import { createHubConnection } from '@/lib/signalrConnection';
 import { notifyStaff, playStaffTone, setStaffAlertCount } from '@/lib/staffAlerts';
 import { clearBlockingAlerts, pushBlockingAlert, useBlockingAlerts, type BlockingAlert, type BlockingAlertKind } from '@/lib/blockingAlerts';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Modal, ModalTitle } from '@/components/ui/modal';
 import type { OrderRequestCreatedEvent } from '@/features/customerSite/types';
 import { playOrderRequestSound } from '@/pages/waiter/waiterSound';
 import { emitOpenTable } from '@/pages/waiter/waiterEvents';
@@ -18,22 +20,23 @@ interface Props {
     variant: 'waiter' | 'manager';
 }
 
+// Renkler rol tokenlarından (DESIGN.md §1): QR sipariş = uyarı (amber), garson çağrısı = tehlike (kırmızı).
 const KIND_UI: Record<BlockingAlertKind, { label: string; ring: string; chip: string; text: string; button: string; outline: string }> = {
     order: {
         label: 'Yeni QR sipariş',
-        ring: 'border-amber-400',
-        chip: 'bg-amber-400 text-black',
-        text: 'text-amber-600 dark:text-amber-400',
-        button: 'bg-amber-400 text-black hover:bg-amber-300 focus-visible:outline-amber-500',
-        outline: 'border-amber-400 hover:bg-amber-400/10',
+        ring: 'border-rb-amber',
+        chip: 'bg-rb-amber text-rb-amber-foreground',
+        text: 'text-rb-amber',
+        button: 'bg-rb-amber text-rb-amber-foreground hover:bg-rb-amber/85',
+        outline: 'border-2 border-rb-amber hover:bg-rb-amber-bg',
     },
     call: {
         label: 'Garson çağırıyor',
-        ring: 'border-red-500',
-        chip: 'bg-red-500 text-white',
-        text: 'text-red-600 dark:text-red-400',
-        button: 'bg-red-500 text-white hover:bg-red-400 focus-visible:outline-red-600',
-        outline: 'border-red-500 hover:bg-red-500/10',
+        ring: 'border-rb-red',
+        chip: 'bg-rb-red text-rb-red-foreground',
+        text: 'text-rb-red',
+        button: 'bg-rb-red text-rb-red-foreground hover:bg-rb-red/85',
+        outline: 'border-2 border-rb-red hover:bg-rb-red-bg',
     },
 };
 
@@ -108,40 +111,47 @@ export default function OrderRequestAlerts({ variant }: Props) {
     const frameKind: BlockingAlertKind = single ? single.kind : (alerts.some(a => a.kind === 'call') ? 'call' : 'order');
     const ui = KIND_UI[frameKind];
 
-    return createPortal(
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
-            // Arka plana tıklama pencereyi kapatmaz; Esc de kapatmaz (yalnız düğmeler).
-            onKeyDown={e => { if (e.key === 'Escape') e.preventDefault(); }}>
-            <div role="alertdialog" aria-modal="true" aria-labelledby="staff-blocking-alert-title" aria-describedby="staff-blocking-alert-desc"
-                className={cn('w-full max-w-md rounded-3xl border-4 bg-card p-6 text-center text-card-foreground shadow-2xl sm:p-8', ui.ring)}>
+    // Ortak Modal kabuğu (odak tuzağı, kaydırma kilidi, ekran okuyucu). Arka plana tıklama ve Esc kapatmaz
+    // (closeOnOverlay=false + dirty); yalnız düğmeler kapatır. Kutu role="alertdialog": Radix'in Content'i asChild ile
+    // bu div'e geçer, başlığı ModalTitle bağlar. "Tamam" autoFocus ile açılışta odakta (Radix odak zaten içerideyse
+    // taşımaz).
+    return (
+        <Modal
+            onClose={clearBlockingAlerts}
+            closeOnOverlay={false}
+            dirty
+            overlayClassName="z-[1000] bg-black/70 p-4 backdrop-blur-sm"
+        >
+            <div role="alertdialog" aria-describedby="staff-blocking-alert-desc"
+                className={cn('w-full max-w-md rounded-2xl border-4 bg-card p-6 text-center text-card-foreground shadow-xl outline-none sm:p-8', ui.ring)}>
                 <span className={cn('mx-auto flex h-20 w-20 items-center justify-center rounded-full motion-safe:animate-pulse', ui.chip)}>
                     <KindIcon kind={frameKind} className="h-10 w-10" />
                 </span>
-                <h2 id="staff-blocking-alert-title" className="mt-5 text-3xl font-extrabold leading-tight">
+                <ModalTitle className="mt-5 font-serif text-display font-bold leading-tight">
                     {single ? single.tableName : `${alerts.length} yeni uyarı`}
-                    {single && <span className={cn('mt-1 block text-xl font-bold', ui.text)}>{single.label ?? ui.label}</span>}
-                </h2>
+                    {single && <span className={cn('mt-1 block font-sans text-title font-bold', ui.text)}>{single.label ?? ui.label}</span>}
+                </ModalTitle>
                 <div id="staff-blocking-alert-desc" className="mt-4">
                     {single ? (
                         <>
                             {single.warning && (
-                                <p className="m-0 mb-2 inline-flex rounded-full bg-rb-amber-bg px-3 py-1 text-base font-bold text-rb-amber">{single.warning}</p>
+                                <Badge variant="warning" size="lg" className="mb-2 h-auto px-3 py-1 text-body font-bold">{single.warning}</Badge>
                             )}
-                            <p className="m-0 text-lg text-muted-foreground">{single.detail}</p>
+                            <p className="m-0 text-title font-normal text-muted-foreground">{single.detail}</p>
                         </>
                     ) : (
                         <ul className="m-0 flex max-h-[45vh] list-none flex-col gap-2 overflow-y-auto p-0 text-left">
                             {alerts.map(a => (
                                 <li key={`${a.kind}-${a.tableId}`}>
                                     <button type="button" onClick={() => openTable(a.tableId)}
-                                        className="flex w-full items-center gap-3 rounded-2xl bg-muted px-4 py-3 text-left hover:bg-muted/70">
+                                        className="flex min-h-14 w-full items-center gap-3 rounded-xl bg-muted px-4 py-3 text-left transition-colors hover:bg-muted/70 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
                                         <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', KIND_UI[a.kind].chip)}>
                                             <KindIcon kind={a.kind} className="h-5 w-5" />
                                         </span>
                                         <span className="min-w-0 flex-1">
-                                            <span className="block text-lg font-bold">{a.tableName}</span>
-                                            <span className={cn('block text-sm font-semibold', KIND_UI[a.kind].text)}>{a.label ?? KIND_UI[a.kind].label}</span>
-                                            {a.warning && <span className="block text-sm font-bold text-rb-amber">{a.warning}</span>}
+                                            <span className="block text-title font-bold">{a.tableName}</span>
+                                            <span className={cn('block text-label font-semibold', KIND_UI[a.kind].text)}>{a.label ?? KIND_UI[a.kind].label}</span>
+                                            {a.warning && <span className="block text-label font-bold text-rb-amber">{a.warning}</span>}
                                         </span>
                                     </button>
                                 </li>
@@ -151,18 +161,17 @@ export default function OrderRequestAlerts({ variant }: Props) {
                 </div>
                 <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                     {single && (
-                        <button type="button" onClick={() => openTable(single.tableId)}
-                            className={cn('h-14 flex-1 rounded-2xl border-2 text-lg font-bold', ui.outline)}>
+                        <Button variant="secondary" size="touch-lg" onClick={() => openTable(single.tableId)}
+                            className={cn('flex-1 bg-card font-bold', ui.outline)}>
                             {single.kind === 'order' ? 'Siparişi gör' : 'Masaya git'}
-                        </button>
+                        </Button>
                     )}
-                    <button ref={okRef} type="button" onClick={clearBlockingAlerts}
-                        className={cn('h-14 flex-1 rounded-2xl text-lg font-extrabold focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2', ui.button)}>
+                    <Button ref={okRef} size="touch-lg" onClick={clearBlockingAlerts} autoFocus
+                        className={cn('flex-1 font-bold', ui.button)}>
                         Tamam
-                    </button>
+                    </Button>
                 </div>
             </div>
-        </div>,
-        document.body,
+        </Modal>
     );
 }

@@ -13,6 +13,8 @@ import { DeliveryStatus, type DeliveryOrder } from '@/features/delivery/types';
 import { formatAmount } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { setStaffAlertCount } from '@/lib/staffAlerts';
+import { Button } from '@/components/ui/button';
+import { darkBarButton, darkBarButtonWarning, onDarkFocus } from './darkBar';
 
 const REPEAT_MS = 10_000;
 
@@ -137,68 +139,63 @@ export default function OnlineOrderAlerts({ boardPath, soundToggleClassName }: P
     if (enabled === false && newCount === 0) return null;
 
     const countdown = urgent?.autoRejectAt ? countdownText(urgent.autoRejectAt, now) : null;
+    // Yeni sipariş şeridi koyu bar renginde (başlığın devamı), altın simge ve tek altın düğmeyle. Mavi şerit kalktı
+    // (mavi yalnız bilgi rozeti, DESIGN.md §1). Ses kilidi uyarısı ayrı, uyarı (amber) tonunda.
     const stripContent = (showStrip || showSoundBanner) && (
         <div role="region" aria-label="Paket sipariş uyarıları" className="flex flex-col">
             {showStrip && urgent && (
-                <div role="status" className="flex items-center gap-3 bg-rb-accent px-3 py-2.5 text-rb-accent-foreground sm:px-5">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/20" aria-hidden="true">
+                <div role="status" className="flex items-center gap-3 border-b border-rb-gold/40 bg-sidebar px-3 py-2.5 text-sidebar-foreground sm:px-5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-rb-gold text-rb-gold-foreground" aria-hidden="true">
                         <BellRing className="h-4 w-4" />
                     </span>
-                    <p className="min-w-0 flex-1 text-sm leading-snug">
+                    <p className="min-w-0 flex-1 text-label leading-snug sm:text-body">
                         <b>
                             {pending.length === 1
                                 ? `Yeni paket siparişi ${orderTitle(urgent)} · ${formatAmount(urgent.total)} ₺.`
                                 : `${pending.length} paket sipariş onay bekliyor.`}
                         </b>
                         {countdown && (
-                            <span className="hidden sm:inline">
+                            <span className="hidden text-sidebar-foreground/75 sm:inline">
                                 {' '}{pending.length === 1 ? '' : `#${urgent.number}, `}{countdown} sonra otomatik reddedilecek.
                             </span>
                         )}
-                        {countdown && <span className="ml-1 font-bold tabular-nums sm:hidden">· ret {countdown}</span>}
+                        {countdown && <span className="ml-1 font-bold tabular-nums text-rb-amber sm:hidden">· ret {countdown}</span>}
                     </p>
                     {soundState === 'off' && (
-                        <button
-                            type="button"
+                        <Button
+                            variant="ghost"
+                            size="icon-lg"
                             data-online-order-sound-toggle
                             onClick={onlineOrderSound.toggle}
                             aria-label="Paket sipariş sesi kapalı, açmak için dokunun"
                             title="Ses kapalı · aç"
-                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg hover:bg-white/20"
+                            className={darkBarButtonWarning}
                         >
-                            <VolumeX className="h-4 w-4" aria-hidden="true" />
-                        </button>
+                            <VolumeX aria-hidden="true" />
+                        </Button>
                     )}
-                    <button
-                        type="button"
-                        onClick={goToBoard}
-                        className="flex min-h-10 shrink-0 items-center rounded-lg bg-white px-3 text-sm font-bold text-rb-accent hover:opacity-90"
-                    >
+                    <Button variant="primary" size="lg" onClick={goToBoard} className={cn('px-3 font-semibold', onDarkFocus)}>
                         {pending.length === 1 ? 'Siparişi aç' : 'Siparişlere git'}
-                    </button>
-                    <button
-                        type="button"
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        size="icon-lg"
                         onClick={dismissStrip}
                         aria-label="Uyarıyı kapat"
                         title="Kapat (yeni sipariş gelince yeniden açılır)"
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg hover:bg-white/20"
+                        className={cn('border-transparent bg-transparent', darkBarButton)}
                     >
-                        <X className="h-4 w-4" aria-hidden="true" />
-                    </button>
+                        <X aria-hidden="true" />
+                    </Button>
                 </div>
             )}
             {showSoundBanner && (
-                <div role="alert" className="flex items-center gap-2 border-b border-rb-gold/40 bg-rb-gold-bg px-3 py-2 text-sm text-foreground sm:px-5">
+                <div role="alert" className="flex items-center gap-2 border-b border-rb-amber/40 bg-rb-amber-bg px-3 py-2 text-label text-foreground sm:px-5 sm:text-body">
                     <VolumeX className="h-4 w-4 shrink-0 text-rb-amber" aria-hidden="true" />
                     <p className="min-w-0 flex-1">Tarayıcı sesi kapalı tutuyor. Yeni paket siparişlerini duymak için sesi açın.</p>
-                    <button
-                        type="button"
-                        data-online-order-sound-toggle
-                        onClick={onlineOrderSound.toggle}
-                        className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-rb-gold px-3 text-sm font-semibold text-rb-gold-foreground hover:opacity-90"
-                    >
-                        <Volume2 className="h-4 w-4" aria-hidden="true" />Sesi aç
-                    </button>
+                    <Button variant="secondary" size="lg" data-online-order-sound-toggle onClick={onlineOrderSound.toggle} className="px-3 font-semibold">
+                        <Volume2 aria-hidden="true" />Sesi aç
+                    </Button>
                 </div>
             )}
         </div>
@@ -217,22 +214,25 @@ export default function OnlineOrderAlerts({ boardPath, soundToggleClassName }: P
         <div className="flex items-center gap-1.5">
             {strips}
             <OnlineOrderSoundToggle className={soundToggleClassName} />
-            <button
-                type="button"
+            <Button
+                variant="ghost"
+                size="lg"
                 onClick={() => navigate(boardPath)}
                 aria-label={newCount > 0 ? `Online siparişler, ${newCount} yeni` : 'Online siparişler'}
                 title="Online siparişler"
                 className={cn(
-                    'flex min-h-10 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors',
+                    'px-2.5 font-semibold',
                     newCount > 0
-                        ? 'border-rb-accent/60 bg-rb-accent text-rb-accent-foreground hover:opacity-90'
-                        : 'border-white/10 bg-white/[0.03] text-sidebar-foreground/75 hover:bg-white/[0.06]'
+                        ? cn('border-rb-gold/60 bg-rb-gold/15 text-rb-gold hover:bg-rb-gold/25 hover:text-rb-gold', onDarkFocus)
+                        : darkBarButton
                 )}
             >
-                <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+                <ShoppingBag aria-hidden="true" />
                 <span className="hidden whitespace-nowrap sm:inline">Paket</span>
-                {newCount > 0 && <span className="min-w-4 rounded-full bg-white/25 px-1.5 text-center tabular-nums">{newCount}</span>}
-            </button>
+                {newCount > 0 && (
+                    <span className="min-w-5 rounded-full bg-rb-gold px-1.5 text-center text-xs font-bold tabular-nums text-rb-gold-foreground">{newCount}</span>
+                )}
+            </Button>
         </div>
     );
 }
@@ -243,22 +243,17 @@ function OnlineOrderSoundToggle({ className }: { className?: string }) {
     const on = state === 'on';
     const label = on ? 'Paket sipariş sesini kapat' : 'Paket sipariş sesini aç';
     return (
-        <button
-            type="button"
+        <Button
+            variant="ghost"
+            size="lg"
             data-online-order-sound-toggle
             onClick={onlineOrderSound.toggle}
             aria-pressed={on}
             aria-label={label}
             title={state === 'locked' ? 'Tarayıcı sesi bekletiyor; açmak için dokunun' : label}
-            className={cn(
-                'flex min-h-10 items-center rounded-lg border px-2.5 transition-colors',
-                on
-                    ? 'border-white/10 bg-white/[0.03] text-sidebar-foreground/75 hover:bg-white/[0.06]'
-                    : 'border-rb-gold/45 bg-rb-gold/15 text-rb-gold hover:bg-rb-gold/25',
-                className
-            )}
+            className={cn('px-2.5', on ? darkBarButton : darkBarButtonWarning, className)}
         >
-            {on ? <Volume2 className="h-4 w-4" aria-hidden="true" /> : <VolumeX className="h-4 w-4" aria-hidden="true" />}
-        </button>
+            {on ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
+        </Button>
     );
 }

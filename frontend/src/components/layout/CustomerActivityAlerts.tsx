@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { CalendarCheck, CalendarX, MessageSquareText, UtensilsCrossed } from 'lucide-react';
 import { createHubConnection } from '@/lib/signalrConnection';
 import { notifyStaff, playStaffTone, type StaffAlertTone } from '@/lib/staffAlerts';
+import { formatDate } from '@/lib/format';
 import type { CustomerActivityEvent, CustomerActivityKind } from '@/features/customerSite/types';
 import { playOrderRequestSound } from '@/pages/waiter/waiterSound';
 
@@ -14,11 +15,9 @@ interface Props {
     variant: 'waiter' | 'manager';
 }
 
-/** "2026-11-20" → "20.11". */
+/** "2026-11-20" → "20.11" (formatDate "20.11.2026" verir; yıl bildirimde gereksiz). */
 function shortDate(date: string | null): string {
-    if (!date) return '';
-    const [, month, day] = date.split('-');
-    return day && month ? `${day}.${month}` : date;
+    return date ? formatDate(date).slice(0, 5) : '';
 }
 
 function slot(event: CustomerActivityEvent): string {

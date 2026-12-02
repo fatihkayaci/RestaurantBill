@@ -1,9 +1,5 @@
 import { useEffect, useState } from 'react';
-
-const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
-const DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
-
-const pad = (n: number) => String(n).padStart(2, '0');
+import { formatDateWeekday, formatTime } from '@/lib/format';
 
 export default function HeaderClock({ large = false }: { large?: boolean }) {
     const [now, setNow] = useState(new Date());
@@ -15,11 +11,11 @@ export default function HeaderClock({ large = false }: { large?: boolean }) {
 
     return (
         <div className="hidden lg:flex flex-col items-end gap-0.5">
-            <span className={`font-serif font-bold leading-none text-sidebar-foreground ${large ? 'text-2xl' : 'text-lg'}`}>
-                {pad(now.getHours())}:{pad(now.getMinutes())}
+            <span className={`font-serif font-bold leading-none tabular-nums text-sidebar-foreground ${large ? 'text-heading' : 'text-title'}`}>
+                {formatTime(now)}
             </span>
-            <span className={`text-sidebar-foreground/60 whitespace-nowrap ${large ? 'text-xs' : 'text-xs'}`}>
-                {now.getDate()} {MONTHS[now.getMonth()]} · {DAYS[now.getDay()]}
+            <span className="whitespace-nowrap text-xs text-sidebar-foreground/60">
+                {formatDateWeekday(now)}
             </span>
         </div>
     );

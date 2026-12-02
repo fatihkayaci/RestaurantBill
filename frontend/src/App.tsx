@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
 import { Toaster } from './components/ui/sonner';
 import PrivateRoute from './components/PrivateRoute';
 import OwnerCompanyRoute from './components/OwnerCompanyRoute';
@@ -145,7 +146,7 @@ function App() {
 
                 {/* Auth */}
                 <Route path="/login" element={<LoginPage />} />
-                <Route path="/register" element={<Navigate to="/login" replace />} />
+                <Route path="/register" element={<Navigate to="/login?tab=register" replace />} />
                 <Route path="/verify-phone" element={<PhoneVerificationPage />} />
 
                 {/* Legal */}
@@ -174,7 +175,7 @@ function App() {
                     <Route
                         path="/platform/*"
                         element={
-                            <Suspense fallback={<div role="status" className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground">Yükleniyor...</div>}>
+                            <Suspense fallback={<div role="status" aria-label="Yükleniyor" className="flex min-h-screen items-center justify-center bg-background"><Loader2 aria-hidden="true" className="size-6 animate-spin text-muted-foreground motion-reduce:animate-none" /></div>}>
                                 <PlatformApp />
                             </Suspense>
                         }
