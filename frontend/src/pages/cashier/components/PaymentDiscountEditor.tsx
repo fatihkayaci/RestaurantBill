@@ -4,7 +4,11 @@ import { describeLineDiscount, lineDiscountAmount, round2, type BillLine, type L
 import { parseMoney, type DiscountKind, type StagedBillDiscount, type StagedDiscount, type StagedDiscounts, type StagedLineDiscount } from '@/features/cashier/paymentMath';
 import { describeBillDiscount } from '@/features/cashier/usePaymentSession';
 import { formatPrice } from '@/lib/format';
-import { TONE, type PaymentTone } from './paymentTone';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Input, NativeSelect } from '@/components/ui/input';
+import { SegmentedControl } from '@/components/ui/chip';
+import type { PaymentTone } from './paymentTone';
 
 export type { DiscountKind, StagedBillDiscount, StagedDiscount, StagedDiscounts, StagedLineDiscount };
 
@@ -16,22 +20,18 @@ interface Props {
     onApplyBill: (discount: StagedBillDiscount) => void;
     onApplyLine: (lineKey: string, discount: StagedLineDiscount) => void;
     onCancel: () => void;
+    /** Eski boyut ayrımı: denetimler artık her ekranda 44 px; garson ekranı uyumluluk için vermeye devam ediyor. */
     tone?: PaymentTone;
 }
 
 const KINDS: [DiscountKind, string][] = [['percent', '%'], ['amount', '₺'], ['ikram', 'İkram (ücretsiz)']];
 
-const segmentClass = (on: boolean, tone: PaymentTone) =>
-    `${TONE[tone].control} rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-        on ? TONE[tone].on : 'text-muted-foreground hover:text-foreground'
-    }`;
 
 /**
  * "İndirim / İkram Ekle" gövdesi: hesabın ya da bir ürünün indirimi tek yerden girilir. Kabuğu çağıran verir
  * (kasiyer ekranında pencere, garson ekranında alttan açılan sayfa).
  */
-export default function PaymentDiscountEditor({ lines, billBase, maxDiscountPercent, onApplyBill, onApplyLine, onCancel, tone = 'admin' }: Props) {
-    const t = TONE[tone];
+export default function PaymentDiscountEditor({ lines, billBase, maxDiscountPercent, onApplyBill, onApplyLine, onCancel }: Props) {
     const [scope, setScope] = useState<'bill' | 'item'>('bill');
     const [lineKey, setLineKey] = useState<string>(lines[0]?.key ?? '');
     const [quantity, setQuantity] = useState<number | null>(null);
@@ -61,51 +61,56 @@ export default function PaymentDiscountEditor({ lines, billBase, maxDiscountPerc
         <div className="space-y-4">
 
             <div>
-                <p className="mb-1.5 text-xs text-muted-foreground">Neye?</p>
-                <div className="inline-grid grid-cols-2 gap-1 rounded-xl border border-border p-1">
-                    <button type="button" aria-pressed={scope === 'bill'} onClick={() => setScope('bill')} className={segmentClass(scope === 'bill', tone)}>Tüm hesap</button>
-                    <button type="button" aria-pressed={scope === 'item'} onClick={() => setScope('item')} className={segmentClass(scope === 'item', tone)}>Ürün seç</button>
-                </div>
+                <p className="mb-1.5 text-label text-muted-foreground" aria-hidden="true">Neye?</p>
+                <SegmentedControl
+                    label="İndirim neye uygulanacak"
+                    size="touch"
+                    value={scope}
+                    onChange={setScope}
+                    options={[{ value: 'bill', label: 'Tüm hesap' }, { value: 'item', label: 'Ürün seç' }]}
+                />
             </div>
 
             {scope === 'item' && (
                 <div className="space-y-2">
-                    <label htmlFor="discount-line" className="block text-xs text-muted-foreground">Ürün</label>
-                    <select
+                    <label htmlFor="discount-line" className="block text-label text-muted-foreground">Ürün</label>
+                    <NativeSelect
                         id="discount-line"
+                        size="touch"
                         value={lineKey}
                         onChange={e => { setLineKey(e.target.value); setQuantity(null); }}
-                        className={`${t.control} w-full rounded-lg border border-border bg-muted/50 px-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring`}
                     >
                         {lines.map(l => (
                             <option key={l.key} value={l.key}>{`${l.productName} ×${l.quantity} · ${formatPrice(l.unitPrice * l.quantity)} ₺`}</option>
                         ))}
-                    </select>
+                    </NativeSelect>
                     {line && line.quantity > 1 && (
                         <div className="flex items-center gap-2">
-                            <span className="text-xs text-muted-foreground">Kaç adede?</span>
+                            <span className="text-label text-muted-foreground">Kaç adede?</span>
                             <div className="flex items-center gap-1 rounded-lg border border-border px-1 py-0.5">
-                                <button
-                                    type="button"
+                                <Button
+                                    variant="ghost"
+                                    size="icon-touch"
                                     onClick={() => setQuantity(Math.max(1, discountQty - 1))}
                                     disabled={discountQty <= 1}
                                     aria-label="İndirimli adedi azalt"
-                                    className={`flex ${t.step} items-center justify-center rounded-md text-muted-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-30`}
+                                    className="text-muted-foreground disabled:opacity-30"
                                 >
-                                    <Minus className="h-3.5 w-3.5" />
-                                </button>
-                                <span className="min-w-14 text-center text-sm font-semibold tabular-nums text-foreground" aria-live="polite">
+                                    <Minus aria-hidden="true" />
+                                </Button>
+                                <span className="min-w-14 text-center text-body font-semibold tabular-nums text-foreground" aria-live="polite">
                                     {discountQty} / {line.quantity}
                                 </span>
-                                <button
-                                    type="button"
+                                <Button
+                                    variant="ghost"
+                                    size="icon-touch"
                                     onClick={() => setQuantity(Math.min(line.quantity, discountQty + 1))}
                                     disabled={discountQty >= line.quantity}
                                     aria-label="İndirimli adedi artır"
-                                    className={`flex ${t.step} items-center justify-center rounded-md text-muted-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-30`}
+                                    className="text-muted-foreground disabled:opacity-30"
                                 >
-                                    <Plus className="h-3.5 w-3.5" />
-                                </button>
+                                    <Plus aria-hidden="true" />
+                                </Button>
                             </div>
                         </div>
                     )}
@@ -113,18 +118,19 @@ export default function PaymentDiscountEditor({ lines, billBase, maxDiscountPerc
             )}
 
             <div>
-                <p className="mb-1.5 text-xs text-muted-foreground">Tür</p>
-                <div className="grid grid-cols-[1fr_1fr_2fr] gap-1 rounded-xl border border-border p-1">
-                    {KINDS.map(([key, label]) => (
-                        <button key={key} type="button" aria-pressed={kind === key} onClick={() => { setKind(key); setInput(''); }} className={segmentClass(kind === key, tone)}>
-                            {label}
-                        </button>
-                    ))}
-                </div>
+                <p className="mb-1.5 text-label text-muted-foreground" aria-hidden="true">Tür</p>
+                <SegmentedControl
+                    label="İndirim türü"
+                    size="touch"
+                    value={kind}
+                    onChange={key => { setKind(key); setInput(''); }}
+                    options={KINDS.map(([value, label]) => ({ value, label }))}
+                />
             </div>
 
             {kind !== 'ikram' && (
-                <input
+                <Input
+                    size="touch"
                     type="text"
                     inputMode="decimal"
                     autoFocus
@@ -133,20 +139,20 @@ export default function PaymentDiscountEditor({ lines, billBase, maxDiscountPerc
                     placeholder={kind === 'percent' ? 'Yüzde (%)' : scope === 'item' && discountQty > 1 ? `${discountQty} adedin toplam indirimi (₺)` : 'Tutar (₺)'}
                     aria-label={kind === 'percent' ? 'İndirim yüzdesi' : 'İndirim tutarı'}
                     aria-invalid={overBase || overLimit}
-                    className={`h-11 w-full rounded-lg border bg-muted/50 px-3 text-base tabular-nums text-foreground focus:outline-none focus:ring-2 focus:ring-ring ${overBase || overLimit ? 'border-rb-red' : 'border-border'}`}
+                    className="tabular-nums"
                 />
             )}
-            <input
+            <Input
+                size="touch"
                 type="text"
                 value={note}
                 onChange={e => setNote(e.target.value)}
                 maxLength={300}
                 placeholder="Not (isteğe bağlı)"
                 aria-label="İndirim notu"
-                className={`${t.control} w-full rounded-lg border border-border bg-muted/50 px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring`}
             />
 
-            <p className={`text-xs ${overBase || overLimit ? 'font-semibold text-rb-red' : 'text-muted-foreground'}`}>
+            <p className={cn('text-label', overBase || overLimit ? 'font-semibold text-rb-red' : 'text-muted-foreground')} aria-live="polite">
                 {overBase
                     ? `İndirim ${formatPrice(base)} ₺ tutarından fazla olamaz.`
                     : overLimit
@@ -159,21 +165,12 @@ export default function PaymentDiscountEditor({ lines, billBase, maxDiscountPerc
             </p>
 
             <div className="flex gap-2">
-                <button
-                    type="button"
-                    onClick={onCancel}
-                    className="h-11 flex-1 rounded-xl border border-border text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
+                <Button variant="secondary" size="touch" onClick={onCancel} className="flex-1">
                     Vazgeç
-                </button>
-                <button
-                    type="button"
-                    onClick={apply}
-                    disabled={!ready}
-                    className={`h-11 flex-1 rounded-xl ${t.primary} text-sm font-semibold transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40`}
-                >
+                </Button>
+                <Button variant="primary" size="touch" onClick={apply} disabled={!ready} className="flex-1">
                     Uygula
-                </button>
+                </Button>
             </div>
         </div>
     );
@@ -198,15 +195,9 @@ interface StagedListProps {
 /** Bekleyen (henüz gönderilmemiş) indirimler; her satır kaldırılabilir. Kasiyer ve garson ekranında ortak. */
 export function StagedDiscountList({ lines, staged, lineDiscounts, bill, billDiscount, onRemoveLine, onRemoveBill }: StagedListProps) {
     const removeButton = (label: string, onClick: () => void) => (
-        <button
-            type="button"
-            onClick={onClick}
-            aria-label={label}
-            title="Kaldır"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-            <X className="h-4 w-4" />
-        </button>
+        <Button variant="ghost" size="icon-touch" onClick={onClick} aria-label={label} title="Kaldır" className="text-muted-foreground">
+            <X aria-hidden="true" />
+        </Button>
     );
     return (
         <ul className="space-y-1" aria-label="Uygulanan indirimler">
@@ -214,7 +205,7 @@ export function StagedDiscountList({ lines, staged, lineDiscounts, bill, billDis
                 const d = staged.lines[line.key];
                 return (
                     <li key={line.key} className="flex items-center justify-between gap-2 rounded-lg bg-rb-red-bg py-0.5 pr-0.5 pl-3">
-                        <span className="flex min-w-0 items-center gap-1.5 text-sm text-rb-red">
+                        <span className="flex min-w-0 items-center gap-1.5 text-label text-rb-red">
                             <DiscountIcon ikram={d.kind === 'ikram'} />
                             <span className="min-w-0 truncate">
                                 {line.productName} · {d.kind === 'ikram' ? `ikram${d.quantity ? ` ${d.quantity} adet` : ''}` : describeLineDiscount(lineDiscounts[line.key], line.quantity)}
@@ -222,7 +213,7 @@ export function StagedDiscountList({ lines, staged, lineDiscounts, bill, billDis
                             </span>
                         </span>
                         <span className="flex shrink-0 items-center">
-                            <span className="text-sm font-semibold tabular-nums text-rb-red">−{formatPrice(lineDiscountAmount(line.unitPrice, line.quantity, lineDiscounts[line.key]))} ₺</span>
+                            <span className="text-label font-semibold tabular-nums text-rb-red">−{formatPrice(lineDiscountAmount(line.unitPrice, line.quantity, lineDiscounts[line.key]))} ₺</span>
                             {removeButton(`${line.productName}: indirimi kaldır`, () => onRemoveLine(line.key))}
                         </span>
                     </li>
@@ -230,7 +221,7 @@ export function StagedDiscountList({ lines, staged, lineDiscounts, bill, billDis
             })}
             {bill && (
                 <li className="flex items-center justify-between gap-2 rounded-lg bg-rb-red-bg py-0.5 pr-0.5 pl-3">
-                    <span className="flex min-w-0 items-center gap-1.5 text-sm text-rb-red">
+                    <span className="flex min-w-0 items-center gap-1.5 text-label text-rb-red">
                         <DiscountIcon ikram={bill.kind === 'ikram'} />
                         <span className="min-w-0 truncate">
                             {describeBillDiscount(bill)}
@@ -238,7 +229,7 @@ export function StagedDiscountList({ lines, staged, lineDiscounts, bill, billDis
                         </span>
                     </span>
                     <span className="flex shrink-0 items-center">
-                        <span className="text-sm font-semibold tabular-nums text-rb-red">−{formatPrice(billDiscount)} ₺</span>
+                        <span className="text-label font-semibold tabular-nums text-rb-red">−{formatPrice(billDiscount)} ₺</span>
                         {removeButton('Hesap indirimini kaldır', onRemoveBill)}
                     </span>
                 </li>

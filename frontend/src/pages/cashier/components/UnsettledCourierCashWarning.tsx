@@ -13,11 +13,11 @@ export default function UnsettledCourierCashWarning({ couriers, className = 'mt-
     if (!couriers || couriers.length === 0) return null;
 
     return (
-        <div role="alert" className={cn('rounded-lg bg-rb-amber-bg px-4 py-3', className)}>
-            <p className="text-sm font-semibold text-rb-amber">Kuryelerde teslim alınmamış tahsilat var</p>
+        <div role="alert" className={cn('rounded-xl bg-rb-amber-bg px-4 py-3', className)}>
+            <p className="text-body font-semibold text-rb-amber">Kuryelerde teslim alınmamış tahsilat var</p>
             <ul className="mt-1.5 flex flex-col gap-1">
                 {couriers.map(c => (
-                    <li key={c.courierUserId} className="flex items-center justify-between gap-3 text-sm text-rb-amber">
+                    <li key={c.courierUserId} className="flex items-center justify-between gap-3 text-label text-rb-amber">
                         <span className="truncate">{c.fullName || 'Kurye'}</span>
                         <span className="shrink-0 tabular-nums">
                             {[
@@ -28,7 +28,7 @@ export default function UnsettledCourierCashWarning({ couriers, className = 'mt-
                     </li>
                 ))}
             </ul>
-            <p className="mt-1.5 text-xs text-rb-amber">
+            <p className="mt-1.5 text-label text-rb-amber">
                 Kapatmadan önce Kurye kasası'ndan teslim almanız önerilir. Yine de günü kapatabilirsiniz.
             </p>
         </div>

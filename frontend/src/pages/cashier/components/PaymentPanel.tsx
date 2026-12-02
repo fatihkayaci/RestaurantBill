@@ -44,6 +44,11 @@ interface Props {
      */
     initialPeople?: number;
     initialMethod?: PaymentMethod;
+    /**
+     * Kabuğa (Modal) "kaybedilecek hazırlık var" bilgisi: bölme, bekleyen indirim, yazılan nakit, alınan kısmi ödeme,
+     * açık ara pencere ya da gönderim. true iken dışarı dokunma ve Escape paneli kapatmaz (DESIGN.md "Pencere").
+     */
+    onDirtyChange?: (dirty: boolean) => void;
 }
 
 /** Kalemin küçük görseli; görsel yoksa (ya da yüklenemezse) adın baş harfi. */
@@ -61,7 +66,7 @@ function LineThumb({ name, src }: { name: string; src?: string }) {
 
 export default function PaymentPanel({
     order, onClose, onComplete, cashRegisterMode = 'shift', onPartialPayment, canDiscount = true, maxDiscountPercent = 100,
-    initialPeople: initialPeopleProp, initialMethod: initialMethodProp,
+    initialPeople: initialPeopleProp, initialMethod: initialMethodProp, onDirtyChange,
 }: Props) {
     const session = getSession();
     // Ortak ödeme durumu (bölme, bekleyen indirimler, tutar, yöntem, gönderim): garson ekranıyla aynı kurallar.
@@ -89,6 +94,10 @@ export default function PaymentPanel({
     const [ibanSettings, setIbanSettings] = useState<BranchPaymentSettings | null>(null);
     const hasIban = !!ibanSettings?.iban;
     const [productImages, setProductImages] = useState<Record<string, string>>({});
+
+    const dirty = split !== 'full' || hasStagedDiscount || receivedInput.trim() !== '' || log.length > 0
+        || discountOpen || splitDialog !== null || submitting;
+    useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
 
     useEffect(() => {
         paymentSettingsService.get().then(setIbanSettings).catch(() => setIbanSettings(null));

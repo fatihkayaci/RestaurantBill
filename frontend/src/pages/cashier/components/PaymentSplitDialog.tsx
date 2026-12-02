@@ -3,6 +3,8 @@ import { Minus, Plus } from 'lucide-react';
 import { buildPayItems, round2, type BillLine, type LineDiscount } from '@/features/cashier/billLines';
 import { amountText, MAX_PEOPLE, parseMoney, splitShare, toKurus } from '@/features/cashier/paymentMath';
 import { formatPrice } from '@/lib/format';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import PaymentDialog, { type PaymentShellProps } from './PaymentDialog';
 import { TONE, type PaymentTone } from './paymentTone';
 
@@ -34,7 +36,8 @@ interface Props {
     tone?: PaymentTone;
 }
 
-const stepperButton = 'flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-30';
+// Adet/kişi −/+ düğmeleri: 44 px (kasa ve garson dokunmatik).
+const stepperClass = 'text-muted-foreground disabled:opacity-30';
 
 /**
  * "Hesabı Böl": bu ödemede ne kadar alınacağı burada seçilir. Seçim taslaktır; "Uygula" ile ödeme ekranına geçer.
@@ -84,21 +87,12 @@ export default function PaymentSplitDialog({
 
     const footer = (
         <div className="flex gap-2">
-            <button
-                type="button"
-                onClick={onClose}
-                className="h-12 flex-1 rounded-xl border border-border text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
+            <Button variant="secondary" size="touch" onClick={onClose} className="flex-1">
                 Vazgeç
-            </button>
-            <button
-                type="button"
-                onClick={apply}
-                disabled={!ready}
-                className={`h-12 flex-[2] rounded-xl ${t.primary} px-3 text-sm font-semibold tabular-nums transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40`}
-            >
+            </Button>
+            <Button variant="primary" size="touch" onClick={apply} disabled={!ready} className="flex-[2] px-3 tabular-nums">
                 {applyLabel}
-            </button>
+            </Button>
         </div>
     );
 
@@ -118,7 +112,7 @@ export default function PaymentSplitDialog({
                             disabled={disabled}
                             title={disabled ? 'Tutar girilerek ödeme alınmış hesapta ürün seçilemez' : undefined}
                             onClick={() => setTab(key)}
-                            className={`min-h-11 rounded-lg px-1 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 ${
+                            className={`min-h-11 rounded-lg px-1 text-body font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-40 ${
                                 tab === key ? t.on : 'text-muted-foreground hover:text-foreground'
                             }`}
                         >
@@ -128,7 +122,7 @@ export default function PaymentSplitDialog({
                 })}
             </div>
             {itemsLocked && (
-                <p className="mt-2 text-xs text-muted-foreground">
+                <p className="mt-2 text-label text-muted-foreground">
                     Bu hesaptan tutar girilerek ödeme alındı; ürün seçilemez, kalan eşit bölünerek ya da tutarla alınır.
                 </p>
             )}
@@ -136,58 +130,58 @@ export default function PaymentSplitDialog({
             {tab === 'people' && (
                 <div id="split-panel-people" role="tabpanel" aria-labelledby="split-tab-people" className="mt-5 space-y-4">
                     <div className="flex items-center justify-between gap-3">
-                        <span id="split-people-label" className="text-sm text-foreground">
+                        <span id="split-people-label" className="text-body text-foreground">
                             Kaç kişi ödeyecek?
-                            <span className="block text-xs text-muted-foreground">
+                            <span className="block text-label text-muted-foreground">
                                 {splitPaid > 0 ? `${splitPaid} kişi ödedi; kalan ${peopleLeft} kişiye bölünür.` : 'Kalan tutar eşit bölünür.'}
                             </span>
                         </span>
                         <div className="flex items-center gap-1 rounded-xl border border-border p-1" role="group" aria-labelledby="split-people-label">
-                            <button type="button" onClick={() => setPeople(p => Math.max(p - 1, minPeople))} disabled={people <= minPeople} aria-label="Kişi sayısını azalt" className={stepperButton}>
-                                <Minus className="h-4 w-4" />
-                            </button>
-                            <span className="min-w-10 text-center text-xl font-semibold tabular-nums text-foreground" aria-live="polite">{people}</span>
-                            <button type="button" onClick={() => setPeople(p => Math.min(p + 1, MAX_PEOPLE))} disabled={people >= MAX_PEOPLE} aria-label="Kişi sayısını artır" className={stepperButton}>
-                                <Plus className="h-4 w-4" />
-                            </button>
+                            <Button variant="ghost" size="icon-touch" onClick={() => setPeople(p => Math.max(p - 1, minPeople))} disabled={people <= minPeople} aria-label="Kişi sayısını azalt" className={stepperClass}>
+                                <Minus aria-hidden="true" />
+                            </Button>
+                            <span className="min-w-10 text-center text-title font-semibold tabular-nums text-foreground" aria-live="polite">{people}</span>
+                            <Button variant="ghost" size="icon-touch" onClick={() => setPeople(p => Math.min(p + 1, MAX_PEOPLE))} disabled={people >= MAX_PEOPLE} aria-label="Kişi sayısını artır" className={stepperClass}>
+                                <Plus aria-hidden="true" />
+                            </Button>
                         </div>
                     </div>
-                    <div className="rounded-xl bg-rb-accent-bg px-4 py-3" aria-live="polite">
-                        <p className="text-sm text-muted-foreground">Kişi başı</p>
-                        <p className="font-serif text-3xl font-bold tabular-nums text-foreground">{formatPrice(share)} ₺</p>
+                    <div className="rounded-xl bg-rb-gold-bg px-4 py-3" aria-live="polite">
+                        <p className="text-label text-muted-foreground">Kişi başı</p>
+                        <p className="font-serif text-display font-bold tabular-nums text-foreground">{formatPrice(share)} ₺</p>
                         {peopleLeft > 1 && toKurus(lastShare) !== toKurus(share) && (
-                            <p className="mt-1 text-xs tabular-nums text-muted-foreground">Kuruş farkı son kişide: son kişi {formatPrice(lastShare)} ₺ öder.</p>
+                            <p className="mt-1 text-label tabular-nums text-muted-foreground">Kuruş farkı son kişide: son kişi {formatPrice(lastShare)} ₺ öder.</p>
                         )}
                     </div>
-                    <p className="text-xs text-muted-foreground">Her ödemeden sonra sıradaki kişiye geçilir.</p>
+                    <p className="text-label text-muted-foreground">Her ödemeden sonra sıradaki kişiye geçilir.</p>
                 </div>
             )}
 
             {tab === 'items' && !itemsLocked && (
                 <div id="split-panel-items" role="tabpanel" aria-labelledby="split-tab-items" className="mt-4">
                     <div className="mb-1 flex min-h-11 items-center justify-between gap-3">
-                        <p className="text-sm text-muted-foreground">Bu ödemede ödenecek adetler</p>
-                        <button
-                            type="button"
+                        <p className="text-label text-muted-foreground">Bu ödemede ödenecek adetler</p>
+                        <Button
+                            variant="ghost"
                             onClick={() => setSelection(coversAll ? {} : Object.fromEntries(lines.map(line => [line.key, line.quantity])))}
-                            className="min-h-11 rounded-lg px-3 text-sm font-semibold text-rb-accent transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            className="h-11 px-3 font-semibold text-rb-gold hover:text-rb-gold"
                         >
                             {coversAll ? 'Seçimi temizle' : 'Tümünü seç'}
-                        </button>
+                        </Button>
                     </div>
                     <ul className="divide-y divide-border rounded-xl border border-border">
                         {lines.map(line => {
                             const qty = selection[line.key] ?? 0;
                             return (
-                                <li key={line.key} className={`flex items-center justify-between gap-3 px-3 py-2 ${qty > 0 ? 'bg-rb-accent-bg' : ''}`}>
+                                <li key={line.key} className={`flex items-center justify-between gap-3 px-3 py-2 ${qty > 0 ? 'bg-rb-gold-bg' : ''}`}>
                                     <div className="min-w-0">
-                                        <p className="truncate text-sm font-medium text-foreground">{line.productName}</p>
-                                        <p className="text-xs tabular-nums text-muted-foreground">{line.quantity} adet × {formatPrice(line.unitPrice)} ₺</p>
+                                        <p className="truncate text-body font-medium text-foreground">{line.productName}</p>
+                                        <p className="text-label tabular-nums text-muted-foreground">{line.quantity} adet × {formatPrice(line.unitPrice)} ₺</p>
                                     </div>
                                     <div className="flex shrink-0 items-center gap-1 rounded-lg border border-border bg-card p-0.5">
-                                        <button type="button" onClick={() => setQty(line, qty - 1)} disabled={qty === 0} aria-label={`${line.productName}: adedi azalt`} className={stepperButton}>
-                                            <Minus className="h-3.5 w-3.5" />
-                                        </button>
+                                        <Button variant="ghost" size="icon-touch" onClick={() => setQty(line, qty - 1)} disabled={qty === 0} aria-label={`${line.productName}: adedi azalt`} className={stepperClass}>
+                                            <Minus aria-hidden="true" />
+                                        </Button>
                                         <input
                                             type="number"
                                             value={qty}
@@ -195,17 +189,17 @@ export default function PaymentSplitDialog({
                                             max={line.quantity}
                                             onChange={e => setQty(line, e.target.valueAsNumber)}
                                             aria-label={`${line.productName}: bu ödemede ödenecek adet (en fazla ${line.quantity})`}
-                                            className={`w-8 bg-transparent text-center text-sm font-semibold tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${qty > 0 ? 'text-foreground' : 'text-muted-foreground'}`}
+                                            className={`w-8 bg-transparent text-center text-body font-semibold tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${qty > 0 ? 'text-foreground' : 'text-muted-foreground'}`}
                                         />
-                                        <button type="button" onClick={() => setQty(line, qty + 1)} disabled={qty >= line.quantity} aria-label={`${line.productName}: adedi artır`} className={stepperButton}>
-                                            <Plus className="h-3.5 w-3.5" />
-                                        </button>
+                                        <Button variant="ghost" size="icon-touch" onClick={() => setQty(line, qty + 1)} disabled={qty >= line.quantity} aria-label={`${line.productName}: adedi artır`} className={stepperClass}>
+                                            <Plus aria-hidden="true" />
+                                        </Button>
                                     </div>
                                 </li>
                             );
                         })}
                     </ul>
-                    <p className="mt-3 text-sm tabular-nums text-foreground" aria-live="polite">
+                    <p className="mt-3 text-body tabular-nums text-foreground" aria-live="polite">
                         {selectedTotal > 0
                             ? <>Seçili <span className="font-semibold">{formatPrice(selectedNet)} ₺</span>
                                 {selectedDiscount > 0 && <span className="text-muted-foreground"> (indirim −{formatPrice(selectedDiscount)} ₺)</span>}
@@ -217,9 +211,9 @@ export default function PaymentSplitDialog({
 
             {tab === 'amount' && (
                 <div id="split-panel-amount" role="tabpanel" aria-labelledby="split-tab-amount" className="mt-5 space-y-2">
-                    <label htmlFor="split-amount" className="block text-sm text-foreground">Bu ödemede alınacak tutar</label>
+                    <label htmlFor="split-amount" className="block text-body text-foreground">Bu ödemede alınacak tutar</label>
                     <div className="relative">
-                        <input
+                        <Input
                             id="split-amount"
                             type="text"
                             inputMode="decimal"
@@ -230,11 +224,11 @@ export default function PaymentSplitDialog({
                             placeholder={amountText(remainingNet)}
                             aria-invalid={amountTooHigh}
                             aria-describedby="split-amount-hint"
-                            className={`h-14 w-full rounded-xl border bg-muted/50 pr-10 pl-4 text-2xl font-semibold tabular-nums text-foreground focus:outline-none focus:ring-2 focus:ring-ring ${amountTooHigh ? 'border-rb-red' : 'border-border'}`}
+                            className="h-14 rounded-xl pr-10 pl-4 text-heading font-semibold tabular-nums md:text-heading"
                         />
-                        <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-lg font-semibold text-muted-foreground" aria-hidden="true">₺</span>
+                        <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-title font-semibold text-muted-foreground" aria-hidden="true">₺</span>
                     </div>
-                    <p id="split-amount-hint" className={`text-sm tabular-nums ${amountTooHigh ? 'font-semibold text-rb-red' : 'text-muted-foreground'}`} aria-live="polite">
+                    <p id="split-amount-hint" className={`text-label tabular-nums ${amountTooHigh ? 'font-semibold text-rb-red' : 'text-muted-foreground'}`} aria-live="polite">
                         {amountTooHigh
                             ? `Kalan tutardan (${formatPrice(remainingNet)} ₺) fazla olamaz.`
                             : amount > 0

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Banknote, Check, CheckCircle2, ChevronDown, Clock, CreditCard, Landmark } from 'lucide-react';
 import { courierCashService } from '@/features/courier/api/courierService';
@@ -7,24 +7,23 @@ import { useActiveShift } from '@/features/cashier/context/activeShiftStore';
 import { shiftService } from '@/features/cashier/api/shiftService';
 import type { OpenRegister } from '@/features/cashier/types';
 import { subscribeOnlineOrders } from '@/features/delivery/onlineOrdersHub';
+import { parseCountedCash } from '@/features/cashier/paymentMath';
 import { getApiErrorMessage } from '@/lib/apiError';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatDateTime, formatElapsed, formatTime } from '@/lib/format';
+import { useLoader } from '@/lib/useLoader';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { NativeSelect } from '@/components/ui/input';
+import { InlineError, PageError } from '@/components/ui/page-state';
+import { Skeleton } from '@/components/ui/skeleton';
 
 function timeOf(iso?: string | null): string {
-    return iso ? new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : '';
+    return iso ? formatTime(iso) : '';
 }
 
 function dateTimeOf(iso?: string | null): string {
-    return iso ? new Date(iso).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
-}
-
-/** "1 sa 10 dk" / "25 dk": verilen andan bu yana. */
-function elapsedText(iso: string, now: number): string {
-    const minutes = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));
-    if (minutes < 60) return `${minutes} dk`;
-    const rest = minutes % 60;
-    return rest ? `${Math.floor(minutes / 60)} sa ${rest} dk` : `${Math.floor(minutes / 60)} sa`;
+    return iso ? formatDateTime(iso) : '';
 }
 
 function initialsOf(name: string): string {
@@ -63,33 +62,31 @@ export default function CourierCashPanel({ initialCourierId }: { initialCourierI
     const { shift } = useActiveShift();
     const [couriers, setCouriers] = useState<CourierCashSummary[]>([]);
     const [history, setHistory] = useState<CourierHandoverHistory[]>([]);
-    const [loaded, setLoaded] = useState(false);
     /** undefined: kendiliğinden (tek kurye varsa açık); null: hepsi kapalı. */
     const [expandedId, setExpandedId] = useState<string | null | undefined>(initialCourierId);
     const [historyOpen, setHistoryOpen] = useState(false);
     const [now, setNow] = useState(() => Date.now());
 
-    const load = useCallback(() => {
-        courierCashService.getCouriers()
-            .then(list => { setCouriers(list); setLoaded(true); })
-            .catch(() => {});
-        courierCashService.getHandovers()
-            .then(setHistory)
-            .catch(() => {});
-    }, []);
+    // Kuryeler ve teslim geçmişi birlikte: yükleniyor / hata + Tekrar dene / veri ayrı. Yenileme hatasında liste kalır.
+    const loader = useLoader(async () => {
+        const [list, handovers] = await Promise.all([courierCashService.getCouriers(), courierCashService.getHandovers()]);
+        setCouriers(list);
+        setHistory(handovers);
+    });
+    const { reload } = loader;
 
     useEffect(() => {
-        load();
+        const refresh = () => { void reload(); };
         // Kurye teslim edince ya da başka bir kasiyer teslim alınca liste değişir.
-        const unsubscribe = subscribeOnlineOrders(load);
-        window.addEventListener('focus', load);
+        const unsubscribe = subscribeOnlineOrders(refresh);
+        window.addEventListener('focus', refresh);
         const timer = window.setInterval(() => setNow(Date.now()), 60_000);
         return () => {
             unsubscribe();
-            window.removeEventListener('focus', load);
+            window.removeEventListener('focus', refresh);
             window.clearInterval(timer);
         };
-    }, [load]);
+    }, [reload]);
 
     // Önceki günden kalanlar önce, sonra en eski tahsilat.
     const pending = useMemo(() => couriers
@@ -115,8 +112,29 @@ export default function CourierCashPanel({ initialCourierId }: { initialCourierI
         };
     }, [history]);
 
+    if (loader.status === 'loading') {
+        return (
+            <div role="status" aria-label="Yükleniyor" className="mb-6 flex max-w-3xl flex-col gap-3">
+                <Skeleton className="h-12 rounded-xl" />
+                <Skeleton className="h-16 rounded-xl" />
+                <Skeleton className="h-16 rounded-xl" />
+            </div>
+        );
+    }
+
+    if (loader.status === 'error') {
+        return (
+            <PageError
+                title="Kurye kasası yüklenemedi"
+                message={getApiErrorMessage(loader.error, 'Bağlantınızı kontrol edip tekrar deneyin.')}
+                onRetry={() => void reload()}
+                className="mb-6 max-w-3xl"
+            />
+        );
+    }
+
     if (couriers.length === 0) {
-        return !loaded ? null : <p className="text-sm text-muted-foreground">Şubede kurye yok. Çalışanlar sayfasından Kurye rolüyle ekleyebilirsiniz.</p>;
+        return <p className="mb-6 text-body text-muted-foreground">Şubede kurye yok. Çalışanlar sayfasından Kurye rolüyle ekleyebilirsiniz.</p>;
     }
 
     const autoId = pending.length === 1 && pending[0].outstandingOrders.length > 0 ? pending[0].userId : null;
@@ -126,17 +144,19 @@ export default function CourierCashPanel({ initialCourierId }: { initialCourierI
         <section aria-labelledby="courier-cash-title" className="mb-6 flex max-w-3xl flex-col gap-3">
             <h2 id="courier-cash-title" className="sr-only">Kurye kasası</h2>
 
+            {loader.error != null && <InlineError onRetry={() => void reload()} retrying={loader.refreshing} />}
+
             {/* Kuryelerde toplam */}
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl bg-sidebar px-4 py-3 text-sidebar-foreground">
-                <span className="text-sm">Kuryelerde toplam</span>
-                <span className="flex gap-4 text-sm">
-                    <b className="tabular-nums text-[#45C87A]">{formatAmount(totals.cash)} ₺ nakit</b>
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-sidebar px-4 py-3 text-sidebar-foreground">
+                <span className="text-body">Kuryelerde toplam</span>
+                <span className="flex gap-4 text-body">
+                    <b className="tabular-nums text-rb-green">{formatAmount(totals.cash)} ₺ nakit</b>
                     <b className="tabular-nums">{formatAmount(totals.card)} ₺ kart</b>
                 </span>
             </div>
 
             {pending.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
+                <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-body text-muted-foreground">
                     Kuryelerde teslim alınacak tahsilat yok.
                 </p>
             ) : (
@@ -150,28 +170,28 @@ export default function CourierCashPanel({ initialCourierId }: { initialCourierI
                                 onToggle={() => setExpandedId(openId === courier.userId ? null : courier.userId)}
                                 cashRegisterId={shift?.cashRegisterId ?? null}
                                 cashRegisterName={shift?.cashRegisterName ?? ''}
-                                onDone={() => { setExpandedId(null); load(); }}
+                                onDone={() => { setExpandedId(null); void reload(); }}
                             />
                         </li>
                     ))}
                 </ul>
             )}
 
-            <div className="flex min-h-12 items-center gap-3 rounded-2xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
+            <div className="flex min-h-12 items-center gap-3 rounded-xl border border-dashed border-border px-4 py-2 text-label text-muted-foreground">
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="flex-1">
                     Bugün teslim alınanlar: {today.orders} sipariş · <span className="tabular-nums">{formatAmount(today.amount)} ₺</span>
                 </span>
                 {history.length > 0 && (
-                    <button
-                        type="button"
+                    <Button
+                        variant="ghost"
                         onClick={() => setHistoryOpen(v => !v)}
                         aria-expanded={historyOpen}
-                        className="flex min-h-10 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-foreground hover:bg-muted"
+                        className="h-11 px-2 font-semibold text-foreground"
                     >
                         Teslim geçmişi
-                        <ChevronDown className={cn('h-4 w-4 transition-transform', historyOpen && 'rotate-180')} aria-hidden="true" />
-                    </button>
+                        <ChevronDown className={cn('transition-transform', historyOpen && 'rotate-180')} aria-hidden="true" />
+                    </Button>
                 )}
             </div>
 
@@ -201,13 +221,13 @@ function CourierRow({ courier, now, open, onToggle, cashRegisterId, cashRegister
     const sub = [
         `${courier.outstandingOrders.length} teslim`,
         loadText(courier),
-        courier.oldestCollectedAt ? `ilk tahsilat ${timeOf(courier.oldestCollectedAt)} (${elapsedText(courier.oldestCollectedAt, now)})` : null,
+        courier.oldestCollectedAt ? `ilk tahsilat ${timeOf(courier.oldestCollectedAt)} (${formatElapsed(courier.oldestCollectedAt, now)})` : null,
     ].filter(Boolean).join(' · ');
 
     const summary = (
         <>
             <span className={cn(
-                'flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold',
+                'flex size-11 shrink-0 items-center justify-center rounded-full text-label font-bold',
                 hasOrders ? 'bg-rb-gold/30 text-foreground' : 'bg-muted text-muted-foreground',
             )} aria-hidden="true">
                 {initialsOf(courier.fullName)}
@@ -215,16 +235,16 @@ function CourierRow({ courier, now, open, onToggle, cashRegisterId, cashRegister
             <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold text-foreground">{courier.fullName}</span>
                 {previous ? (
-                    <span className="block text-xs font-semibold text-rb-red">
+                    <span className="block text-label font-semibold text-rb-red">
                         Dünden kalan{courier.previousDayCash > 0 ? ` ${formatAmount(courier.previousDayCash)} ₺` : ''} · {courier.previousDayOrderCount} sipariş
                     </span>
                 ) : null}
                 <span className="block truncate text-xs text-muted-foreground">{sub}</span>
             </span>
             <span className="flex shrink-0 flex-col items-end">
-                <b className="font-serif text-lg tabular-nums text-foreground">{formatAmount(courier.outstandingCash)} ₺</b>
+                <b className="font-serif text-title tabular-nums text-foreground">{formatAmount(courier.outstandingCash)} ₺</b>
                 {courier.outstandingCard > 0 && (
-                    <span className="text-xs font-semibold tabular-nums text-rb-accent">+ {formatAmount(courier.outstandingCard)} ₺ kart</span>
+                    <span className="text-xs font-semibold tabular-nums text-muted-foreground">+ {formatAmount(courier.outstandingCard)} ₺ kart</span>
                 )}
             </span>
         </>
@@ -232,16 +252,15 @@ function CourierRow({ courier, now, open, onToggle, cashRegisterId, cashRegister
 
     return (
         <div className={cn(
-            'overflow-hidden rounded-2xl border bg-card',
-            previous ? 'border-rb-red/40 bg-rb-red-bg' : 'border-border',
-            open && !previous && 'shadow-[0_12px_30px_-18px_rgba(0,0,0,.35)]',
+            'overflow-hidden rounded-xl border bg-card',
+            previous ? 'border-rb-red/40 bg-rb-red-bg' : open ? 'border-muted-foreground/40' : 'border-border',
         )}>
             {hasOrders ? (
                 <button
                     type="button"
                     onClick={onToggle}
                     aria-expanded={open}
-                    className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left"
+                    className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50"
                 >
                     {summary}
                     <ChevronDown className={cn('h-5 w-5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} aria-hidden="true" />
@@ -323,8 +342,8 @@ function HandoverForm({ courier, cashRegisterId: ownRegisterId, cashRegisterName
 
     const allSelected = selectedIds.length === orders.length;
     const hasCash = totals.cash > 0;
-    const countedValue = counted.trim() === '' ? null : Number(counted.replace(',', '.'));
-    const countedValid = countedValue !== null && Number.isFinite(countedValue) && countedValue >= 0;
+    const countedValue = parseCountedCash(counted);
+    const countedValid = countedValue !== null;
     const difference = countedValid ? Math.round((countedValue - totals.cash) * 100) / 100 : null;
 
     const confirm = async () => {
@@ -370,38 +389,39 @@ function HandoverForm({ courier, cashRegisterId: ownRegisterId, cashRegisterName
             <div className="flex flex-wrap items-center justify-between gap-2">
                 {pickRegister ? (
                     openRegisters === null ? (
-                        <p className="text-sm text-muted-foreground">Kasalar yükleniyor…</p>
+                        <Skeleton className="h-11 w-48 rounded-lg" />
                     ) : openRegisters.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">Açık günü olan kasa yok. Önce bir kasada gün başlatın.</p>
+                        <p className="text-body text-muted-foreground">Açık günü olan kasa yok. Önce bir kasada gün başlatın.</p>
                     ) : (
-                        <label className="flex w-full flex-col gap-1 text-xs font-semibold text-muted-foreground sm:w-auto">
+                        <label className="flex w-full flex-col gap-1 text-label font-semibold text-muted-foreground sm:w-auto">
                             Hangi kasaya alınsın
-                            <select
+                            <NativeSelect
+                                size="touch"
                                 value={pickedRegisterId}
                                 onChange={e => setPickedRegisterId(e.target.value)}
                                 disabled={submitting}
-                                className="h-11 rounded-lg border border-border bg-card px-2.5 text-sm font-normal text-foreground"
+                                className="font-normal"
                             >
                                 {openRegisters.map(r => (
                                     <option key={r.cashRegisterId} value={r.cashRegisterId}>
                                         {r.cashRegisterName}{r.shiftOwnerName ? ` · ${r.shiftOwnerName}` : ''}
                                     </option>
                                 ))}
-                            </select>
+                            </NativeSelect>
                         </label>
                     )
                 ) : (
-                    <span className="rounded-full bg-muted px-3 py-1.5 text-sm font-semibold text-foreground">
+                    <span className="rounded-full bg-muted px-3 py-1.5 text-label font-semibold text-foreground">
                         {cashRegisterId ? ownRegisterName || 'Kasa' : 'Açık vardiyanız yok'}
                     </span>
                 )}
-                <button
-                    type="button"
+                <Button
+                    variant="ghost"
                     onClick={() => setSelected(allSelected ? new Set() : new Set(orders.map(o => o.deliveryOrderId)))}
-                    className="min-h-10 px-1 text-xs font-semibold text-rb-accent hover:underline"
+                    className="h-11 px-3 font-semibold text-rb-gold hover:text-rb-gold"
                 >
                     {allSelected ? 'Seçimi kaldır' : 'Tümünü seç'}
-                </button>
+                </Button>
             </div>
 
             {/* Siparişler */}
@@ -416,16 +436,16 @@ function HandoverForm({ courier, cashRegisterId: ownRegisterId, cashRegisterName
                                 aria-checked={checked}
                                 onClick={() => toggle(order.deliveryOrderId)}
                                 disabled={submitting}
-                                className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-muted"
+                                className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50"
                             >
                                 <span className={cn(
-                                    'flex h-6 w-6 shrink-0 items-center justify-center rounded-md border',
-                                    checked ? 'border-rb-gold bg-rb-gold text-rb-gold-foreground' : 'border-border',
+                                    'flex size-6 shrink-0 items-center justify-center rounded-md border',
+                                    checked ? 'border-selected bg-selected text-selected-foreground' : 'border-border',
                                 )}>
                                     {checked && <Check className="h-4 w-4" aria-hidden="true" />}
                                 </span>
                                 <span className="min-w-0 flex-1">
-                                    <span className="block truncate text-sm font-semibold text-foreground">
+                                    <span className="block truncate text-body font-semibold text-foreground">
                                         #{order.number}{order.zoneName ? ` ${order.zoneName}` : ''} · {doorPaymentWord(order.collectedMethod)}
                                     </span>
                                     <span className="block truncate text-xs text-muted-foreground">
@@ -435,18 +455,18 @@ function HandoverForm({ courier, cashRegisterId: ownRegisterId, cashRegisterName
                                         ].filter(Boolean).join(' · ')}
                                     </span>
                                     {order.isFromPreviousDay && (
-                                        <span className="mt-0.5 inline-flex items-center gap-1 rounded bg-rb-red-bg px-1.5 py-0.5 text-xs font-bold text-rb-red">
-                                            <Clock className="h-3 w-3" aria-hidden="true" />ÖNCEKİ GÜN
-                                        </span>
+                                        <Badge variant="danger" className="mt-0.5">
+                                            <Clock aria-hidden="true" />Önceki gün
+                                        </Badge>
                                     )}
                                 </span>
                                 <span className="flex shrink-0 items-center gap-1.5">
                                     {order.collectedMethod === DoorPayment.Nakit
                                         ? <Banknote className="h-4 w-4 text-rb-green" aria-hidden="true" />
                                         : order.collectedMethod === DoorPayment.Iban
-                                            ? <Landmark className="h-4 w-4 text-rb-purple" aria-hidden="true" />
-                                            : <CreditCard className="h-4 w-4 text-rb-accent" aria-hidden="true" />}
-                                    <span className="font-serif text-base font-bold tabular-nums text-foreground">{formatAmount(order.collectedAmount)} ₺</span>
+                                            ? <Landmark className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                                            : <CreditCard className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
+                                    <span className="font-serif text-body font-bold tabular-nums text-foreground">{formatAmount(order.collectedAmount)} ₺</span>
                                 </span>
                             </button>
                         </li>
@@ -457,25 +477,24 @@ function HandoverForm({ courier, cashRegisterId: ownRegisterId, cashRegisterName
             {/* Beklenen / sayılan / fark */}
             {hasCash ? (
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                    <div className="rounded-2xl border border-border bg-card p-3.5">
+                    <div className="rounded-xl border border-border bg-card p-3">
                         <p className="text-xs font-semibold text-muted-foreground">Beklenen nakit</p>
-                        <p className="font-serif text-2xl font-bold tabular-nums text-foreground">{formatAmount(totals.cash)} ₺</p>
+                        <p className="font-serif text-heading font-bold tabular-nums text-foreground">{formatAmount(totals.cash)} ₺</p>
                         <p className="text-xs text-muted-foreground">{cashCount} sipariş</p>
                     </div>
                     <label className={cn(
-                        'flex flex-col rounded-2xl bg-card p-3.5 focus-within:border-2 focus-within:border-foreground',
-                        counted.trim() ? 'border-2 border-foreground' : 'border border-border',
+                        'flex flex-col rounded-xl bg-field p-3 focus-within:ring-3 focus-within:ring-ring/30',
+                        counted.trim() ? 'border-2 border-foreground' : 'border border-input focus-within:border-ring',
                     )}>
                         <span className="text-xs font-semibold text-muted-foreground">Sayılan nakit</span>
-                        <span className="flex items-baseline gap-0.5 font-serif text-2xl font-bold text-foreground">
+                        <span className="flex items-baseline gap-0.5 font-serif text-heading font-bold text-foreground">
                             ₺
                             <input
-                                type="number"
+                                type="text"
                                 inputMode="decimal"
-                                min={0}
-                                step="0.01"
+                                autoComplete="off"
                                 value={counted}
-                                onChange={e => setCounted(e.target.value)}
+                                onChange={e => setCounted(e.target.value.replace(/[^\d.,\s]/g, ''))}
                                 disabled={submitting}
                                 placeholder="0"
                                 aria-label="Sayılan nakit (kuryeden alınan)"
@@ -485,12 +504,12 @@ function HandoverForm({ courier, cashRegisterId: ownRegisterId, cashRegisterName
                         <span className="text-xs text-muted-foreground">Kuryeden aldığınızı sayıp yazın</span>
                     </label>
                     <div className={cn(
-                        'rounded-2xl p-3.5',
+                        'rounded-xl p-3',
                         difference === null ? 'border border-dashed border-border'
                             : difference < 0 ? 'bg-rb-red-bg' : difference > 0 ? 'bg-rb-amber-bg' : 'bg-rb-green-bg',
                     )}>
                         <p className={cn('text-xs font-semibold', difference === null ? 'text-muted-foreground' : differenceClass(difference))}>Fark</p>
-                        <p className={cn('font-serif text-2xl font-bold tabular-nums', difference === null ? 'text-muted-foreground' : differenceClass(difference))}>
+                        <p className={cn('font-serif text-heading font-bold tabular-nums', difference === null ? 'text-muted-foreground' : differenceClass(difference))}>
                             {difference === null ? '—' : difference === 0 ? '0 ₺' : `${difference < 0 ? '−' : '+'}${formatAmount(Math.abs(difference))} ₺`}
                         </p>
                         <p className={cn('text-xs', difference === null ? 'text-muted-foreground' : differenceClass(difference))}>
@@ -499,24 +518,26 @@ function HandoverForm({ courier, cashRegisterId: ownRegisterId, cashRegisterName
                     </div>
                 </div>
             ) : totals.card > 0 ? (
-                <p className="rounded-xl bg-rb-accent-bg px-3 py-2 text-sm text-rb-accent">
+                <p className="rounded-xl bg-muted px-3 py-2 text-body text-foreground">
                     Yalnızca kart: {formatAmount(totals.card)} ₺. POS slipleriyle karşılaştırın.
                 </p>
             ) : null}
             {totals.iban > 0 && (
-                <p className="rounded-xl bg-rb-purple-bg px-3 py-2 text-sm text-rb-purple">
+                <p className="rounded-xl bg-muted px-3 py-2 text-body text-foreground">
                     IBAN (havale): {formatAmount(totals.iban)} ₺. Kuryede para yok; paranın banka hesabına geçtiğini kontrol edin.
                 </p>
             )}
 
-            <button
-                type="button"
-                onClick={confirm}
-                disabled={submitting || selectedIds.length === 0 || !cashRegisterId || (hasCash && !countedValid)}
-                className="min-h-14 w-full rounded-xl bg-rb-gold px-4 py-3 text-base font-semibold text-rb-gold-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+            <Button
+                variant="primary"
+                size="touch-lg"
+                onClick={() => void confirm()}
+                loading={submitting}
+                disabled={selectedIds.length === 0 || !cashRegisterId || (hasCash && !countedValid)}
+                className="h-auto min-h-14 w-full py-3 text-body whitespace-normal tabular-nums"
             >
                 {selectedIds.length === 0 && !submitting ? 'Teslim alınacak siparişi seçin' : buttonLabel}
-            </button>
+            </Button>
         </div>
     );
 }
@@ -525,13 +546,13 @@ function HandoverForm({ courier, cashRegisterId: ownRegisterId, cashRegisterName
 function HandoverHistory({ items }: { items: CourierHandoverHistory[] }) {
     return (
         <div className="flex flex-col gap-2">
-            <h3 className="px-1 text-xs font-semibold tracking-widest uppercase text-muted-foreground">Teslim geçmişi · son 7 gün</h3>
-            <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
+            <h3 className="px-1 text-label font-semibold text-muted-foreground">Teslim geçmişi · son 7 gün</h3>
+            <ul className="divide-y divide-border rounded-xl border border-border bg-card">
                 {items.map(item => (
-                    <li key={`${item.courierUserId}-${item.settledAt}`} className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
+                    <li key={`${item.courierUserId}-${item.settledAt}`} className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-body">
                         <div className="min-w-0 flex-1">
                             <p className="truncate font-semibold text-foreground">{item.courierName}</p>
-                            <p className="truncate text-xs text-muted-foreground" title={item.numbers.map(n => `#${n}`).join(', ')}>
+                            <p className="truncate text-label text-muted-foreground" title={item.numbers.map(n => `#${n}`).join(', ')}>
                                 {dateTimeOf(item.settledAt)} · {item.orderCount} sipariş{item.settledByName ? ` · alan: ${item.settledByName}` : ''}
                             </p>
                         </div>

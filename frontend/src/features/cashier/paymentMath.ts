@@ -46,6 +46,21 @@ export function cashQuickAmounts(net: number): number[] {
     return [fromKurus(kurus), ...picks.sort((a, b) => a - b)].slice(0, 4);
 }
 
+/**
+ * Kasa sayımı (gün sonu, kurye teslimi): "1250", "1250,50", "1.250,50" ve "1.250" (binlik nokta) kabul edilir; 0 geçerlidir.
+ * Boş ya da geçersizse null. Virgül varsa noktalar binlik ayırıcıdır; virgül yoksa yalnız "1.250" gibi üçlü gruplar binlik sayılır.
+ */
+export function parseCountedCash(text: string): number | null {
+    const raw = text.replace(/\s/g, '');
+    if (raw === '') return null;
+    const normalized = raw.includes(',')
+        ? raw.replace(/\./g, '').replace(',', '.')
+        : /^\d{1,3}(\.\d{3})+$/.test(raw) ? raw.replace(/\./g, '') : raw;
+    if (!/^\d+(\.\d+)?$/.test(normalized)) return null;
+    const value = Number(normalized);
+    return Number.isFinite(value) && value >= 0 ? fromKurus(toKurus(value)) : null;
+}
+
 /** "102,5" ya da "102.5" → 102.5; geçersizse 0. */
 export function parseMoney(text: string): number {
     const value = parseFloat(text.replace(/\s/g, '').replace(',', '.'));
