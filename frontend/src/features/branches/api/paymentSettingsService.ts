@@ -9,6 +9,10 @@ export interface BranchPaymentSettings {
     bankName: string;
     /** Masa QR sayfasında "IBAN ile öde" görünsün mü (varsayılan kapalı). */
     showIbanOnTable: boolean;
+    /** Yöneticinin ödeme notu; boşsa ekranların sabit açıklaması. Eski sunucu göndermez. */
+    ibanPaymentNote?: string;
+    /** Havale açıklaması şablonu ({masa}, {siparis}); boşsa otomatik açıklama. Eski sunucu göndermez. */
+    ibanTransferDescription?: string;
 }
 
 export interface BranchPaymentSettingsUpdate {
@@ -16,6 +20,8 @@ export interface BranchPaymentSettingsUpdate {
     accountHolderName: string;
     bankName: string;
     showIbanOnTable: boolean;
+    ibanPaymentNote: string;
+    ibanTransferDescription: string;
 }
 
 export const paymentSettingsService = {
@@ -30,6 +36,8 @@ export const paymentSettingsService = {
             AccountHolderName: settings.accountHolderName,
             BankName: settings.bankName,
             ShowIbanOnTable: settings.showIbanOnTable,
+            IbanPaymentNote: settings.ibanPaymentNote,
+            IbanTransferDescription: settings.ibanTransferDescription,
         });
         return response.data;
     },

@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 import {
     House, UtensilsCrossed, Users, LayoutGrid, Wallet, Clock, BarChart3, Settings, Briefcase,
     UserCog, Palette, History, CalendarCheck, Globe, Menu, X, PanelLeftClose, PanelLeftOpen, Bike, MessageSquareText, ChevronDown, Trash2, Landmark,
+    ReceiptText,
 } from 'lucide-react';
 import { authService } from '@/features/auth/api/authService';
 import { userService } from '@/features/users/api/userService';
@@ -58,6 +59,8 @@ const branchSections: NavSection[] = [
     { key: 'yonetim', label: 'Yönetim', icon: Briefcase, items: [
         { to: '/admin/staff', icon: Users, label: 'Çalışanlar' },
         { to: '/admin/reports', icon: BarChart3, label: 'Raporlar' },
+        // Kira, maaş, fatura gibi giderler ve satış dışı gelirler; satış geliri ödemelerden.
+        { to: '/admin/finance', icon: ReceiptText, label: 'Gelir & Gider' },
         { to: '/admin/settings', icon: Settings, label: 'Ayarlar' },
     ] },
 ];
@@ -71,6 +74,7 @@ const singleBranchSections: NavSection[] = [
             { to: '/admin/staff', icon: Users, label: 'Çalışanlar' },
             { to: '/admin/admins', icon: UserCog, label: 'Yöneticiler' },
             { to: '/admin/reports', icon: BarChart3, label: 'Raporlar' },
+            { to: '/admin/finance', icon: ReceiptText, label: 'Gelir & Gider' },
             { to: '/admin/settings', icon: Settings, label: 'Ayarlar' },
         ] }
         : section)),

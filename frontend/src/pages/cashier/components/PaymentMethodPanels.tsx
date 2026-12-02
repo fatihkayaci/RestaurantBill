@@ -6,6 +6,7 @@ import type { BranchPaymentSettings } from '@/features/branches/api/paymentSetti
 import { round2 } from '@/features/cashier/billLines';
 import { amountText, cashQuickAmounts, parseMoney, toKurus, type PaymentMethod } from '@/features/cashier/paymentMath';
 import { formatAmount, formatPrice } from '@/lib/format';
+import { resolveTransferDescription } from '@/lib/iban';
 import type { PaymentTone } from './paymentTone';
 
 const PAYMENT_METHODS: { key: PaymentMethod; label: string; icon: LucideIcon }[] = [
@@ -225,8 +226,20 @@ export function QrPanel({ net }: { net: number }) {
 interface IbanPanelProps {
     net: number;
     settings: BranchPaymentSettings;
-    reference: string;
+    /** Masa adı; admin Masalar ekranından gelen siparişte boş olabilir. */
+    tableName?: string | null;
+    orderId: string;
     tone?: PaymentTone;
+}
+
+/**
+ * Havale açıklaması: müşteri ve kasiyer ödemeyi bununla eşleştirir. Yönetici Ayarlar → Ödeme'de şablon yazdıysa o
+ * ({masa}, {siparis} doldurulur), yoksa "Masa 5 · #ABC123".
+ */
+function ibanTransferReference(settings: BranchPaymentSettings, tableName: string | null | undefined, orderId: string): string {
+    const shortOrderId = String(orderId).replace(/-/g, '').slice(0, 6).toUpperCase();
+    const fallback = tableName ? `${tableName} · #${shortOrderId}` : `Sipariş #${shortOrderId}`;
+    return resolveTransferDescription(settings.ibanTransferDescription, { masa: tableName, siparis: shortOrderId }, fallback);
 }
 
 async function copyText(text: string, what: string) {
@@ -239,8 +252,10 @@ async function copyText(text: string, what: string) {
 }
 
 /** IBAN: şubenin hesabı, tutar ve açıklama (kopyalanabilir) + müşterinin tarayabileceği düz metin QR. */
-export function IbanPanel({ net, settings, reference, tone = 'admin' }: IbanPanelProps) {
+export function IbanPanel({ net, settings, tableName, orderId, tone = 'admin' }: IbanPanelProps) {
     const waiter = tone === 'waiter';
+    const reference = ibanTransferReference(settings, tableName, orderId);
+    const note = settings.ibanPaymentNote?.trim() ?? '';
     const iban = settings.ibanFormatted || settings.iban;
     const qrText = [
         `IBAN: ${iban}`,
@@ -292,6 +307,8 @@ export function IbanPanel({ net, settings, reference, tone = 'admin' }: IbanPane
                     ))}
                 </dl>
             </div>
+            {/* Yöneticinin notu (Ayarlar → Ödeme) müşteriye/personele ana not; personel talimatı altta küçük kalır. */}
+            {note && <p className="whitespace-pre-line text-sm text-foreground">{note}</p>}
             <p className="text-xs text-muted-foreground">
                 {tone === 'waiter'
                     ? 'Müşteri QR\'ı telefonuyla okutabilir. Havale hesaba geçince alttaki butona basın; ödeme IBAN olarak kaydedilir.'

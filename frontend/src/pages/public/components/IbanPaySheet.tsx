@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Landmark, MessageCircle, Phone, X } from 'lucide-react';
 import { copyText, receiptWhatsappUrl, telLink, type TableIbanPayment } from '@/features/customerSite/tableIbanPayment';
 import { formatPrice } from '@/lib/format';
+import { resolveTransferDescription } from '@/lib/iban';
 import { cn } from '@/lib/utils';
 import { serif } from '../site/siteParts';
 import { closeCircle, eyebrowAccent, pillAccent, pillDark, sheetBackdrop, sheetPanel } from '../table/tableUi';
@@ -52,6 +53,10 @@ export default function IbanPaySheet({ payment, tableName, amount, onClose }: Pr
 
     const known = amount != null && amount > 0 ? amount : null;
     const whatsappUrl = payment.whatsappPhone ? receiptWhatsappUrl(payment.whatsappPhone, tableName, known) : null;
+    // Yöneticinin şablonu (Ayarlar → Ödeme) varsa o; masa sayfasında sipariş numarası yok, {siparis} boş kalır.
+    const hasTemplate = !!payment.transferDescription?.trim();
+    const description = resolveTransferDescription(payment.transferDescription, { masa: tableName }, tableName);
+    const note = payment.paymentNote?.trim() ?? '';
 
     return (
         <div className={sheetBackdrop} onClick={onClose}>
@@ -109,8 +114,13 @@ export default function IbanPaySheet({ payment, tableName, amount, onClose }: Pr
                     </section>
 
                     <p className="m-0 rounded-[20px] border-2 border-dashed border-[var(--site-border-strong)] px-4 py-3 text-body leading-snug">
-                        Açıklamaya masa adını yazın: <b className="font-extrabold">{tableName}</b>
+                        {hasTemplate ? 'Açıklamaya şunu yazın: ' : 'Açıklamaya masa adını yazın: '}<b className="font-extrabold">{description}</b>
                     </p>
+
+                    {/* Restoranın notu (Ayarlar → Ödeme); yoksa hiç gösterilmez. */}
+                    {note && (
+                        <p className="m-0 whitespace-pre-line rounded-[20px] bg-[var(--site-bg)] px-4 py-3 text-body leading-snug">{note}</p>
+                    )}
 
                     {/* Dekont: WhatsApp (varsa) ve numara + Ara. */}
                     <section aria-labelledby="iban-dekont" className="rounded-[20px] bg-[var(--site-bg)] p-4">

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Landmark, MessageCircle, Share2 } from 'lucide-react';
 import { copyText, waNumber, type TableIbanPayment } from '@/features/customerSite/tableIbanPayment';
 import { formatPrice } from '@/lib/format';
+import { resolveTransferDescription, templateNeedsOrder } from '@/lib/iban';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -16,18 +17,26 @@ interface Props {
 
 type Copied = 'iban' | 'all' | null;
 
-/** Havale açıklaması: "Sipariş 12" (bazı bankalar açıklamada "#" kabul etmez). */
-function descriptionOf(orderNumber: number): string {
-    return `Sipariş ${orderNumber}`;
+/**
+ * Havale açıklaması: yöneticinin şablonu (Ayarlar → Ödeme; {masa} → "Paket", {siparis} → sipariş numarası), yoksa
+ * "Sipariş 12" (bazı bankalar açıklamada "#" kabul etmez). Sipariş numarası gerekiyor ama henüz yoksa (ödeme adımı) null.
+ */
+function descriptionOf(payment: TableIbanPayment, orderNumber: number | null): string | null {
+    const template = payment.transferDescription?.trim() ?? '';
+    if (orderNumber == null && (!template || templateNeedsOrder(template))) return null;
+    const fallback = orderNumber != null ? `Sipariş ${orderNumber}` : '';
+    const resolved = resolveTransferDescription(template, { masa: 'Paket', siparis: orderNumber != null ? String(orderNumber) : '' }, fallback);
+    return resolved || null;
 }
 
 function detailsText(payment: TableIbanPayment, amount: number, orderNumber: number | null): string {
+    const description = descriptionOf(payment, orderNumber);
     return [
         `Hesap sahibi: ${payment.accountHolder}`,
         `IBAN: ${payment.ibanFormatted}`,
         payment.bankName ? `Banka: ${payment.bankName}` : null,
         `Tutar: ${formatPrice(amount)} ₺`,
-        orderNumber != null ? `Açıklama: ${descriptionOf(orderNumber)}` : null,
+        description ? `Açıklama: ${description}` : null,
     ].filter(Boolean).join('\n');
 }
 
@@ -81,6 +90,9 @@ export default function DeliveryIbanCard({ payment, amount, orderNumber, classNa
         }
     };
 
+    const description = descriptionOf(payment, orderNumber);
+    const hasTemplate = !!payment.transferDescription?.trim();
+    const note = payment.paymentNote?.trim() ?? '';
     const whatsapp = orderNumber != null && payment.whatsappPhone ? receiptUrl(payment.whatsappPhone, amount, orderNumber) : null;
     const button = 'flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-4 text-body font-semibold transition-opacity hover:opacity-90';
 
@@ -112,10 +124,12 @@ export default function DeliveryIbanCard({ payment, amount, orderNumber, classNa
             </dl>
 
             <p className="m-0 mt-3 rounded-xl border-2 border-dashed border-[var(--site-border-strong)] px-3 py-2.5 text-body leading-snug">
-                {orderNumber != null
-                    ? <>Açıklamaya sipariş numaranızı yazın: <b className="font-extrabold">{descriptionOf(orderNumber)}</b></>
+                {description != null
+                    ? <>{hasTemplate ? 'Açıklamaya şunu yazın: ' : 'Açıklamaya sipariş numaranızı yazın: '}<b className="font-extrabold">{description}</b></>
                     : 'Siparişi gönderince sipariş numaranız gösterilecek; havalenin açıklamasına onu yazın. Bu bilgiler takip sayfasında da durur.'}
             </p>
+            {/* Restoranın notu (Ayarlar → Ödeme); yoksa hiç gösterilmez. */}
+            {note && <p className="m-0 mt-2 whitespace-pre-line text-body leading-snug">{note}</p>}
 
             <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" onClick={() => void copy('iban')}

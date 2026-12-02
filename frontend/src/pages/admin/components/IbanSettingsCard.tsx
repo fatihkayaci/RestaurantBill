@@ -4,14 +4,16 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { cardVariants } from '@/components/ui/card';
 import { Field } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { Input, Textarea } from '@/components/ui/input';
 import { QueryState } from '@/components/ui/query-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SwitchTrack } from '@/components/ui/switch';
 import { paymentSettingsService, type BranchPaymentSettings } from '@/features/branches/api/paymentSettingsService';
 import { onlineOrderingSettingsService } from '@/features/delivery/api/deliveryService';
 import { getApiErrorMessage } from '@/lib/apiError';
-import { formatIban, isValidTrIban, normalizeIban, TR_IBAN_LENGTH } from '@/lib/iban';
+import {
+    formatIban, IBAN_PAYMENT_NOTE_MAX, IBAN_TRANSFER_DESCRIPTION_MAX, isValidTrIban, normalizeIban, resolveTransferDescription, TR_IBAN_LENGTH,
+} from '@/lib/iban';
 import { useLoader } from '@/lib/useLoader';
 import { useSettingsDirty } from '../settings/settingsTabs';
 
@@ -24,14 +26,26 @@ interface Form {
     holder: string;
     bank: string;
     showOnTable: boolean;
+    /** Ödeme ekranlarında IBAN'ın altında görünen not (isteğe bağlı). */
+    note: string;
+    /** Havale açıklaması şablonu (isteğe bağlı); {masa} ve {siparis} ekranda doldurulur. */
+    description: string;
 }
+
+const EMPTY_FORM: Form = { iban: '', holder: '', bank: '', showOnTable: false, note: '', description: '' };
 
 const fromSettings = (s: BranchPaymentSettings): Form => ({
     iban: s.iban ? formatIban(s.iban) : '',
     holder: s.accountHolderName,
     bank: s.bankName ?? '',
     showOnTable: !!s.showIbanOnTable,
+    note: s.ibanPaymentNote ?? '',
+    description: s.ibanTransferDescription ?? '',
 });
+
+// Şablonun önizlemesi: örnek masa ve sipariş numarasıyla.
+const PREVIEW_CONTEXT = { masa: 'Masa 5', siparis: 'A1B2C3' };
+const PREVIEW_FALLBACK = 'Masa 5 · #A1B2C3';
 
 /** Yazarken satır içi uyarı: tamamlanmamışsa yalnız alandan çıkınca, 26 karakterde hemen. */
 function ibanProblem(value: string, touched: boolean): string | null {
@@ -49,8 +63,8 @@ function ibanProblem(value: string, touched: boolean): string | null {
 // Online paket siparişte IBAN ile ödeme de buradan açılır: Online sipariş → Genel'deki anahtarla aynı ayardır
 // (OnlineOrderSettings.AcceptIban), formun Kaydet'ine bağlı değildir, hemen kaydedilir; kayıtlı geçerli IBAN ister.
 export default function IbanSettingsCard() {
-    const [form, setForm] = useState<Form>({ iban: '', holder: '', bank: '', showOnTable: false });
-    const [saved, setSaved] = useState<Form>({ iban: '', holder: '', bank: '', showOnTable: false });
+    const [form, setForm] = useState<Form>(EMPTY_FORM);
+    const [saved, setSaved] = useState<Form>(EMPTY_FORM);
     const [ibanTouched, setIbanTouched] = useState(false);
     const [errors, setErrors] = useState<{ iban?: string; holder?: string; show?: string }>({});
     const [saving, setSaving] = useState(false);
@@ -77,7 +91,8 @@ export default function IbanSettingsCard() {
 
     const normalized = normalizeIban(form.iban);
     const dirty = normalized !== normalizeIban(saved.iban) || form.holder.trim() !== saved.holder
-        || form.bank.trim() !== saved.bank || form.showOnTable !== saved.showOnTable;
+        || form.bank.trim() !== saved.bank || form.showOnTable !== saved.showOnTable
+        || form.note.trim() !== saved.note || form.description.trim() !== saved.description;
     useSettingsDirty('odeme', loaded && dirty);
 
     const accountReady = isValidTrIban(normalized) && form.holder.trim().length > 0;
@@ -112,6 +127,8 @@ export default function IbanSettingsCard() {
                 accountHolderName: next.holder.trim(),
                 bankName: next.bank.trim(),
                 showIbanOnTable: next.showOnTable,
+                ibanPaymentNote: next.note.trim(),
+                ibanTransferDescription: next.description.trim(),
             });
             const fresh = fromSettings(result);
             setForm(fresh);
@@ -157,6 +174,9 @@ export default function IbanSettingsCard() {
     };
 
     const ibanError = errors.iban ?? liveIbanProblem;
+    // Sunucu IBAN yokken notları boşaltır; alanlar da IBAN girilene kadar kapalı.
+    const noIban = !normalized;
+    const descriptionPreview = resolveTransferDescription(form.description, PREVIEW_CONTEXT, PREVIEW_FALLBACK);
     const deliveryOn = !!delivery && delivery.acceptIban && delivery.hasIban;
 
     const subHeading = "text-xs font-semibold tracking-widest uppercase text-muted-foreground";
@@ -221,6 +241,40 @@ export default function IbanSettingsCard() {
                         />
                     </Field>
 
+                    {/* Ödeme notu ve havale açıklaması: kasa/garson ödeme ekranı, masa QR'ı ve paket siparişte kullanılır. */}
+                    <Field
+                        label="Ödeme notu (isteğe bağlı)"
+                        className="md:col-span-2"
+                        hint={noIban
+                            ? 'Önce IBAN girin; not IBAN ile birlikte gösterilir.'
+                            : `IBAN'ın gösterildiği ekranlarda (kasa, garson, QR menü, paket sipariş) ana not olarak görünür. Boşsa ekranın kendi açıklaması kullanılır. ${form.note.trim().length}/${IBAN_PAYMENT_NOTE_MAX}`}
+                    >
+                        <Textarea
+                            rows={2}
+                            className="resize-y"
+                            placeholder="Ör. Havaleden sonra dekontu garsona gösteriniz."
+                            maxLength={IBAN_PAYMENT_NOTE_MAX}
+                            disabled={noIban}
+                            value={form.note}
+                            onChange={e => setForm(f => ({ ...f, note: e.target.value }))}
+                        />
+                    </Field>
+                    <Field
+                        label="Havale açıklaması (isteğe bağlı)"
+                        className="md:col-span-2"
+                        hint={noIban
+                            ? 'Önce IBAN girin.'
+                            : <>Müşterinin havale açıklamasına yazacağı metin; QR koda da girer. <code>{'{masa}'}</code> masa adıyla, <code>{'{siparis}'}</code> sipariş numarasıyla doldurulur. Boşsa otomatik: "{PREVIEW_FALLBACK}". Önizleme: <b className="text-foreground">{descriptionPreview}</b></>}
+                    >
+                        <Input
+                            placeholder="Ör. Ocak Gıda - {masa}"
+                            maxLength={IBAN_TRANSFER_DESCRIPTION_MAX}
+                            disabled={noIban}
+                            value={form.description}
+                            onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
+                        />
+                    </Field>
+
                     {/* Masa QR sayfası: misafire IBAN'ı gösterme anahtarı (varsayılan kapalı). */}
                     <div className="rounded-lg border border-border p-4 md:col-span-2">
                         <h3 className={subHeading}>IBAN ile ödeme (QR menü)</h3>
@@ -274,7 +328,7 @@ export default function IbanSettingsCard() {
                         {saved.iban && (
                             <Button
                                 variant="destructive"
-                                onClick={() => { setErrors({}); save({ iban: '', holder: '', bank: '', showOnTable: false }); }}
+                                onClick={() => { setErrors({}); save(EMPTY_FORM); }}
                                 disabled={saving}
                             >
                                 IBAN'ı kaldır

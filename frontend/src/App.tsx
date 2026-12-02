@@ -64,6 +64,7 @@ import ReservationsPage from './pages/admin/ReservationsPage';
 import SettingsPage, { LegacySettingsRedirect } from './pages/admin/SettingsPage';
 import OnlineOrdersPage from './pages/admin/OnlineOrdersPage';
 import ContactMessagesPage from './pages/admin/ContactMessagesPage';
+import FinancePage from './pages/admin/FinancePage';
 import DeliveryOrderRoute from './pages/public/DeliveryOrderRoute';
 import DeliveryTrackingPage from './pages/public/DeliveryTrackingPage';
 import NotFoundPage from './pages/public/NotFoundPage';
@@ -137,6 +138,8 @@ function App() {
                     <Route path="shifts" element={<ShiftsPage />} />
                     <Route path="day-end" element={<Navigate to="/admin/shifts" replace />} />
                     <Route path="reports" element={<ReportsPage role="admin" />} />
+                    {/* Gelir & Gider: yalnız yönetim, şube kapsamında (kasaya dokunmaz). */}
+                    <Route path="finance" element={<FinancePage />} />
                     <Route path="restaurant" element={<LegacySettingsRedirect sekme="restoran" />} />
                     <Route path="settings" element={<SettingsPage />} />
                     {/* Site şirket genelidir: sahip /owner/site'tan düzenler ("Tümü" modunda; tek şubede şube kapsamında da). */}
