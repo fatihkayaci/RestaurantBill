@@ -35,6 +35,7 @@ import SophraContact from './sophra/SophraContact';
 import SophraVenue from './sophra/SophraVenue';
 import SophraReservation from './sophra/SophraReservation';
 import { SophraFooter, SophraHeader } from './sophra/SophraFrame';
+import { renkliLayout } from './renkli';
 
 // Tasarım kaydı: bir tasarımın KENDİ düzeni (sayfa bileşenleri, üst menü, alt bilgi, akış giydirmesi) tek yerde.
 // Yazılmayan her parça ortak bileşene düşer (Renkli/Sade/Sıcak'ın paylaştığı düzen): tasarım yalnız değiştirdiğini yazar.
@@ -93,6 +94,8 @@ const LAYOUTS: Partial<Record<SiteDesignKey, () => LayoutParts>> = {
         Home: EsnafHome, Menu: EsnafMenu, About: EsnafAbout, Contact: EsnafContact, Reservation: EsnafReservation,
         Header: EsnafHeader, Footer: EsnafFooter,
     }),
+    // Renkli, Sade ve Sıcak: kendi klasörlerindeki index.ts düzeni verir (yazılmayan parça ortak bileşene düşer).
+    renkli: () => renkliLayout(),
 };
 
 /** Tasarımın düzeni: kendi bileşenleri + veri özellikleri. Boş/bilinmeyen tasarım = varsayılan (yalnız ortak bileşenler). */

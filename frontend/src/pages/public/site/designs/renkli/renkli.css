@@ -1,0 +1,78 @@
+/*
+ * "Renkli ve sıcak" düzeninin desenleri (afiş / mahalle lokantası). Yalnız kökünde data-site-design="renkli" olan
+ * sayfada etkili; renkler --site-* değişkenlerinden ya da yazı renginden (currentColor) türer.
+ */
+
+[data-site-design=renkli] :focus-visible {
+    outline: 3px solid var(--site-focus);
+    outline-offset: 3px;
+}
+
+/* Koyu ve renkli blokların üstünde odak halkası bloğun yazı rengiyle görünsün. */
+[data-site-design=renkli] .rk-on-color :focus-visible {
+    outline-color: currentColor;
+}
+
+/* Afiş köşesindeki güneş ışınları (eski lokanta afişleri): blok renginin üstünde yazı renginden soluk ışınlar. */
+[data-site-design=renkli] .rk-rays {
+    background-image: repeating-conic-gradient(from 0deg at 100% 100%,
+            color-mix(in srgb, currentColor 11%, transparent) 0deg 5deg,
+            transparent 5deg 10deg);
+}
+
+/* Noktalı baskı (yarım ton) deseni. */
+[data-site-design=renkli] .rk-dots {
+    background-image: radial-gradient(color-mix(in srgb, currentColor 22%, transparent) 1.5px, transparent 2px);
+    background-size: 13px 13px;
+}
+
+/* Yapıştırılmış etiket: hafif eğik; üstüne gelince düzelir. */
+[data-site-design=renkli] .rk-sticker {
+    transform: rotate(var(--rk-tilt, -6deg));
+    transition: transform 0.25s ease;
+}
+
+[data-site-design=renkli] a:hover .rk-sticker,
+[data-site-design=renkli] .rk-sticker:hover {
+    transform: rotate(0deg) scale(1.04);
+}
+
+/* Bento bloğu: üstüne gelince hafifçe kalkar (yalnız bağlantı olan bloklar). */
+[data-site-design=renkli] .rk-lift {
+    transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+[data-site-design=renkli] .rk-lift:hover {
+    transform: translateY(-3px);
+}
+
+/* Etiket deliği: rozetin solunda küçük delik (yazı renginden halka). */
+[data-site-design=renkli] .rk-hole::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    border: 2px solid currentColor;
+    flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-site-design=renkli] .rk-sticker,
+    [data-site-design=renkli] .rk-lift {
+        transition: none;
+    }
+
+    [data-site-design=renkli] a:hover .rk-sticker,
+    [data-site-design=renkli] .rk-sticker:hover {
+        transform: rotate(var(--rk-tilt, -6deg));
+    }
+
+    [data-site-design=renkli] .rk-lift:hover {
+        transform: none;
+    }
+}
+
+/* Afiş başlığı: çok sıkı satır (yazı boyu sınıfından bağımsız). */
+[data-site-design=renkli] .rk-poster {
+    line-height: 0.88;
+}
