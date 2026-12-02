@@ -1,4 +1,5 @@
 import { toast } from 'sonner';
+import { formatDayMonth, formatTime } from '@/lib/format';
 import type { SiteDraftImageSlot, SiteDraftTexts } from '@/features/customerSite/api/siteEditorService';
 import type { BranchSite, PublicSite } from '@/features/customerSite/types';
 import { normalizeSite } from '@/pages/public/site/useSite';
@@ -284,10 +285,7 @@ export function tooBig(file: File): boolean {
 
 // ── Zaman ───────────────────────────────────────────────────────────────────────────────────────
 
-const timeFmt = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit' });
-const dayFmt = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short' });
-
-/** "az önce", "5 dk önce", "bugün 14:32", "dün 09:10", "12 Kas 18:00". */
+/** "az önce", "5 dk önce", "bugün 14:32", "dün 09:10", "12 Kasım 18:00". */
 export function relativeTime(iso: string, now = new Date()): string {
     const date = new Date(iso);
     const seconds = (now.getTime() - date.getTime()) / 1000;
@@ -296,7 +294,7 @@ export function relativeTime(iso: string, now = new Date()): string {
     const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
     const yesterday = new Date(now);
     yesterday.setDate(now.getDate() - 1);
-    if (sameDay(date, now)) return `bugün ${timeFmt.format(date)}`;
-    if (sameDay(date, yesterday)) return `dün ${timeFmt.format(date)}`;
-    return `${dayFmt.format(date)} ${timeFmt.format(date)}`;
+    if (sameDay(date, now)) return `bugün ${formatTime(date)}`;
+    if (sameDay(date, yesterday)) return `dün ${formatTime(date)}`;
+    return `${formatDayMonth(date)} ${formatTime(date)}`;
 }

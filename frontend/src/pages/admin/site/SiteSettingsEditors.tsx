@@ -2,6 +2,9 @@ import { useRef, type ReactNode } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ImagePlus, Plus, Trash2 } from 'lucide-react';
 import type { PublicSite, SiteDayHours, SiteHomeSection, SiteMilestone, SiteReview, SiteValue } from '@/features/customerSite/types';
 import { SortableList, SortableRow } from '@/components/dnd/SortableList';
+import { Button } from '@/components/ui/button';
+import { SegmentedControl } from '@/components/ui/chip';
+import { NativeSelect } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { inputClass, labelClass } from '@/lib/formStyles';
 import { cn } from '@/lib/utils';
@@ -553,11 +556,11 @@ function HourSelect({ id, ariaLabel, value, onChange, disabled, required }: {
     id?: string; ariaLabel?: string; value: string | null; onChange: (value: string | null) => void; disabled?: boolean; required?: boolean;
 }) {
     return (
-        <select id={id} aria-label={ariaLabel} disabled={disabled} value={value ?? ''}
-            onChange={e => onChange(e.target.value || null)} className={cn(inputClass, 'tabular-nums disabled:opacity-50')}>
+        <NativeSelect id={id} aria-label={ariaLabel} disabled={disabled} value={value ?? ''}
+            onChange={e => onChange(e.target.value || null)} className="tabular-nums">
             {!required && <option value="">—</option>}
             {timeOptions(15, value ?? '').map(t => <option key={t} value={t}>{t}</option>)}
-        </select>
+        </NativeSelect>
     );
 }
 
@@ -580,19 +583,15 @@ export function WeeklyHoursEditor({ opensAt, closesAt, week, onSingle, onWeek }:
 
     return (
         <div className="space-y-3">
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Saat biçimi">
-                <button type="button" role="radio" aria-checked={same} onClick={() => {
-                    const first = week.find(d => d.isOpen);
-                    onSingle(first?.opens ?? opensAt, first?.closes ?? closesAt);
-                    onWeek([]);
-                }} className={cn('h-10 rounded-lg border-2 px-3.5 text-sm font-semibold', same ? 'border-foreground' : 'border-border text-muted-foreground')}>
-                    Her gün aynı
-                </button>
-                <button type="button" role="radio" aria-checked={!same} onClick={() => { if (same) onWeek(weekFrom(opensAt, closesAt)); }}
-                    className={cn('h-10 rounded-lg border-2 px-3.5 text-sm font-semibold', !same ? 'border-foreground' : 'border-border text-muted-foreground')}>
-                    Günlere göre farklı
-                </button>
-            </div>
+            <SegmentedControl label="Saat biçimi" value={same ? 'same' : 'days'}
+                options={[{ value: 'same', label: 'Her gün aynı' }, { value: 'days', label: 'Günlere göre farklı' }]}
+                onChange={mode => {
+                    if (mode === 'same') {
+                        const first = week.find(d => d.isOpen);
+                        onSingle(first?.opens ?? opensAt, first?.closes ?? closesAt);
+                        onWeek([]);
+                    } else if (same) onWeek(weekFrom(opensAt, closesAt));
+                }} />
 
             {same ? (
                 <>
@@ -604,7 +603,7 @@ export function WeeklyHoursEditor({ opensAt, closesAt, week, onSingle, onWeek }:
                             <HourSelect id="site-closes" value={closesAt} onChange={v => onSingle(opensAt, v)} />
                         </Field>
                     </div>
-                    {half && <p className="text-xs text-destructive">Açılış ve kapanış saatini birlikte girin.</p>}
+                    {half && <p role="alert" className="text-label text-rb-red">Açılış ve kapanış saatini birlikte girin.</p>}
                 </>
             ) : (
                 <div className="space-y-2">
@@ -613,8 +612,8 @@ export function WeeklyHoursEditor({ opensAt, closesAt, week, onSingle, onWeek }:
                         if (!d) return null;
                         return (
                             <div key={day} className="grid grid-cols-[110px_auto_1fr_1fr] items-center gap-2 sm:grid-cols-[120px_auto_160px_160px]">
-                                <span className="text-sm font-medium text-foreground">{label}</span>
-                                <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                <span className="text-body font-medium text-foreground">{label}</span>
+                                <label className="flex items-center gap-1.5 text-label text-muted-foreground">
                                     <input type="checkbox" checked={d.isOpen} onChange={e => setDay(day, { isOpen: e.target.checked })} className="h-4 w-4" />
                                     Açık
                                 </label>
@@ -625,8 +624,8 @@ export function WeeklyHoursEditor({ opensAt, closesAt, week, onSingle, onWeek }:
                             </div>
                         );
                     })}
-                    <button type="button" onClick={copyFirstToAll} className={smallButton}>Pazartesiyi bütün günlere uygula</button>
-                    {!week.some(d => d.isOpen) && <p className="text-xs text-destructive">Haftada en az bir gün açık olmalı.</p>}
+                    <Button variant="secondary" onClick={copyFirstToAll}>Pazartesiyi bütün günlere uygula</Button>
+                    {!week.some(d => d.isOpen) && <p role="alert" className="text-label text-rb-red">Haftada en az bir gün açık olmalı.</p>}
                 </div>
             )}
         </div>

@@ -5,6 +5,7 @@ import {
     AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { authService } from '@/features/auth/api/authService';
 import { getSession, startSession } from '@/lib/auth';
 import { isSingleBranchOwner, useMyBranches } from '@/features/branches/useMyBranches';
@@ -64,15 +65,12 @@ export default function SettingsPage() {
     return (
         <SettingsDirtyContext.Provider value={reportDirty}>
             <div className="flex flex-col gap-5">
-                <div>
-                    <h1 className="text-2xl font-serif font-bold text-foreground">Ayarlar</h1>
-                    <p className="mt-0.5 text-sm text-muted-foreground">Restoranınla ilgili her şey burada.</p>
-                </div>
+                <PageHeader title="Ayarlar" description="Restoranınla ilgili her şey burada." />
 
                 <div className="grid items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
                     <div className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-4">
                         {/* Telefonda bölümler yana kayar; geniş ekranda alt alta, açıklamalarıyla. */}
-                        <nav aria-label="Ayar bölümleri" className="-mx-6 overflow-x-auto px-6 [scrollbar-width:none] lg:mx-0 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
+                        <nav aria-label="Ayar bölümleri" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
                             <ul className="flex gap-2 lg:flex-col lg:gap-1">
                                 {SETTINGS_TABS.map(t => {
                                     const active = t.key === tab;
@@ -84,19 +82,19 @@ export default function SettingsPage() {
                                                 onClick={() => changeTab(t.key)}
                                                 aria-current={active ? 'page' : undefined}
                                                 className={cn(
-                                                    'flex w-full items-center gap-3 rounded-xl border px-2.5 py-2 text-left transition-colors lg:py-2.5',
-                                                    active ? 'border-rb-gold/40 bg-card shadow-sm' : 'border-border bg-card/60 hover:bg-card lg:border-transparent lg:bg-transparent',
+                                                    'flex w-full items-center gap-3 rounded-xl border px-2.5 py-2 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 lg:py-2.5',
+                                                    active ? 'border-selected bg-card' : 'border-border bg-card/60 hover:bg-card lg:border-transparent lg:bg-transparent',
                                                 )}
                                             >
                                                 <span className={cn(
                                                     'flex h-9 w-9 flex-none items-center justify-center rounded-lg transition-colors',
-                                                    active ? 'bg-sidebar text-rb-gold' : 'bg-muted text-muted-foreground',
+                                                    active ? 'bg-selected text-selected-foreground' : 'bg-muted text-muted-foreground',
                                                 )}>
-                                                    <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                                                    <Icon className="size-4" aria-hidden="true" />
                                                 </span>
                                                 <span className="flex min-w-0 flex-col pr-1">
-                                                    <span className="whitespace-nowrap text-sm font-semibold text-foreground">{t.label}</span>
-                                                    <span className="hidden text-xs leading-snug text-muted-foreground lg:block">{t.hint}</span>
+                                                    <span className="whitespace-nowrap text-body font-semibold text-foreground">{t.label}</span>
+                                                    <span className="hidden text-xs text-muted-foreground lg:block">{t.hint}</span>
                                                 </span>
                                             </button>
                                         </li>
@@ -109,12 +107,12 @@ export default function SettingsPage() {
 
                     <section aria-labelledby="ayar-baslik" className="flex min-w-0 flex-col gap-4">
                         <div className="flex items-center gap-3">
-                            <span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-sidebar text-rb-gold">
+                            <span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-rb-gold-bg text-rb-gold">
                                 <current.icon className="h-5 w-5" aria-hidden="true" />
                             </span>
                             <div className="min-w-0">
-                                <h2 id="ayar-baslik" className="text-lg font-semibold text-foreground">{current.label}</h2>
-                                <p className="text-sm text-muted-foreground">{current.intro}</p>
+                                <h2 id="ayar-baslik" className="text-title font-semibold text-foreground">{current.label}</h2>
+                                <p className="text-label text-muted-foreground">{current.intro}</p>
                             </div>
                         </div>
 
@@ -140,7 +138,7 @@ export default function SettingsPage() {
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                             <AlertDialogCancel>Bölümde kal</AlertDialogCancel>
-                            <Button variant="destructive" onClick={() => { if (blocker.state === 'blocked') blocker.proceed(); }}>
+                            <Button variant="danger" onClick={() => { if (blocker.state === 'blocked') blocker.proceed(); }}>
                                 Değişiklikleri at
                             </Button>
                         </AlertDialogFooter>
@@ -172,16 +170,16 @@ function DataDeletionHint() {
     };
 
     return (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-label text-muted-foreground">
             Verileri silmek veya hesabı kapatmak için:{' '}
             {singleBranch ? (
                 <Link to="/owner/data" className="font-medium text-foreground underline underline-offset-2 hover:text-rb-gold">
                     Şirket → Verileri sil
                 </Link>
             ) : (
-                <button type="button" onClick={goToCompanyData} className="font-medium text-foreground underline underline-offset-2 hover:text-rb-gold">
+                <Button variant="link" onClick={goToCompanyData} className="text-label font-medium text-foreground underline underline-offset-2 hover:text-rb-gold">
                     Tümü → Verileri sil
-                </button>
+                </Button>
             )}
         </p>
     );

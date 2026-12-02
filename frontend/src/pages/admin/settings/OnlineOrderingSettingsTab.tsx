@@ -1,16 +1,19 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ExternalLink } from 'lucide-react';
 import {
     AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { PageError } from '@/components/ui/page-state';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { deliveryService, onlineOrderingSettingsService } from '@/features/delivery/api/deliveryService';
 import type { OnlineOrderDay, OnlineOrderSettings } from '@/features/delivery/types';
 import { getApiErrorMessage } from '@/lib/apiError';
+import { useLoader } from '@/lib/useLoader';
 import DeliveryZonesTab from '../components/DeliveryZonesTab';
 import BlockedPhonesTab from '../components/BlockedPhonesTab';
 import { NumberField, SettingsCard as Card, SettingsRow as Row, SettingsSkeleton as Skeleton } from './SettingsFields';
@@ -85,7 +88,6 @@ export default function OnlineOrderingSettingsTab() {
 
     const [saved, setSaved] = useState<OnlineOrderSettings | null>(null);
     const [draft, setDraft] = useState<OnlineOrderSettings | null>(null);
-    const [loadError, setLoadError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const [pausing, setPausing] = useState(false);
     const [ibanSaving, setIbanSaving] = useState(false);
@@ -94,13 +96,11 @@ export default function OnlineOrderingSettingsTab() {
     // Onay bekleyen alt sekme. Sayfadan çıkışı (bağlantı, menü) Ayarlar sayfasının ortak onayı yakalar.
     const [pendingTab, setPendingTab] = useState<string | null>(null);
 
-    const load = useCallback(() => {
-        onlineOrderingSettingsService.getSettings()
-            .then(s => { setSaved(s); setDraft(s); setLoadError(null); })
-            .catch(err => setLoadError(getApiErrorMessage(err, 'Ayarlar yüklenemedi.')));
-    }, []);
-
-    useEffect(() => { load(); }, [load]);
+    const load = useLoader(async () => {
+        const s = await onlineOrderingSettingsService.getSettings();
+        setSaved(s);
+        setDraft(s);
+    });
 
     const dirty = !!saved && !!draft && JSON.stringify({ ...saved, paused: false }) !== JSON.stringify({ ...draft, paused: false });
     useSettingsDirty('online', dirty);
@@ -217,28 +217,32 @@ export default function OnlineOrderingSettingsTab() {
         <div className="flex flex-col gap-5 pb-24">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <p className="text-sm text-muted-foreground">Sitenizdeki /siparis sayfasından paket sipariş: kurallar, saatler, teslimat bölgeleri.</p>
+                    <p className="text-label text-muted-foreground">Sitenizdeki /siparis sayfasından paket sipariş: kurallar, saatler, teslimat bölgeleri.</p>
                     {saved && !saved.enabled && (
-                        <p className="mt-2 inline-flex rounded-lg bg-rb-red-bg px-2.5 py-1 text-xs font-semibold text-rb-red">
+                        <Badge variant="danger" size="lg" className="mt-2 h-auto min-h-6 whitespace-normal">
                             Online sipariş kapalı: sitede "Paket sipariş" görünmüyor.
-                        </p>
+                        </Badge>
                     )}
                 </div>
                 <div className="flex flex-wrap gap-2">
-                    <Link to="/admin/online-orders" className="flex h-10 items-center rounded-[10px] border border-border bg-card px-3.5 text-sm font-semibold text-foreground hover:border-rb-gold">
-                        Siparişler panosu
-                    </Link>
-                    <a href="/siparis" target="_blank" rel="noreferrer" className="flex h-10 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3.5 text-sm font-semibold text-foreground hover:border-rb-gold">
-                        Sipariş sayfası <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>
+                    <Button asChild variant="secondary" size="lg" className="px-3.5 font-semibold">
+                        <Link to="/admin/online-orders">Siparişler panosu</Link>
+                    </Button>
+                    <Button asChild variant="secondary" size="lg" className="px-3.5 font-semibold">
+                        <a href="/siparis" target="_blank" rel="noreferrer">
+                            Sipariş sayfası <ExternalLink aria-hidden="true" />
+                        </a>
+                    </Button>
                 </div>
             </div>
 
-            {loadError ? (
-                <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-rb-red/30 bg-rb-red-bg px-4 py-3">
-                    <p className="text-sm text-foreground">{loadError}</p>
-                    <button type="button" onClick={load} className="h-10 rounded-lg border border-border bg-card px-4 text-sm font-semibold">Tekrar dene</button>
-                </div>
+            {load.status === 'error' ? (
+                <PageError
+                    title="Paket sipariş ayarları yüklenemedi"
+                    message={getApiErrorMessage(load.error, 'Bağlantınızı kontrol edip tekrar deneyin.')}
+                    onRetry={() => void load.reload()}
+                    retrying={load.refreshing}
+                />
             ) : (
                 <Tabs value={tab} onValueChange={changeTab}>
                     <TabsList variant="line" className="flex-wrap justify-start group-data-horizontal/tabs:h-auto [&>[data-slot=tabs-trigger]]:h-9 [&>[data-slot=tabs-trigger]]:flex-none">
@@ -254,22 +258,22 @@ export default function OnlineOrderingSettingsTab() {
                                 <Card title="Sipariş alma">
                                     <Row label="Online sipariş" hint="Kapalıyken sitede paket sipariş bölümü ve bağlantıları görünmez.">
                                         <Switch checked={draft.enabled} onCheckedChange={enabled => update({ enabled })} aria-label="Online sipariş açık"
-                                            label={<span className="w-12 text-xs text-muted-foreground">{draft.enabled ? 'Açık' : 'Kapalı'}</span>} />
+                                            label={<span className="w-12 text-label text-muted-foreground">{draft.enabled ? 'Açık' : 'Kapalı'}</span>} />
                                     </Row>
                                     <Row label="Şu an sipariş alınıyor" hint="Yoğunlukta kapatıp geçici durdurun; kasiyer de panodan açıp kapatabilir. Hemen uygulanır.">
                                         {/* Açık = sipariş alınıyor; sunucudaki alan "paused" (tersi). */}
                                         <Switch checked={!draft.paused} disabled={pausing || !saved?.enabled} onCheckedChange={open => togglePause(!open)}
                                             aria-label="Şu an sipariş alınıyor"
-                                            label={<span className="w-20 text-xs text-muted-foreground">{draft.paused ? 'Durduruldu' : 'Açık'}</span>} />
+                                            label={<span className="w-20 text-label text-muted-foreground">{draft.paused ? 'Durduruldu' : 'Açık'}</span>} />
                                     </Row>
                                     <Row label="Gel al" hint="Müşteri online sipariş verip restorana gelip kendisi alır: adres ve teslimat ücreti yok, bölgenin en az tutarı uygulanmaz. Siparişler panoda “GEL AL” rozetiyle gelir; müşteri gelince “Müşteri aldı” ile ödeme kasaya alınır.">
                                         <Switch checked={draft.pickupEnabled} onCheckedChange={pickupEnabled => update({ pickupEnabled })} aria-label="Gel al"
-                                            label={<span className="w-12 text-xs text-muted-foreground">{draft.pickupEnabled ? 'Açık' : 'Kapalı'}</span>} />
+                                            label={<span className="w-12 text-label text-muted-foreground">{draft.pickupEnabled ? 'Açık' : 'Kapalı'}</span>} />
                                     </Row>
                                     <Row label="Kapıda ödeme" hint="Kart ile online ödeme yok; müşteri teslimatta (gel al'da restoranda) öder.">
                                         <div className="flex flex-wrap gap-3">
-                                            <Switch checked={draft.acceptCash} onCheckedChange={acceptCash => update({ acceptCash })} label={<span className="text-xs">Nakit</span>} />
-                                            <Switch checked={draft.acceptCard} onCheckedChange={acceptCard => update({ acceptCard })} label={<span className="text-xs">Kart</span>} />
+                                            <Switch checked={draft.acceptCash} onCheckedChange={acceptCash => update({ acceptCash })} label={<span className="text-label">Nakit</span>} />
+                                            <Switch checked={draft.acceptCard} onCheckedChange={acceptCard => update({ acceptCard })} label={<span className="text-label">Kart</span>} />
                                         </div>
                                     </Row>
                                     <Row
@@ -281,9 +285,9 @@ export default function OnlineOrderingSettingsTab() {
                                         <div className="flex flex-col items-end gap-1">
                                             <Switch checked={draft.acceptIban && draft.hasIban} disabled={!draft.hasIban || ibanSaving}
                                                 onCheckedChange={toggleIban} aria-label="IBAN ile ödeme"
-                                                label={<span className="text-xs">IBAN</span>} />
+                                                label={<span className="text-label">IBAN</span>} />
                                             {!draft.hasIban && (
-                                                <Link to={settingsPath('odeme')} className="text-xs font-semibold text-rb-accent hover:underline">
+                                                <Link to={settingsPath('odeme')} className="text-label font-semibold text-rb-gold hover:underline">
                                                     Ayarlar → Ödeme
                                                 </Link>
                                             )}
@@ -316,13 +320,13 @@ export default function OnlineOrderingSettingsTab() {
                                         <Switch checked={draft.requirePhoneVerification} disabled={!draft.smsConfigured}
                                             onCheckedChange={requirePhoneVerification => update({ requirePhoneVerification })}
                                             aria-label="Telefon doğrulaması"
-                                            label={<span className="w-12 text-xs text-muted-foreground">{draft.requirePhoneVerification ? 'Açık' : 'Kapalı'}</span>} />
+                                            label={<span className="w-12 text-label text-muted-foreground">{draft.requirePhoneVerification ? 'Açık' : 'Kapalı'}</span>} />
                                     </Row>
                                 </Card>
 
-                                <p className="text-xs text-muted-foreground">
+                                <p className="text-label text-muted-foreground">
                                     Rezervasyon ön siparişinin ayarı:{' '}
-                                    <Link to={settingsPath('rezervasyon')} className="font-semibold text-rb-accent hover:underline">Rezervasyon sekmesi</Link>.
+                                    <Link to={settingsPath('rezervasyon')} className="font-semibold text-rb-gold hover:underline">Rezervasyon sekmesi</Link>.
                                 </p>
                             </div>
                         )}
@@ -332,7 +336,7 @@ export default function OnlineOrderingSettingsTab() {
                         {!draft ? <Skeleton /> : (
                             <div className="grid gap-4">
                                 <Card title="Haftalık sipariş saatleri">
-                                    <p className="text-xs text-muted-foreground">
+                                    <p className="text-label text-muted-foreground">
                                         Kapanış açılıştan önceyse gece yarısını aşar (ör. 18:00–02:00). "24 saat" günlerde son sipariş kesintisi uygulanmaz.
                                         Saatler şubenin saat dilimindedir.
                                     </p>
@@ -350,14 +354,14 @@ export default function OnlineOrderingSettingsTab() {
                                             return (
                                                 <div key={d.day} className="px-3 py-2.5">
                                                     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                                                        <span className="w-24 text-sm font-semibold text-foreground">{name}</span>
+                                                        <span className="w-24 text-body font-semibold text-foreground">{name}</span>
                                                         <Switch checked={d.isOpen} onCheckedChange={isOpen => updateDay(d.day, { isOpen })}
                                                             aria-label={`${name} sipariş alınsın`}
-                                                            label={<span className="w-11 text-xs text-muted-foreground">{d.isOpen ? 'Açık' : 'Kapalı'}</span>} />
+                                                            label={<span className="w-11 text-label text-muted-foreground">{d.isOpen ? 'Açık' : 'Kapalı'}</span>} />
                                                         {d.isOpen && (
                                                             <AllDayPill on={allDay} onToggle={on => toggleAllDay(d.day, on)} ariaLabel={`${name} 24 saat sipariş`} />
                                                         )}
-                                                        {overnight && <span className="rounded bg-rb-purple-bg px-1.5 py-0.5 text-xs font-bold text-rb-purple">ertesi gün</span>}
+                                                        {overnight && <span className="rounded-full bg-rb-purple-bg px-2 py-0.5 text-xs font-medium text-rb-purple">ertesi gün</span>}
                                                         <CopyToAllButton onClick={() => copyToAll(d)} />
                                                     </div>
                                                     {d.isOpen && !allDay && (
@@ -369,8 +373,8 @@ export default function OnlineOrderingSettingsTab() {
                                                                 error={!!error} errorId={errorId} />
                                                         </div>
                                                     )}
-                                                    {summary && !error && <p className="mt-1.5 text-xs text-muted-foreground">{summary}</p>}
-                                                    {error && <p id={errorId} className="mt-1.5 text-xs text-destructive">{error}</p>}
+                                                    {summary && !error && <p className="mt-1.5 text-label text-muted-foreground">{summary}</p>}
+                                                    {error && <p id={errorId} role="alert" className="mt-1.5 text-label text-rb-red">{error}</p>}
                                                 </div>
                                             );
                                         })}
@@ -405,7 +409,7 @@ export default function OnlineOrderingSettingsTab() {
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>Sekmede kal</AlertDialogCancel>
-                        <Button variant="destructive" onClick={() => {
+                        <Button variant="danger" onClick={() => {
                             const target = pendingTab;
                             setPendingTab(null);
                             setZonesDirty(false);
@@ -416,14 +420,14 @@ export default function OnlineOrderingSettingsTab() {
             </AlertDialog>
 
             {settingsTab && draft && (
-                <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-end gap-3 border-t border-border bg-card/95 px-4 py-3 backdrop-blur md:left-auto md:right-6 md:bottom-6 md:rounded-2xl md:border">
-                    {dirty && <span className="text-sm text-muted-foreground">Kaydedilmemiş değişiklik var</span>}
-                    <button type="button" onClick={() => setDraft(saved)} disabled={!dirty || saving}
-                        className="h-11 rounded-[10px] border border-border px-4 text-sm font-semibold text-foreground disabled:opacity-40">Geri al</button>
-                    <button type="button" onClick={save} disabled={!dirty || saving}
-                        className="h-11 rounded-[10px] bg-rb-gold px-5 text-sm font-semibold text-rb-gold-foreground disabled:opacity-50">
+                <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-end gap-2 border-t border-border bg-card/95 px-4 py-3 shadow-sm backdrop-blur md:left-auto md:right-6 md:bottom-6 md:rounded-2xl md:border">
+                    {dirty && <span className="mr-1 text-label text-muted-foreground">Kaydedilmemiş değişiklik var</span>}
+                    <Button variant="secondary" size="lg" onClick={() => setDraft(saved)} disabled={!dirty || saving}
+                        className="h-11 px-4 font-semibold">Geri al</Button>
+                    <Button variant="primary" size="lg" onClick={save} disabled={!dirty} loading={saving}
+                        className="h-11 px-5 font-semibold">
                         {saving ? 'Kaydediliyor…' : 'Kaydet'}
-                    </button>
+                    </Button>
                 </div>
             )}
         </div>

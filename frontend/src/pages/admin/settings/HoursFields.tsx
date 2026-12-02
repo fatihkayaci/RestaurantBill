@@ -1,24 +1,17 @@
-import { Copy } from 'lucide-react';
-import { inputClass } from '@/lib/formStyles';
-import { cn } from '@/lib/utils';
+import { Check, Copy } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Chip } from '@/components/ui/chip';
+import { NativeSelect } from '@/components/ui/input';
 
 // Haftalık saat formlarının (rezervasyon, online sipariş) ortak parçaları: 24 saat düğmesi, saat seçici, kopyala bağlantısı.
 
-/** Günün "24 saat" düğmesi; açıkken altın renkli. */
+/** Günün "24 saat" düğmesi; açıkken seçili (koyu) çip. */
 export function AllDayPill({ on, onToggle, ariaLabel }: { on: boolean; onToggle: (on: boolean) => void; ariaLabel: string }) {
     return (
-        <button
-            type="button"
-            aria-pressed={on}
-            aria-label={ariaLabel}
-            onClick={() => onToggle(!on)}
-            className={cn(
-                'rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
-                on ? 'border-rb-gold bg-rb-gold text-rb-gold-foreground' : 'border-border text-foreground hover:bg-muted'
-            )}
-        >
+        <Chip size="sm" selected={on} aria-label={ariaLabel} onClick={() => onToggle(!on)}>
+            {on && <Check aria-hidden="true" />}
             24 saat
-        </button>
+        </Chip>
     );
 }
 
@@ -39,16 +32,17 @@ export function TimeSelect({ label, ariaLabel, value, options, onChange, isDisab
     return (
         <label className="flex flex-col gap-1 sm:w-40">
             <span className="text-xs font-semibold text-muted-foreground">{label}</span>
-            <select
+            <NativeSelect
+                size="sm"
                 aria-label={ariaLabel}
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? errorId : undefined}
                 value={value}
                 onChange={e => onChange(e.target.value)}
-                className={cn(inputClass, 'py-1.5 tabular-nums', error && 'border-destructive')}
+                className="tabular-nums"
             >
                 {options.map(t => <option key={t} value={t} disabled={isDisabled?.(t)}>{t}</option>)}
-            </select>
+            </NativeSelect>
         </label>
     );
 }
@@ -56,13 +50,9 @@ export function TimeSelect({ label, ariaLabel, value, options, onChange, isDisab
 /** Satırın sağındaki "Tüm günlere kopyala" bağlantısı. */
 export function CopyToAllButton({ onClick }: { onClick: () => void }) {
     return (
-        <button
-            type="button"
-            onClick={onClick}
-            className="ml-auto flex items-center gap-1 text-xs font-semibold text-rb-accent transition-opacity hover:opacity-80"
-        >
-            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+        <Button variant="link" size="sm" onClick={onClick} className="ml-auto text-label font-semibold">
+            <Copy aria-hidden="true" />
             Tüm günlere kopyala
-        </button>
+        </Button>
     );
 }

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { siteSettingsService } from '@/features/customerSite/api/siteSettingsService';
 import type { SiteCompleteness } from '@/features/customerSite/types';
+import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { SITE_SETTINGS_PATH, missingItems } from './siteGuidance';
 
@@ -34,18 +35,18 @@ export function SiteBeautifyCard() {
     return (
         <section aria-labelledby="genel-site" className="flex flex-wrap items-center gap-4 rounded-xl border border-rb-gold/40 bg-rb-gold-bg p-4">
             <div className="flex min-w-[150px] flex-col">
-                <h2 id="genel-site" className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                <h2 id="genel-site" className="flex items-center gap-1.5 text-body font-semibold text-foreground">
                     <Sparkles className="h-4 w-4 text-rb-gold" aria-hidden="true" />Sitenizi güzelleştirin
                 </h2>
-                <span className={cn('text-2xl font-bold tabular-nums', tone.text)}>%{data.score}</span>
+                <span className={cn('text-heading font-bold tabular-nums', tone.text)}>%{data.score}</span>
             </div>
-            <ul className="min-w-0 flex-1 space-y-0.5 text-sm text-muted-foreground">
+            <ul className="min-w-0 flex-1 space-y-0.5 text-label text-muted-foreground">
                 {top.map(i => (
                     <li key={i.key} className="truncate">· <span className="font-medium text-foreground">{i.title}</span>{i.detail && ` (${i.detail})`}</li>
                 ))}
             </ul>
-            <Link to={SITE_SETTINGS_PATH} className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-foreground px-4 text-sm font-semibold text-background hover:opacity-90">
-                Tamamla <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <Link to={SITE_SETTINGS_PATH} className={buttonVariants({ variant: 'secondary', size: 'lg', className: 'px-4' })}>
+                Tamamla <ArrowRight aria-hidden="true" />
             </Link>
         </section>
     );

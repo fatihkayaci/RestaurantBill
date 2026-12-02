@@ -1,10 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { QrCode } from 'lucide-react';
 import { toast } from 'sonner';
 import { qrFeaturesService } from '@/features/branches/api/qrFeaturesService';
 import type { QrFeatures } from '@/features/customerSite/types';
+import { cardVariants } from '@/components/ui/card';
+import { QueryState } from '@/components/ui/query-state';
+import { Skeleton } from '@/components/ui/skeleton';
 import { SwitchTrack } from '@/components/ui/switch';
 import { getApiErrorMessage } from '@/lib/apiError';
+import { useLoader } from '@/lib/useLoader';
 
 type Features = Required<QrFeatures>;
 
@@ -51,11 +55,7 @@ export default function QrFeaturesCard() {
     const [features, setFeatures] = useState<Features | null>(null);
     const [saving, setSaving] = useState<keyof Features | null>(null);
 
-    useEffect(() => {
-        qrFeaturesService.get()
-            .then(f => setFeatures(normalize(f)))
-            .catch(() => toast.error('QR menü özellikleri alınamadı.'));
-    }, []);
+    const load = useLoader(async () => { setFeatures(normalize(await qrFeaturesService.get())); });
 
     const toggle = async (key: keyof Features) => {
         if (!features || saving) return;
@@ -74,39 +74,49 @@ export default function QrFeaturesCard() {
     };
 
     return (
-        <section aria-labelledby="qr-features-title" className="rounded-xl border border-border bg-card p-5">
-            <div className="flex items-center gap-1.5 mb-1">
-                <QrCode className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
-                <h2 id="qr-features-title" className="text-xs font-bold text-muted-foreground uppercase tracking-widest">QR menü özellikleri</h2>
+        <section aria-labelledby="qr-features-title" className={cardVariants({ padding: 'lg' })}>
+            <div>
+                <div className="mb-1 flex items-center gap-1.5">
+                    <QrCode className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                    <h2 id="qr-features-title" className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">QR menü özellikleri</h2>
+                </div>
+                <p className="text-label text-muted-foreground">
+                    Müşteri masadaki QR kodu okutunca doğrudan menü açılır. Bu şubede menüde hangi düğme ve bölümlerin olacağını seçin; kapalı olanlar hiç görünmez.
+                </p>
             </div>
-            <p className="text-sm text-muted-foreground mb-4">
-                Müşteri masadaki QR kodu okutunca doğrudan menü açılır. Bu şubede menüde hangi düğme ve bölümlerin olacağını seçin; kapalı olanlar hiç görünmez.
-            </p>
-            {!features ? (
-                <p className="text-sm text-muted-foreground">Yükleniyor...</p>
-            ) : (
-                <ul className="divide-y divide-border">
-                    {OPTIONS.map(option => (
-                        <li key={option.key}>
-                            <button
-                                type="button"
-                                role="switch"
-                                aria-checked={features[option.key]}
-                                aria-describedby={`qr-feature-${option.key}`}
-                                disabled={saving !== null}
-                                onClick={() => toggle(option.key)}
-                                className="flex w-full items-center justify-between gap-4 py-3 text-left disabled:opacity-60"
-                            >
-                                <span className="min-w-0">
-                                    <span className="block text-sm font-semibold text-foreground">{option.title}</span>
-                                    <span id={`qr-feature-${option.key}`} className="block text-xs text-muted-foreground mt-0.5">{option.description}</span>
-                                </span>
-                                <SwitchTrack checked={features[option.key]} />
-                            </button>
-                        </li>
-                    ))}
-                </ul>
-            )}
+            <QueryState
+                state={load}
+                errorTitle="QR menü özellikleri yüklenemedi"
+                loading={
+                    <div role="status" aria-label="Yükleniyor" className="space-y-3">
+                        {OPTIONS.map(o => <Skeleton key={o.key} className="h-12 rounded-lg" />)}
+                    </div>
+                }
+            >
+                {() => features && (
+                    <ul className="divide-y divide-border">
+                        {OPTIONS.map(option => (
+                            <li key={option.key}>
+                                <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked={features[option.key]}
+                                    aria-describedby={`qr-feature-${option.key}`}
+                                    disabled={saving !== null}
+                                    onClick={() => toggle(option.key)}
+                                    className="flex w-full items-center justify-between gap-4 rounded-md py-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
+                                >
+                                    <span className="min-w-0">
+                                        <span className="block text-body font-semibold text-foreground">{option.title}</span>
+                                        <span id={`qr-feature-${option.key}`} className="mt-0.5 block text-label text-muted-foreground">{option.description}</span>
+                                    </span>
+                                    <SwitchTrack checked={features[option.key]} />
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </QueryState>
         </section>
     );
 }

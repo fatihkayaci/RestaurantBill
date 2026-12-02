@@ -1,7 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { QRCodeCanvas } from "qrcode.react";
 import { toast } from "sonner";
-import { AlertTriangle, ExternalLink, Lock } from "lucide-react";
+import { AlertTriangle, ChevronRight, ExternalLink, Lock } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cardVariants, CardDescription, CardTitle } from "@/components/ui/card";
+import { Field } from "@/components/ui/field";
+import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { InlineError } from "@/components/ui/page-state";
+import { QueryState } from "@/components/ui/query-state";
 import { getSession } from "@/lib/auth";
 import { branchService } from "@/features/branches/api/branchService";
 import { branchSiteInfoService, type BranchSiteInfo } from "@/features/branches/api/branchSiteInfoService";
@@ -10,7 +16,7 @@ import type { Branch } from "@/features/branches/types";
 import { isSingleBranchOwner, useMyBranches } from "@/features/branches/useMyBranches";
 import { downloadCanvasPng, staffLoginHost, staffLoginUrl } from "@/lib/loginAddress";
 import { getApiErrorMessage } from "@/lib/apiError";
-import { inputClass } from "@/lib/formStyles";
+import { useLoader } from "@/lib/useLoader";
 import { slugify } from "@/lib/slug";
 import { ROOT_DOMAIN } from "@/lib/tenant";
 import { isValidEmail, isValidPhone } from "@/lib/validators";
@@ -72,24 +78,15 @@ const toDraft = (branch: Branch, siteInfo: BranchSiteInfo, company: { name: stri
 const BRANCH_KEYS = ['branchName', 'managerName', 'phone', 'email', 'city', 'district', 'openAddress', 'taxRate'] as const;
 const changed = (a: Draft, b: Draft, keys: readonly (keyof Draft)[]) => keys.some(k => a[k] !== b[k]);
 
-function Card({ title, description, children, className }: { title: string; description?: string; children: ReactNode; className?: string }) {
+function Section({ title, description, children, className }: { title: string; description?: string; children: ReactNode; className?: string }) {
     return (
-        <section className={cn("rounded-2xl border border-border bg-card p-4 sm:p-5", className)}>
-            <h3 className="text-base font-semibold text-foreground">{title}</h3>
-            {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
-            <div className="mt-4 grid gap-4">{children}</div>
+        <section className={cn(cardVariants({ padding: 'none' }), "gap-4 p-4 sm:p-5", className)}>
+            <div>
+                <CardTitle>{title}</CardTitle>
+                {description && <CardDescription className="mt-0.5">{description}</CardDescription>}
+            </div>
+            <div className="grid gap-4">{children}</div>
         </section>
-    );
-}
-
-function Field({ id, label, hint, error, children }: { id: string; label: string; hint?: string; error?: string; children: ReactNode }) {
-    return (
-        <div className="flex min-w-0 flex-col gap-1.5">
-            <label htmlFor={id} className="text-sm font-semibold text-foreground">{label}</label>
-            {children}
-            {error ? <span id={`${id}-hata`} className="text-xs text-destructive">{error}</span>
-                : hint && <span className="text-xs text-muted-foreground">{hint}</span>}
-        </div>
     );
 }
 
@@ -98,29 +95,22 @@ export default function RestaurantInfoTab() {
     const singleBranch = isSingleBranchOwner(getSession()?.role, useMyBranches());
     const [loaded, setLoaded] = useState<Loaded | null>(null);
     const [draft, setDraft] = useState<Draft | null>(null);
-    const [loadError, setLoadError] = useState<string | null>(null);
     const [errors, setErrors] = useState<Partial<Record<keyof Draft, string>>>({});
     const [saving, setSaving] = useState(false);
     const qrRef = useRef<HTMLCanvasElement>(null);
 
-    const load = useCallback(async () => {
-        try {
-            const [branch, siteInfo, company] = await Promise.all([
-                branchService.getMyBranch(),
-                branchSiteInfoService.get(),
-                isOwner ? companyService.getMyCompany() : Promise.resolve(null),
-            ]);
-            const next = toDraft(branch, siteInfo, company);
-            setLoaded({ branch, siteInfo, companyId: company?.id ?? null, draft: next });
-            setDraft(next);
-            setErrors({});
-            setLoadError(null);
-        } catch (err) {
-            setLoadError(getApiErrorMessage(err, 'Restoran bilgileri yüklenemedi.'));
-        }
-    }, [isOwner]);
-
-    useEffect(() => { load(); }, [load]);
+    // useLoader: yükleniyor / hata + Tekrar dene ayrımı; state yalnız istek bittikten sonra yazılır.
+    const load = useLoader(async () => {
+        const [branch, siteInfo, company] = await Promise.all([
+            branchService.getMyBranch(),
+            branchSiteInfoService.get(),
+            isOwner ? companyService.getMyCompany() : Promise.resolve(null),
+        ]);
+        const next = toDraft(branch, siteInfo, company);
+        setLoaded({ branch, siteInfo, companyId: company?.id ?? null, draft: next });
+        setDraft(next);
+        setErrors({});
+    }, isOwner ? 'owner' : 'staff');
 
     const dirty = !!loaded && !!draft && JSON.stringify(loaded.draft) !== JSON.stringify(draft);
     useSettingsDirty('restoran', dirty);
@@ -201,26 +191,18 @@ export default function RestaurantInfoTab() {
             toast.success('Restoran bilgileri kaydedildi.');
         }
         // Başarılı parçalar sunucudan taze gelsin; başarısız olanlarda taslak korunur.
-        if (failures.length === 0) await load();
+        if (failures.length === 0) await load.reload();
     };
 
-    if (loadError) {
-        return (
-            <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-rb-red/30 bg-rb-red-bg px-4 py-3">
-                <p className="text-sm text-foreground">{loadError}</p>
-                <button type="button" onClick={load} className="h-10 rounded-lg border border-border bg-card px-4 text-sm font-semibold">Tekrar dene</button>
-            </div>
-        );
+    if (!loaded || !draft) {
+        return <QueryState state={load} errorTitle="Restoran bilgileri yüklenemedi" loading={<SettingsSkeleton />}>{null}</QueryState>;
     }
-    if (!loaded || !draft) return <SettingsSkeleton />;
 
     const cleanSlug = slugify(draft.slug);
     const slugChanged = isOwner && cleanSlug !== loaded.draft.slug;
     const savedSlug = loaded.draft.slug;
     const staffUrl = savedSlug ? staffLoginUrl(savedSlug) : '';
     const lockBranch = !isOwner;
-    const fieldInput = (key: keyof Draft, extra?: string) => cn(inputClass, errors[key] && 'border-destructive', lockBranch && BRANCH_KEYS.includes(key as typeof BRANCH_KEYS[number]) && 'opacity-70', extra);
-    const describedBy = (key: keyof Draft) => (errors[key] ? `${key}-hata` : undefined);
 
     const copyLink = async () => {
         try {
@@ -233,86 +215,75 @@ export default function RestaurantInfoTab() {
 
     return (
         <div className="grid gap-4">
+            {load.error != null && <InlineError onRetry={() => void load.reload()} retrying={load.refreshing} />}
             {lockBranch && (
-                <div className="flex items-center gap-2 rounded-xl border border-rb-amber/20 bg-rb-amber-bg px-4 py-3 text-sm text-rb-amber">
-                    <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <div className="flex items-center gap-2 rounded-xl border border-rb-amber/20 bg-rb-amber-bg px-4 py-3 text-body text-rb-amber">
+                    <Lock className="size-4 shrink-0" aria-hidden="true" />
                     <span>Ad, adres ve telefonu restoran sahibi değiştirir. WhatsApp, tarif ve gün sonu saatini sen de değiştirebilirsin.</span>
                 </div>
             )}
 
-            <Card title="Temel bilgiler">
+            <Section title="Temel bilgiler">
                 <div className="grid gap-4 sm:grid-cols-2">
                     {isOwner && (
-                        <Field id="brandName" label="Marka adı" hint={singleBranch ? 'Sitede ve müşteri ekranlarında görünen ad.' : 'Bütün şubeler için ortak.'} error={errors.brandName}>
-                            <input id="brandName" value={draft.brandName} onChange={e => set({ brandName: e.target.value })}
-                                aria-invalid={!!errors.brandName} aria-describedby={describedBy('brandName')} className={fieldInput('brandName')} />
+                        <Field label="Marka adı" hint={singleBranch ? 'Sitede ve müşteri ekranlarında görünen ad.' : 'Bütün şubeler için ortak.'} error={errors.brandName}>
+                            <Input value={draft.brandName} onChange={e => set({ brandName: e.target.value })} />
                         </Field>
                     )}
-                    <Field id="branchName" label="Şube adı" hint="Panelde ve şube seçicide görünen ad." error={errors.branchName}>
-                        <input id="branchName" value={draft.branchName} disabled={lockBranch} onChange={e => set({ branchName: e.target.value })}
-                            aria-invalid={!!errors.branchName} aria-describedby={describedBy('branchName')} className={fieldInput('branchName')} />
+                    <Field label="Şube adı" hint="Panelde ve şube seçicide görünen ad." error={errors.branchName}>
+                        <Input value={draft.branchName} disabled={lockBranch} onChange={e => set({ branchName: e.target.value })} />
                     </Field>
-                    <Field id="phone" label="Telefon" error={errors.phone}>
-                        <input id="phone" type="tel" value={draft.phone} disabled={lockBranch} onChange={e => set({ phone: e.target.value })}
-                            aria-invalid={!!errors.phone} aria-describedby={describedBy('phone')} className={fieldInput('phone')} />
+                    <Field label="Telefon" error={errors.phone}>
+                        <Input type="tel" value={draft.phone} disabled={lockBranch} onChange={e => set({ phone: e.target.value })} />
                     </Field>
-                    <Field id="whatsapp" label="WhatsApp" hint="Sitede WhatsApp düğmesi olur; IBAN ödemesinde dekont buraya gelir.">
-                        <input id="whatsapp" type="tel" maxLength={LIMITS.whatsapp} value={draft.whatsapp} placeholder="0532 000 48 48"
-                            onChange={e => set({ whatsapp: e.target.value })} className={fieldInput('whatsapp')} />
+                    <Field label="WhatsApp" hint="Sitede WhatsApp düğmesi olur; IBAN ödemesinde dekont buraya gelir.">
+                        <Input type="tel" maxLength={LIMITS.whatsapp} value={draft.whatsapp} placeholder="0532 000 48 48"
+                            onChange={e => set({ whatsapp: e.target.value })} />
                     </Field>
-                    <Field id="email" label="E-posta" error={errors.email}>
-                        <input id="email" type="email" value={draft.email} disabled={lockBranch} onChange={e => set({ email: e.target.value })}
-                            aria-invalid={!!errors.email} aria-describedby={describedBy('email')} className={fieldInput('email')} />
+                    <Field label="E-posta" error={errors.email}>
+                        <Input type="email" value={draft.email} disabled={lockBranch} onChange={e => set({ email: e.target.value })} />
                     </Field>
-                    <Field id="managerName" label="Yönetici">
-                        <input id="managerName" value={draft.managerName} disabled={lockBranch} onChange={e => set({ managerName: e.target.value })}
-                            className={fieldInput('managerName')} />
+                    <Field label="Yönetici">
+                        <Input value={draft.managerName} disabled={lockBranch} onChange={e => set({ managerName: e.target.value })} />
                     </Field>
                 </div>
-            </Card>
+            </Section>
 
-            <Card title="Adres" description="Sitede, haritada ve kurye yol tarifinde bu adres kullanılır.">
+            <Section title="Adres" description="Sitede, haritada ve kurye yol tarifinde bu adres kullanılır.">
                 <div className="grid gap-4 sm:grid-cols-2">
-                    <Field id="city" label="İl">
-                        <input id="city" value={draft.city} disabled={lockBranch} onChange={e => set({ city: e.target.value })} className={fieldInput('city')} />
+                    <Field label="İl">
+                        <Input value={draft.city} disabled={lockBranch} onChange={e => set({ city: e.target.value })} />
                     </Field>
-                    <Field id="district" label="İlçe">
-                        <input id="district" value={draft.district} disabled={lockBranch} onChange={e => set({ district: e.target.value })} className={fieldInput('district')} />
+                    <Field label="İlçe">
+                        <Input value={draft.district} disabled={lockBranch} onChange={e => set({ district: e.target.value })} />
                     </Field>
                 </div>
-                <Field id="openAddress" label="Açık adres">
-                    <input id="openAddress" value={draft.openAddress} disabled={lockBranch} onChange={e => set({ openAddress: e.target.value })}
-                        placeholder="Mahalle, sokak, numara" className={fieldInput('openAddress')} />
+                <Field label="Açık adres">
+                    <Input value={draft.openAddress} disabled={lockBranch} onChange={e => set({ openAddress: e.target.value })}
+                        placeholder="Mahalle, sokak, numara" />
                 </Field>
-                <Field id="directions" label="Nasıl gelinir (isteğe bağlı)" hint="Metro, otobüs, otopark: kısa bir tarif. Sitede adresin altında görünür.">
-                    <textarea id="directions" rows={2} maxLength={LIMITS.directions} value={draft.directions} placeholder="Kağıthane metrosundan 5 dk yürüme."
-                        onChange={e => set({ directions: e.target.value })} className={cn(inputClass, 'resize-y')} />
+                <Field label="Nasıl gelinir (isteğe bağlı)" hint="Metro, otobüs, otopark: kısa bir tarif. Sitede adresin altında görünür.">
+                    <Textarea rows={2} maxLength={LIMITS.directions} value={draft.directions} placeholder="Kağıthane metrosundan 5 dk yürüme."
+                        onChange={e => set({ directions: e.target.value })} className="resize-y" />
                 </Field>
-            </Card>
+            </Section>
 
-            <section className="grid gap-5 rounded-2xl border border-border bg-card p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_auto]">
+            <section className={cn(cardVariants({ padding: 'none' }), "grid gap-5 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_auto]")}>
                 <div className="flex min-w-0 flex-col gap-3">
                     <div>
-                        <h3 className="text-base font-semibold text-foreground">Site adresi</h3>
-                        <p className="mt-0.5 text-sm text-muted-foreground">
+                        <CardTitle>Site adresi</CardTitle>
+                        <CardDescription className="mt-0.5">
                             Müşterilerin siteye, personelin girişe geldiği adres.{!singleBranch && ' Bütün şubeler için ortak.'}
-                        </p>
+                        </CardDescription>
                     </div>
                     {isOwner ? (
-                        <Field id="slug" label="Adres" error={errors.slug}>
-                            <div className={cn("flex items-stretch overflow-hidden rounded-lg border border-border bg-field focus-within:ring-1 focus-within:ring-ring", errors.slug && 'border-destructive')}>
-                                <input id="slug" value={draft.slug} onChange={e => set({ slug: e.target.value })} placeholder="restoran-adiniz"
-                                    aria-invalid={!!errors.slug} aria-describedby={describedBy('slug')}
-                                    className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none" />
-                                <span className="flex items-center border-l border-border bg-muted px-3 text-sm text-muted-foreground">.{ROOT_DOMAIN}</span>
-                            </div>
-                        </Field>
+                        <SlugField value={draft.slug} error={errors.slug} onChange={slug => set({ slug })} />
                     ) : (
-                        <p className="text-sm font-medium text-foreground">{savedSlug ? staffLoginHost(savedSlug) : '—'}</p>
+                        <p className="text-body font-medium text-foreground">{savedSlug ? staffLoginHost(savedSlug) : '—'}</p>
                     )}
                     {slugChanged && cleanSlug && (
-                        <div className="flex items-start gap-2 rounded-xl border border-rb-amber/30 bg-rb-amber-bg px-3 py-2.5 text-sm text-foreground">
-                            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rb-amber" aria-hidden="true" />
+                        <div className="flex items-start gap-2 rounded-xl border border-rb-amber/30 bg-rb-amber-bg px-3 py-2.5 text-body text-foreground">
+                            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-rb-amber" aria-hidden="true" />
                             <span>
                                 Kaydedince adres <strong>{cleanSlug}.{ROOT_DOMAIN}</strong> olur. Eski adres
                                 ({savedSlug}.{ROOT_DOMAIN}) çalışmaz; basılı QR'ları yeniden basman gerekir.
@@ -321,63 +292,82 @@ export default function RestaurantInfoTab() {
                     )}
                     {savedSlug && (
                         <a href={`https://${savedSlug}.${ROOT_DOMAIN}`} target="_blank" rel="noreferrer"
-                            className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-rb-amber hover:underline">
-                            Siteyi aç <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                            className="inline-flex w-fit items-center gap-1 rounded-sm text-body font-semibold text-rb-gold outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
+                            Siteyi aç <ExternalLink className="size-3.5" aria-hidden="true" />
                         </a>
                     )}
                 </div>
 
                 <div className="flex flex-col items-center gap-2 lg:w-56">
-                    <span className="text-sm font-semibold text-foreground">Personel giriş QR'ı</span>
+                    <span className="text-body font-semibold text-foreground">Personel giriş QR'ı</span>
                     {staffUrl ? (
+                        // QR her temada beyaz zeminde kalır (okutulabilsin diye).
                         <div className="rounded-lg bg-white p-2.5">
                             <QRCodeCanvas ref={qrRef} value={staffUrl} size={136} />
                         </div>
                     ) : (
-                        <div className="flex h-36 w-36 items-center justify-center rounded-lg border border-dashed border-border px-3 text-center text-xs text-muted-foreground">
+                        <div className="flex size-36 items-center justify-center rounded-lg border border-dashed border-border px-3 text-center text-xs text-muted-foreground">
                             Adres henüz belirlenmedi
                         </div>
                     )}
                     <p className="text-center text-xs text-muted-foreground">Çalışanlar bu QR'ı okutup giriş yapar.</p>
                     <div className="grid w-full grid-cols-2 gap-2">
-                        <button type="button" onClick={copyLink} disabled={!staffUrl}
-                            className="h-10 rounded-lg border border-border text-sm font-semibold text-foreground transition-colors hover:bg-muted disabled:opacity-50">
+                        <Button variant="secondary" size="lg" onClick={copyLink} disabled={!staffUrl} className="font-semibold">
                             Kopyala
-                        </button>
-                        <button type="button" onClick={() => downloadCanvasPng(qrRef.current, `${savedSlug || 'restoran'}-qr.png`)} disabled={!staffUrl}
-                            className="h-10 rounded-lg border border-border text-sm font-semibold text-foreground transition-colors hover:bg-muted disabled:opacity-50">
+                        </Button>
+                        <Button variant="secondary" size="lg" onClick={() => downloadCanvasPng(qrRef.current, `${savedSlug || 'restoran'}-qr.png`)} disabled={!staffUrl}
+                            className="font-semibold">
                             İndir
-                        </button>
+                        </Button>
                     </div>
                 </div>
             </section>
 
-            <details className="group rounded-2xl border border-border bg-card p-4 sm:p-5">
-                <summary className="cursor-pointer list-none text-base font-semibold text-foreground [&::-webkit-details-marker]:hidden">
-                    <span className="mr-2 inline-block transition-transform group-open:rotate-90" aria-hidden="true">›</span>
+            <details className={cn(cardVariants({ padding: 'none' }), "group p-4 sm:p-5")}>
+                <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md text-title font-semibold text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+                    <ChevronRight className="size-4 shrink-0 transition-transform group-open:rotate-90" aria-hidden="true" />
                     Gelişmiş: KDV oranı, gün sonu saati, saat dilimi
                 </summary>
                 <div className="mt-4 grid gap-4 sm:grid-cols-3">
-                    <Field id="taxRate" label="KDV oranı (%)" error={errors.taxRate}>
-                        <input id="taxRate" type="number" inputMode="decimal" min={0} max={100} value={draft.taxRate} disabled={lockBranch}
-                            onChange={e => set({ taxRate: e.target.value })} aria-invalid={!!errors.taxRate} aria-describedby={describedBy('taxRate')}
-                            className={fieldInput('taxRate', 'tabular-nums')} />
+                    <Field label="KDV oranı (%)" error={errors.taxRate}>
+                        <Input type="number" inputMode="decimal" min={0} max={100} value={draft.taxRate} disabled={lockBranch}
+                            onChange={e => set({ taxRate: e.target.value })} className="tabular-nums" />
                     </Field>
-                    <Field id="dayEndTime" label="Gün sonu saati" hint="Açık kalan vardiyalar bu saatte kapanır.">
-                        <select id="dayEndTime" value={draft.dayEndTime} onChange={e => set({ dayEndTime: e.target.value })} className={cn(inputClass, 'tabular-nums')}>
+                    <Field label="Gün sonu saati" hint="Açık kalan vardiyalar bu saatte kapanır.">
+                        <NativeSelect value={draft.dayEndTime} onChange={e => set({ dayEndTime: e.target.value })} className="tabular-nums">
                             {timeOptions(30, draft.dayEndTime).map(t => <option key={t} value={t}>{t}</option>)}
-                        </select>
+                        </NativeSelect>
                     </Field>
-                    <Field id="timeZoneId" label="Saat dilimi">
-                        <select id="timeZoneId" value={draft.timeZoneId} onChange={e => set({ timeZoneId: e.target.value })} className={inputClass}>
+                    <Field label="Saat dilimi">
+                        <NativeSelect value={draft.timeZoneId} onChange={e => set({ timeZoneId: e.target.value })}>
                             <option value="Europe/Istanbul">İstanbul (UTC+3)</option>
                             <option value="UTC">UTC</option>
-                        </select>
+                        </NativeSelect>
                     </Field>
                 </div>
             </details>
 
             <SettingsSaveBar dirty={dirty} saving={saving} onSave={save} onDiscard={() => { setDraft(loaded.draft); setErrors({}); }} />
+        </div>
+    );
+}
+
+// Site adresi: alan + sabit ".alanadi" eki tek kutuda. Field tek denetim beklediği için etiket/hata burada elle bağlı.
+function SlugField({ value, error, onChange }: { value: string; error?: string; onChange: (value: string) => void }) {
+    const id = "slug";
+    return (
+        <div className="flex flex-col gap-1.5">
+            <label htmlFor={id} className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">Adres</label>
+            <div className={cn(
+                "flex items-stretch overflow-hidden rounded-lg border border-input bg-field transition-[box-shadow,border-color] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30",
+                error && "border-destructive ring-3 ring-destructive/20",
+            )}>
+                <input id={id} value={value} onChange={e => onChange(e.target.value)} placeholder="restoran-adiniz"
+                    aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-hata` : undefined}
+                    className="h-10 min-w-0 flex-1 bg-transparent px-3 text-base text-foreground outline-none placeholder:text-muted-foreground md:text-body" />
+                <span className="flex items-center border-l border-border bg-muted px-3 text-body text-muted-foreground">.{ROOT_DOMAIN}</span>
+            </div>
+            {error && <p id={`${id}-hata`} role="alert" className="text-label text-rb-red">{error}</p>}
         </div>
     );
 }

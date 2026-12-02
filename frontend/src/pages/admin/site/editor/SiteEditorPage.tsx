@@ -2,8 +2,14 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, ChevronDown, ChevronLeft, ChevronUp, ExternalLink, Eye, Loader2, Monitor, MoreHorizontal, Settings2, Smartphone, Sparkles, X } from 'lucide-react';
 import { toast } from 'sonner';
+import {
+    AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { NativeSelect } from '@/components/ui/input';
 import { Modal, ModalTitle } from '@/components/ui/modal';
-import { PageError, PageLoading } from '@/components/ui/page-state';
+import { PageError } from '@/components/ui/page-state';
+import { Skeleton } from '@/components/ui/skeleton';
 import { publicService } from '@/features/customerSite/api/publicService';
 import { siteSettingsService } from '@/features/customerSite/api/siteSettingsService';
 import type { PublicSite, SiteChange, SiteCompleteness } from '@/features/customerSite/types';
@@ -249,8 +255,17 @@ export default function SiteEditorPage() {
         return () => window.removeEventListener('keydown', onKey);
     }, [selection, stockTarget, closePopover]);
 
-    if (state.loadError && !editor) return <PageError onRetry={state.load} />;
-    if (!editor || !texts) return <PageLoading />;
+    if (state.loadError && !editor) return <div className="p-4 sm:p-6"><PageError title="Site düzenleyici yüklenemedi" onRetry={state.load} /></div>;
+    if (!editor || !texts) {
+        return (
+            <div className="flex h-full min-h-0 flex-col bg-background" aria-busy="true" aria-label="Site düzenleyici yükleniyor">
+                <div className="flex h-14 shrink-0 items-center gap-4 border-b border-border bg-card px-4">
+                    <Skeleton className="h-5 w-32" /><Skeleton className="h-5 w-64" /><Skeleton className="ml-auto h-9 w-24" />
+                </div>
+                <div className="flex min-h-0 flex-1 bg-muted p-3"><Skeleton className="mx-auto h-full w-full max-w-5xl rounded-xl bg-card" /></div>
+            </div>
+        );
+    }
 
     const changes = editor.changes;
     const hasChanges = editor.hasChanges || state.dirty;
@@ -333,27 +348,27 @@ export default function SiteEditorPage() {
 
     const previewNode = site ? (
         <SitePreviewFrame width={frame.width} height={frame.height} scale={frame.scale} title="Site önizlemesi"
-            className={cn('overflow-hidden', !narrow && 'rounded-[14px] shadow-[0_0_0_1px_#D8CEBD,0_18px_40px_rgba(42,31,20,0.16)]', !narrow && device === 'phone' && 'rounded-[34px] shadow-[0_0_0_10px_#1C1510,0_30px_60px_rgba(42,31,20,0.25)]')}
+            className={cn('overflow-hidden', !narrow && 'rounded-xl shadow-xl ring-1 ring-border', !narrow && device === 'phone' && 'rounded-[34px] shadow-[0_0_0_10px_var(--sidebar),0_30px_60px_rgba(0,0,0,0.25)] ring-0')}
             onWindow={setFrameWin}
             render={win => <PreviewApp win={win} site={site} edit={editApi} path={previewMode && tab === 'kapaklar' ? '/' : tabPath(tab)} onPath={onPath} />} />
     ) : baseError ? (
-        <div className="flex flex-col items-center gap-3 rounded-xl bg-card p-8 text-center">
-            <p className="m-0 text-sm text-foreground">Önizleme yüklenemedi. Sitenin adresi (Ayarlar → alan adı) tanımlı mı?</p>
-            <button type="button" className={ed.btn} onClick={() => setBaseTick(t => t + 1)}>Tekrar dene</button>
+        <div role="alert" className="flex flex-col items-center gap-3 rounded-xl border border-rb-red/30 bg-rb-red-bg p-8 text-center">
+            <p className="m-0 text-body text-foreground">Önizleme yüklenemedi. Sitenin adresi (Ayarlar → alan adı) tanımlı mı?</p>
+            <Button variant="secondary" size="lg" onClick={() => setBaseTick(t => t + 1)}>Tekrar dene</Button>
         </div>
     ) : <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-label="Önizleme yükleniyor" />;
 
     const stockLayer = stockInfo && ctx && (
         <div role="dialog" aria-label={`Hazır görsellerden seç: ${stockInfo.title}`}
-            className="absolute inset-0 z-40 flex flex-col bg-[rgba(28,21,16,0.55)] p-0 backdrop-blur-[2px] md:p-6">
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-card shadow-[0_20px_50px_rgba(0,0,0,0.3)] md:rounded-2xl">
+            className="absolute inset-0 z-40 flex flex-col bg-black/50 p-0 backdrop-blur-sm md:p-6">
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-card shadow-xl md:rounded-2xl">
                 <div className="flex items-center gap-3 border-b border-border px-5 py-3.5">
                     <div className="flex min-w-0 flex-col">
-                        <b className="text-base text-foreground">Hazır görsellerden seç · {stockInfo.title}</b>
+                        <b className="text-title text-foreground">Hazır görsellerden seç · {stockInfo.title}</b>
                     </div>
-                    <button type="button" onClick={() => setStockTarget(null)} className={cn(ed.btnGhost, 'ml-auto h-9 gap-1 px-2.5')}>
-                        <X className="h-4 w-4" aria-hidden="true" />Kapat
-                    </button>
+                    <Button variant="ghost" onClick={() => setStockTarget(null)} className="ml-auto">
+                        <X aria-hidden="true" />Kapat
+                    </Button>
                 </div>
                 <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
                     <StockGrid large autoFocus currentUrl={stockInfo.current} markLabel={stockInfo.markLabel} actionHint="tıklayınca gelir"
@@ -376,7 +391,7 @@ export default function SiteEditorPage() {
     );
 
     const stageNode = (
-        <div ref={stageRef} className={cn('relative min-h-0 min-w-0 flex-1 overflow-hidden bg-[#E9E2D5] dark:bg-[#13100c]', !narrow && 'p-3')}>
+        <div ref={stageRef} className={cn('relative min-h-0 min-w-0 flex-1 overflow-hidden bg-muted', !narrow && 'p-3')}>
             <div className={cn('flex h-full w-full', narrow ? 'items-stretch' : 'items-start justify-center')}>{previewNode}</div>
             {popover}
             {stockLayer}
@@ -398,7 +413,7 @@ export default function SiteEditorPage() {
                 : popoverTarget && ctx && !stockTarget
                     ? (
                         <div className="flex min-h-0 flex-1 flex-col">
-                            <div className="flex justify-end px-4 pt-1"><button type="button" onClick={closePopover} className="text-sm font-semibold text-muted-foreground">Kapat</button></div>
+                            <div className="flex justify-end px-4 pt-1"><Button variant="ghost" size="sm" onClick={closePopover} className="text-muted-foreground">Kapat</Button></div>
                             <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5"><PopoverBody ctx={ctx} target={popoverTarget} onDone={closePopover} /></div>
                         </div>
                     ) : null;
@@ -409,53 +424,49 @@ export default function SiteEditorPage() {
                 ) : editingText ? (
                     <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-card px-3">
                         <span className="pl-1.5 font-bold">{textFieldLabel(editingText)}</span>
-                        <span className="ml-auto text-[13px] font-semibold text-muted-foreground tabular-nums">{getText(texts, editingText).length} / {textLimit(editingText)}</span>
-                        <button type="button" onClick={finishText} className={cn(ed.btnGold, 'h-9')}>Bitti</button>
+                        <span className="ml-auto text-label font-semibold text-muted-foreground tabular-nums">{getText(texts, editingText).length} / {textLimit(editingText)}</span>
+                        <Button variant="primary" onClick={finishText}>Bitti</Button>
                     </div>
                 ) : (
                     <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-card px-3">
-                        <button type="button" aria-label="Geri" onClick={() => navigate('/owner/overview')} className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-muted">
-                            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-                        </button>
-                        <label className="relative flex h-9 items-center rounded-[9px] border border-[#DDD3C2] font-bold dark:border-border">
-                            <span className="sr-only">Sayfa</span>
-                            <select value={tab} onChange={e => setTab(e.target.value as EditorTab)} className="h-full appearance-none bg-transparent pl-3 pr-8 font-bold outline-none">
-                                {EDIT_TABS.map(t => <option key={t.key} value={t.key}>{t.label}</option>)}
-                            </select>
-                            <ChevronDown className="pointer-events-none absolute right-2 h-4 w-4" aria-hidden="true" />
-                        </label>
+                        <Button variant="ghost" size="icon" aria-label="Geri" onClick={() => navigate('/owner/overview')}>
+                            <ChevronLeft className="size-5" aria-hidden="true" />
+                        </Button>
+                        <NativeSelect size="sm" aria-label="Sayfa" wrapperClassName="w-auto" className="font-bold" value={tab} onChange={e => setTab(e.target.value as EditorTab)}>
+                            {EDIT_TABS.map(t => <option key={t.key} value={t.key}>{t.label}</option>)}
+                        </NativeSelect>
                         {hasChanges && (
-                            <button type="button" onClick={() => setSheet('changes')} className="ml-auto flex items-center gap-1.5 text-[13px] font-semibold text-[#7A4E0E] dark:text-rb-amber" aria-label={`${changes.length} yayınlanmamış değişiklik`}>
+                            <Button variant="ghost" size="sm" onClick={() => setSheet('changes')} className="ml-auto font-semibold text-rb-amber tabular-nums" aria-label={`${changes.length} yayınlanmamış değişiklik`}>
                                 <span className={ed.dot} aria-hidden="true" />{changes.length}
-                            </button>
+                            </Button>
                         )}
-                        <button type="button" disabled={!canPublish} onClick={() => void doPublish()} className={cn(ed.btnGold, 'h-9', !hasChanges && 'ml-auto')}>
-                            {publishing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}Yayınla
-                        </button>
+                        <Button variant="primary" disabled={!canPublish} loading={publishing} onClick={() => void doPublish()} className={cn(!hasChanges && 'ml-auto')}>
+                            Yayınla
+                        </Button>
                     </div>
                 )}
                 {(state.conflict || state.save.state === 'error' || state.save.state === 'invalid') && !previewMode && (
                     <div className="shrink-0 border-b border-border px-3 py-2">{pill}</div>
                 )}
                 {next && progress && !previewMode && !editingText && (
-                    <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border bg-[#FBF6EC] px-3 text-[13px] dark:bg-muted/40">
+                    <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border bg-rb-gold-bg px-3 text-label">
                         <Sparkles className="h-3.5 w-3.5 shrink-0 text-rb-gold" aria-hidden="true" />
                         <span className="shrink-0 tabular-nums text-muted-foreground">{progress.done}/{progress.total}</span>
                         <span className="min-w-0 flex-1 truncate font-semibold text-foreground">{itemAction(next)}</span>
-                        <button type="button" onClick={() => revealItem(next.key)} className={cn(ed.btnSm, 'h-7 px-2.5 text-xs')}>{nextOpensAdmin ? 'Git ↗' : 'Ekle'}</button>
+                        <Button variant="secondary" size="sm" onClick={() => revealItem(next.key)}>{nextOpensAdmin ? 'Git ↗' : 'Ekle'}</Button>
                     </div>
                 )}
                 {stageNode}
                 {!previewMode && !sheetContent && !editingText && !stockTarget && (
-                    <nav aria-label="Düzenleyici" className="rb-on-dark mx-3 mb-3 mt-2 grid h-16 shrink-0 grid-cols-3 rounded-[20px] bg-[#1C1510] text-xs font-semibold text-[#E8E1D6] shadow-[0_12px_30px_rgba(0,0,0,0.3)]">
+                    <nav aria-label="Düzenleyici" className="rb-on-dark mx-3 mb-3 mt-2 grid h-16 shrink-0 grid-cols-3 rounded-2xl bg-sidebar text-xs font-semibold text-sidebar-foreground shadow-md">
                         <DockButton icon={<Settings2 className="h-5 w-5" />} label="Genel ayarlar" onClick={() => setSettingsOpen(true)} />
                         <DockButton icon={<Eye className="h-5 w-5" />} label="Tamamını gör" onClick={() => { closePopover(); setPreviewMode(true); }} />
                         <DockButton icon={<Sparkles className="h-5 w-5" />} label={completeness ? `Eksikler · ${missing.length}` : 'Eksikler'} onClick={() => setSheet('score')} />
                     </nav>
                 )}
                 {sheetContent && !previewMode && (
-                    <div className="absolute inset-x-0 bottom-0 z-30 flex max-h-[78%] min-h-[30%] flex-col rounded-t-3xl bg-card shadow-[0_-14px_40px_rgba(0,0,0,0.25)]">
-                        <span aria-hidden="true" className="mx-auto mt-2.5 h-[5px] w-10 shrink-0 rounded-full bg-[#D6CCBB]" />
+                    <div className="absolute inset-x-0 bottom-0 z-30 flex max-h-[78%] min-h-[30%] flex-col rounded-t-2xl border-t border-border bg-card shadow-xl">
+                        <span aria-hidden="true" className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-border" />
                         <div className="flex min-h-0 flex-1 flex-col pt-2">{sheetContent}</div>
                     </div>
                 )}
@@ -473,22 +484,22 @@ export default function SiteEditorPage() {
             ) : (
                 <>
                     <header className="relative z-30 flex h-14 shrink-0 items-center gap-5 border-b border-border bg-card px-4">
-                        <h1 className="m-0 whitespace-nowrap text-base font-bold text-foreground">Restoran sitesi</h1>
+                        <h1 className="m-0 whitespace-nowrap text-title font-bold text-foreground">Restoran sitesi</h1>
                         <nav aria-label="Site sayfaları" className="flex min-w-0 gap-4 self-stretch overflow-x-auto [scrollbar-width:none]">
                             {EDIT_TABS.map(t => (
                                 <button key={t.key} type="button" onClick={() => setTab(t.key)} aria-current={tab === t.key ? 'page' : undefined}
-                                    className={cn('flex h-14 items-center whitespace-nowrap border-b-2 text-sm font-semibold transition-colors',
-                                        tab === t.key ? 'border-rb-gold text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>
+                                    className={cn('flex h-14 items-center whitespace-nowrap border-b-2 text-body font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50',
+                                        tab === t.key ? 'border-selected text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>
                                     {t.label}
                                 </button>
                             ))}
                         </nav>
                         <div className="ml-auto flex shrink-0 items-center gap-2">
                             {next && progress && guideCollapsed && (
-                                <button type="button" onClick={() => toggleGuide(false)} title="Sitenizi güzelleştirin"
-                                    className="inline-flex h-7 items-center gap-1 rounded-full border border-border px-2.5 text-xs font-semibold tabular-nums text-muted-foreground hover:text-foreground">
-                                    <Sparkles className="h-3.5 w-3.5 text-rb-gold" aria-hidden="true" />{progress.done}/{progress.total} ▸
-                                </button>
+                                <Button variant="secondary" size="sm" onClick={() => toggleGuide(false)} title="Sitenizi güzelleştirin"
+                                    className="rounded-full text-label font-semibold tabular-nums text-muted-foreground hover:text-foreground">
+                                    <Sparkles className="text-rb-gold" aria-hidden="true" />{progress.done}/{progress.total} ▸
+                                </Button>
                             )}
                             <div className="relative">
                                 {pill}
@@ -496,38 +507,36 @@ export default function SiteEditorPage() {
                                     <Dropdown onClose={() => setChangesOpen(false)} className="w-[380px]">
                                         <div className="max-h-[60vh] overflow-y-auto"><ChangeRows changes={changes} busy={state.action !== null} onRevert={doRevert} /></div>
                                         <div className="border-t border-border p-2">
-                                            <button type="button" disabled={state.action !== null || state.conflict !== null}
-                                                onClick={() => { setChangesOpen(false); setDiscardOpen(true); }} className={cn(ed.btnGhost, 'h-9 w-full text-[#A3301A]')}>
+                                            <Button variant="destructive" className="w-full" disabled={state.action !== null || state.conflict !== null}
+                                                onClick={() => { setChangesOpen(false); setDiscardOpen(true); }}>
                                                 Değişiklikleri at
-                                            </button>
+                                            </Button>
                                         </div>
                                     </Dropdown>
                                 )}
                             </div>
-                            <button type="button" disabled={publishing} onClick={() => { closePopover(); setPreviewMode(true); }} className={cn(ed.btn, 'h-9 px-3')}
+                            <Button variant="secondary" disabled={publishing} onClick={() => { closePopover(); setPreviewMode(true); }} className="px-3"
                                 title="Sitenin tamamını gör">
-                                <Eye className="h-4 w-4" aria-hidden="true" />Önizle
-                            </button>
-                            <button type="button" disabled={!canPublish} onClick={() => void doPublish()} className={cn(ed.btnGold, 'h-9 px-4')}>
-                                {publishing && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                                <Eye aria-hidden="true" />Önizle
+                            </Button>
+                            <Button variant="primary" disabled={!canPublish} loading={publishing} onClick={() => void doPublish()} className="px-4">
                                 {publishing ? 'Yayınlanıyor…' : 'Yayınla'}
-                            </button>
-                            <button type="button" onClick={() => setSettingsOpen(true)} title="Genel ayarlar" aria-label="Genel ayarlar"
-                                className={cn(ed.btnGhost, 'h-9 w-9 px-0')}>
-                                <Settings2 className="h-[18px] w-[18px]" aria-hidden="true" />
-                            </button>
+                            </Button>
+                            <Button variant="ghost" size="icon" onClick={() => setSettingsOpen(true)} title="Genel ayarlar" aria-label="Genel ayarlar" className="text-muted-foreground">
+                                <Settings2 aria-hidden="true" />
+                            </Button>
                             <div className="relative">
-                                <button type="button" onClick={() => { setMenuView('main'); setMenuOpen(o => !o); }} aria-expanded={menuOpen} aria-label="Diğer"
-                                    className={cn(ed.btnGhost, 'h-9 w-9 px-0')}>
-                                    <MoreHorizontal className="h-[18px] w-[18px]" aria-hidden="true" />
-                                </button>
+                                <Button variant="ghost" size="icon" onClick={() => { setMenuView('main'); setMenuOpen(o => !o); }} aria-expanded={menuOpen} aria-label="Diğer"
+                                    className="text-muted-foreground">
+                                    <MoreHorizontal aria-hidden="true" />
+                                </Button>
                                 {menuOpen && (
                                     <Dropdown onClose={() => setMenuOpen(false)} className={menuView === 'score' ? 'w-[360px]' : 'w-[240px]'}>
                                         {menuView === 'score' ? (
                                             <>
-                                                <button type="button" onClick={() => setMenuView('main')} className="flex items-center gap-1 px-3 pt-2 text-[13px] font-semibold text-muted-foreground hover:text-foreground">
-                                                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />Geri
-                                                </button>
+                                                <Button variant="ghost" size="sm" onClick={() => setMenuView('main')} className="mx-1.5 mt-1.5 text-muted-foreground">
+                                                    <ChevronLeft aria-hidden="true" />Geri
+                                                </Button>
                                                 <ScoreList items={missing} onPick={key => { setMenuOpen(false); revealItem(key); }} />
                                             </>
                                         ) : (
@@ -559,10 +568,10 @@ export default function SiteEditorPage() {
                             opensAdmin={nextOpensAdmin} onAdd={() => revealItem(next.key)} onAll={openScoreList} onCollapse={() => toggleGuide(true)} />
                     )}
                     {state.conflict && (
-                        <div role="alert" className="flex shrink-0 flex-wrap items-center gap-3 border-b border-[#F0B4A3] bg-[#FDECE7] px-5 py-2.5 text-sm text-[#A3301A] dark:border-rb-red/40 dark:bg-rb-red-bg dark:text-rb-red">
+                        <div role="alert" className="flex shrink-0 flex-wrap items-center gap-3 border-b border-rb-red/30 bg-rb-red-bg px-5 py-2.5 text-body text-rb-red">
                             <b>Başkası da düzenledi.</b>
                             <span>Site başka bir oturumda da değişti. Son hâli yükleyip devam edin; son birkaç saniyede yazdıklarınız kaydedilmemiş olabilir.</span>
-                            <button type="button" onClick={state.reloadAfterConflict} className={cn(ed.btnSm, 'ml-auto')}>Son hâli yükle</button>
+                            <Button variant="secondary" size="sm" onClick={state.reloadAfterConflict} className="ml-auto">Son hâli yükle</Button>
                         </div>
                     )}
                 </>
@@ -621,10 +630,10 @@ function AnchoredPopover({ stage, frame, scale, anchor, photo, wide, onClose, ch
     return (
         <div ref={ref} role="dialog" aria-label="Düzenle"
             style={{ top: pos?.top ?? -9999, left: pos?.left ?? 0, width, maxHeight: 'calc(100% - 16px)' }}
-            className="absolute z-30 flex flex-col gap-3 overflow-y-auto rounded-2xl border border-border bg-card p-4 text-foreground shadow-[0_18px_44px_rgba(42,31,20,0.24)]">
-            <button type="button" onClick={onClose} aria-label="Kapat" className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">
-                <X className="h-4 w-4" aria-hidden="true" />
-            </button>
+            className="absolute z-30 flex flex-col gap-3 overflow-y-auto rounded-2xl border border-border bg-card p-4 text-foreground shadow-md">
+            <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Kapat" className="absolute right-2 top-2 rounded-full text-muted-foreground">
+                <X aria-hidden="true" />
+            </Button>
             {children}
         </div>
     );
@@ -655,21 +664,21 @@ function GeneralSettingsDialog({ open, ctx, base, onClose }: { open: boolean; ct
     };
     const section = (id: string, title: string, body: ReactNode) => (
         <section id={id} aria-labelledby={`${id}-baslik`} className="flex scroll-mt-4 flex-col gap-3.5 border-t border-border pt-5 first:border-t-0 first:pt-0">
-            <h3 id={`${id}-baslik`} className="m-0 text-lg font-bold text-foreground">{title}</h3>
+            <h3 id={`${id}-baslik`} className="m-0 text-title font-bold text-foreground">{title}</h3>
             {body}
         </section>
     );
     return (
         <Modal open={open} onClose={onClose} overlayClassName="bg-black/40 backdrop-blur-sm md:p-6">
-            <div className="flex h-full max-h-[100dvh] w-full max-w-[1040px] flex-col overflow-hidden bg-card shadow-[0_20px_50px_rgba(42,31,20,0.25)] md:h-[min(860px,calc(100dvh-64px))] md:rounded-2xl">
+            <div className="flex h-full max-h-[100dvh] w-full max-w-[1040px] flex-col overflow-hidden bg-card shadow-xl md:h-[min(860px,calc(100dvh-64px))] md:rounded-2xl md:border md:border-border">
                 <div className="flex shrink-0 flex-col gap-3 border-b border-border px-5 pb-3 pt-4 md:px-7">
                     <div className="flex items-center gap-3">
-                        <ModalTitle className="m-0 text-xl font-bold text-foreground">Genel ayarlar</ModalTitle>
-                        <button type="button" onClick={onClose} className={cn(ed.btnGhost, 'ml-auto h-9 gap-1 px-2.5')}><X className="h-4 w-4" aria-hidden="true" />Kapat</button>
+                        <ModalTitle className="m-0 text-title font-bold text-foreground">Genel ayarlar</ModalTitle>
+                        <Button variant="ghost" onClick={onClose} className="ml-auto"><X aria-hidden="true" />Kapat</Button>
                     </div>
                     <nav aria-label="Bölümler" className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
                         {SETTINGS_SECTIONS.map(s => (
-                            <button key={s.id} type="button" onClick={() => jump(s.id)} className="h-8 shrink-0 rounded-full border border-border px-3 text-[13px] font-semibold text-foreground hover:bg-muted">{s.label}</button>
+                            <Button key={s.id} variant="secondary" size="sm" onClick={() => jump(s.id)} className="rounded-full text-label font-semibold">{s.label}</Button>
                         ))}
                     </nav>
                 </div>
@@ -706,7 +715,7 @@ function Dropdown({ onClose, className, children }: { onClose: () => void; class
         return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
     }, [onClose]);
     return (
-        <div ref={ref} className={cn('absolute right-0 top-[calc(100%+8px)] z-40 max-w-[90vw] overflow-hidden rounded-xl border border-border bg-card shadow-[0_14px_34px_rgba(42,31,20,0.16)]', className)}>
+        <div ref={ref} className={cn('absolute right-0 top-[calc(100%+8px)] z-40 max-w-[90vw] overflow-hidden rounded-xl border border-border bg-card shadow-md', className)}>
             {children}
         </div>
     );
@@ -721,7 +730,7 @@ function GuideStrip({ done, total, score, action, opensAdmin, onAdd, onAll, onCo
     onAdd: () => void; onAll: () => void; onCollapse: () => void;
 }) {
     return (
-        <div className="flex h-10 shrink-0 items-center gap-3 border-b border-border bg-[#FBF6EC] px-4 text-[13px] dark:bg-muted/40">
+        <div className="flex h-10 shrink-0 items-center gap-3 border-b border-border bg-rb-gold-bg px-4 text-label">
             <Sparkles className="h-4 w-4 shrink-0 text-rb-gold" aria-hidden="true" />
             <span className="whitespace-nowrap font-semibold text-foreground">Sitenizi güzelleştirin</span>
             <span className="tabular-nums text-muted-foreground">{done}/{total}</span>
@@ -730,11 +739,11 @@ function GuideStrip({ done, total, score, action, opensAdmin, onAdd, onAll, onCo
             </span>
             <span className="ml-2 hidden whitespace-nowrap text-muted-foreground lg:inline">Sıradaki:</span>
             <b className="min-w-0 truncate text-foreground">{action}</b>
-            <button type="button" onClick={onAdd} className={cn(ed.btnSm, 'h-7 shrink-0 px-2.5 text-xs')}>{opensAdmin ? 'Git ↗' : 'Ekle'}</button>
-            <button type="button" onClick={onAll} className={cn(ed.link, 'shrink-0 whitespace-nowrap')}>Tümünü gör</button>
-            <button type="button" onClick={onCollapse} aria-label="Rehberi küçült" title="Küçült" className="ml-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
-                <ChevronUp className="h-4 w-4" aria-hidden="true" />
-            </button>
+            <Button variant="secondary" size="sm" onClick={onAdd}>{opensAdmin ? 'Git ↗' : 'Ekle'}</Button>
+            <Button variant="link" onClick={onAll} className={ed.link}>Tümünü gör</Button>
+            <Button variant="ghost" size="icon-sm" onClick={onCollapse} aria-label="Rehberi küçült" title="Küçült" className="ml-auto text-muted-foreground">
+                <ChevronUp aria-hidden="true" />
+            </Button>
         </div>
     );
 }
@@ -742,7 +751,7 @@ function GuideStrip({ done, total, score, action, opensAdmin, onAdd, onAll, onCo
 function MenuItem({ icon, checked, onClick, children }: { icon: ReactNode; checked?: boolean; onClick: () => void; children: ReactNode }) {
     return (
         <button type="button" onClick={onClick} role={checked === undefined ? 'menuitem' : 'menuitemradio'} aria-checked={checked}
-            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-foreground hover:bg-muted">
+            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-body font-medium text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50">
             <span aria-hidden="true" className="flex w-4 justify-center text-muted-foreground">{icon}</span>
             <span className="flex-1">{children}</span>
             {checked && <Check className="h-4 w-4 text-foreground" aria-hidden="true" />}
@@ -754,20 +763,20 @@ function ScoreList({ items, onPick, onClose }: { items: SiteCompleteness['items'
     return (
         <div className="flex min-h-0 flex-1 flex-col">
             <div className="flex items-center justify-between gap-2 px-4 pb-1 pt-3">
-                <b className="text-[15px]">Sitenizi güzelleştirin</b>
-                {onClose && <button type="button" onClick={onClose} className="text-sm font-semibold text-muted-foreground">Kapat</button>}
+                <b className="text-body">Sitenizi güzelleştirin</b>
+                {onClose && <Button variant="ghost" size="sm" onClick={onClose} className="text-muted-foreground">Kapat</Button>}
             </div>
             {items.length === 0 ? (
-                <p className="m-0 px-4 pb-4 text-sm font-semibold text-[#1B6A43]">Her şey tamam. Siteniz dolu ve iştah açıcı.</p>
+                <p className="m-0 px-4 pb-4 text-body font-semibold text-rb-green">Her şey tamam. Siteniz dolu ve iştah açıcı.</p>
             ) : (
                 <ul className="m-0 max-h-[60vh] list-none overflow-y-auto p-0">
                     {items.map(item => (
-                        <li key={item.key} className="border-t border-[#EFE8DB] dark:border-border">
-                            <button type="button" onClick={() => onPick(item.key)} className="flex w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left hover:bg-muted">
-                                <span className="flex w-full items-baseline justify-between gap-2 text-sm font-semibold text-foreground">
+                        <li key={item.key} className="border-t border-border">
+                            <button type="button" onClick={() => onPick(item.key)} className="flex w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50">
+                                <span className="flex w-full items-baseline justify-between gap-2 text-body font-semibold text-foreground">
                                     {item.title}{item.detail && <span className="text-xs font-medium text-rb-amber">{item.detail}</span>}
                                 </span>
-                                <span className="text-[13px] text-muted-foreground">{item.reason}</span>
+                                <span className="text-label text-muted-foreground">{item.reason}</span>
                             </button>
                         </li>
                     ))}
@@ -783,23 +792,23 @@ function StatusPill({ editor, save, conflict, dirty, now, open, onToggle, onRetr
     conflict: boolean; dirty: boolean; now: Date; open: boolean;
     onToggle: () => void; onRetry: () => void; onReload: () => void;
 }) {
-    const base = 'inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[13px] font-semibold';
+    const base = 'inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-full px-3 text-label font-semibold';
     if (conflict) {
         return (
             <span className="inline-flex items-center gap-2">
-                <span className={cn(base, 'bg-[#FDECE7] text-[#A3301A] dark:bg-rb-red-bg dark:text-rb-red')}><span className="h-2 w-2 rounded-full bg-[#A3301A]" aria-hidden="true" />Başkası da düzenledi</span>
-                <button type="button" onClick={onReload} className={cn(ed.btnSm, 'md:hidden')}>Son hâli yükle</button>
+                <span className={cn(base, 'bg-rb-red-bg text-rb-red')}><span className="h-2 w-2 rounded-full bg-rb-red" aria-hidden="true" />Başkası da düzenledi</span>
+                <Button variant="secondary" size="sm" onClick={onReload} className="md:hidden">Son hâli yükle</Button>
             </span>
         );
     }
     if (save.state === 'error' || save.state === 'invalid') {
         return (
             <span className="inline-flex items-center gap-2" role="alert">
-                <span className={cn(base, 'bg-[#FDECE7] text-[#A3301A] dark:bg-rb-red-bg dark:text-rb-red')} title={save.message}>
-                    <span className="h-2 w-2 rounded-full bg-[#A3301A]" aria-hidden="true" />
+                <span className={cn(base, 'bg-rb-red-bg text-rb-red')} title={save.message}>
+                    <span className="h-2 w-2 rounded-full bg-rb-red" aria-hidden="true" />
                     {save.state === 'error' ? 'Kaydedilemedi' : 'Kaydedilmedi'}
                 </span>
-                {save.state === 'error' && <button type="button" onClick={onRetry} className={ed.btnSm}>Tekrar dene</button>}
+                {save.state === 'error' && <Button variant="secondary" size="sm" onClick={onRetry}>Tekrar dene</Button>}
             </span>
         );
     }
@@ -807,7 +816,7 @@ function StatusPill({ editor, save, conflict, dirty, now, open, onToggle, onRetr
         const n = editor.changes.length;
         return (
             <button type="button" onClick={onToggle} aria-expanded={open} disabled={n === 0} title="Yayınlanmamış değişiklikler"
-                className={cn(base, 'bg-[#FBEFD6] text-[#7A4E0E] dark:bg-rb-amber-bg dark:text-rb-amber', open && 'shadow-[0_0_0_2px_#E7C98F]')}>
+                className={cn(base, 'bg-rb-amber-bg text-rb-amber outline-none focus-visible:ring-3 focus-visible:ring-ring/50', open && 'ring-2 ring-rb-amber/40')}>
                 <span className={ed.dot} aria-hidden="true" />
                 {n > 0 ? `${n} değişiklik` : 'Kaydediliyor…'}
                 {n > 0 && <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-180')} aria-hidden="true" />}
@@ -815,9 +824,9 @@ function StatusPill({ editor, save, conflict, dirty, now, open, onToggle, onRetr
         );
     }
     return (
-        <span className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap px-1 text-[13px] font-medium text-muted-foreground"
+        <span className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap px-1 text-label font-medium text-muted-foreground"
             title={editor.publishedAt ? `Son yayın ${relativeTime(editor.publishedAt, now)}` : undefined}>
-            <span className="h-1.5 w-1.5 rounded-full bg-[#1B6A43]" aria-hidden="true" />Yayında
+            <span className="h-1.5 w-1.5 rounded-full bg-rb-green" aria-hidden="true" />Yayında
         </span>
     );
 }
@@ -826,12 +835,12 @@ function ChangeRows({ changes, busy, onRevert }: { changes: SiteChange[]; busy: 
     return (
         <ul className="m-0 list-none p-0">
             {changes.map(c => (
-                <li key={c.field} className="flex items-center gap-2.5 border-t border-[#EFE8DB] px-3 py-2.5 dark:border-border">
+                <li key={c.field} className="flex items-center gap-2.5 border-t border-border px-3 py-2.5">
                     <span className="flex flex-1 flex-col">
-                        <b className="text-sm">{c.label}</b>
-                        <span className="text-[13px] text-muted-foreground">{c.page}</span>
+                        <b className="text-body">{c.label}</b>
+                        <span className="text-label text-muted-foreground">{c.page}</span>
                     </span>
-                    <button type="button" disabled={busy} onClick={() => onRevert(c)} className={cn(ed.btnGhost, 'h-[30px] px-2 text-[13px]')}>Geri al</button>
+                    <Button variant="ghost" size="sm" disabled={busy} onClick={() => onRevert(c)} className="text-muted-foreground">Geri al</Button>
                 </li>
             ))}
         </ul>
@@ -844,16 +853,16 @@ function ChangesSheet({ changes, busy, onRevert, onClose, onDiscard }: {
     return (
         <div className="flex min-h-0 flex-1 flex-col">
             <div className="flex items-center justify-between px-5 py-3">
-                <b className="text-lg">Değişiklikler</b>
-                <button type="button" onClick={onClose} className="text-sm font-semibold text-muted-foreground">Kapat</button>
+                <b className="text-title">Değişiklikler</b>
+                <Button variant="ghost" size="sm" onClick={onClose} className="text-muted-foreground">Kapat</Button>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto">
                 {changes.length > 0 ? <ChangeRows changes={changes} busy={busy} onRevert={onRevert} />
-                    : <p className="px-5 text-sm text-muted-foreground">Yayınlanmamış değişiklik yok. Müşteriler sitenin şu anki hâlini görüyor.</p>}
+                    : <p className="px-5 text-body text-muted-foreground">Yayınlanmamış değişiklik yok. Müşteriler sitenin şu anki hâlini görüyor.</p>}
             </div>
             {changes.length > 0 && (
                 <div className="border-t border-border p-4">
-                    <button type="button" disabled={busy} onClick={onDiscard} className={cn(ed.btnGhost, 'w-full text-[#A3301A]')}>Değişiklikleri at</button>
+                    <Button variant="destructive" size="lg" disabled={busy} onClick={onDiscard} className="w-full">Değişiklikleri at</Button>
                 </div>
             )}
         </div>
@@ -862,21 +871,23 @@ function ChangesSheet({ changes, busy, onRevert, onClose, onDiscard }: {
 
 function DiscardDialog({ open, changes, onCancel, onConfirm }: { open: boolean; changes: SiteChange[]; onCancel: () => void; onConfirm: () => void }) {
     return (
-        <Modal open={open} onClose={onCancel} overlayClassName="bg-black/40 backdrop-blur-sm px-4">
-            <div className="flex w-full max-w-[460px] flex-col gap-3.5 rounded-2xl border border-border bg-card p-6 shadow-[0_20px_50px_rgba(42,31,20,0.2)]">
-                <ModalTitle className="m-0 text-xl font-bold text-foreground">Taslaktaki {changes.length} değişiklik silinsin mi?</ModalTitle>
-                <p className="m-0 leading-[1.55] text-muted-foreground">Site son yayınlanan hâline döner. Yüklediğiniz yeni fotoğraflar da silinir. Bu işlem geri alınamaz.</p>
+        <AlertDialog open={open} onOpenChange={next => { if (!next) onCancel(); }}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Taslaktaki {changes.length} değişiklik silinsin mi?</AlertDialogTitle>
+                    <AlertDialogDescription>Site son yayınlanan hâline döner. Yüklediğiniz yeni fotoğraflar da silinir. Bu işlem geri alınamaz.</AlertDialogDescription>
+                </AlertDialogHeader>
                 {changes.length > 0 && (
-                    <ul className="m-0 max-h-[200px] list-disc overflow-y-auto pl-[18px] leading-[1.8]">
+                    <ul className="m-0 max-h-48 list-disc space-y-1 overflow-y-auto pl-5 text-body text-foreground">
                         {changes.map(c => <li key={c.field}>{c.label}</li>)}
                     </ul>
                 )}
-                <div className="flex justify-end gap-2 pt-1.5">
-                    <button type="button" onClick={onCancel} className={ed.btn}>Vazgeç</button>
-                    <button type="button" onClick={onConfirm} className={ed.btnRed}>Değişiklikleri at</button>
-                </div>
-            </div>
-        </Modal>
+                <AlertDialogFooter>
+                    <AlertDialogCancel size="lg">Vazgeç</AlertDialogCancel>
+                    <AlertDialogAction variant="danger" size="lg" onClick={onConfirm}>Değişiklikleri at</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
     );
 }
 
@@ -884,16 +895,16 @@ function PreviewBar({ onBack, onPublish, canPublish, publishing, narrow = false 
     onBack: () => void; onPublish: () => void; canPublish: boolean; publishing: boolean; narrow?: boolean;
 }) {
     return (
-        <div className="rb-on-dark flex h-14 shrink-0 items-center gap-3.5 bg-[#1C1510] pl-5 pr-3 text-[#F2EDE4]">
-            <Eye className="h-[18px] w-[18px] shrink-0 text-rb-gold" aria-hidden="true" />
-            <span className="min-w-0 truncate text-sm"><b>Sitenin tamamı</b>{!narrow && <> · Düzenlenmeyen bölümler de görünür. Yayınla'dan sonra müşteriler böyle görür.</>}</span>
+        <div className="rb-on-dark flex h-14 shrink-0 items-center gap-3.5 bg-sidebar pl-5 pr-3 text-sidebar-foreground">
+            <Eye className="size-5 shrink-0 text-rb-gold" aria-hidden="true" />
+            <span className="min-w-0 truncate text-body"><b>Sitenin tamamı</b>{!narrow && <> · Düzenlenmeyen bölümler de görünür. Yayınla'dan sonra müşteriler böyle görür.</>}</span>
             <div className="ml-auto flex shrink-0 gap-2">
-                <button type="button" onClick={onBack} className={cn(ed.btn, 'border-[#4A4038] bg-transparent text-[#F2EDE4] hover:bg-white/10', narrow && 'h-9 px-3')}>
+                <Button variant="on-dark" size={narrow ? 'default' : 'lg'} onClick={onBack} className="px-3">
                     {narrow ? 'Düzenle' : 'Düzenlemeye dön'}
-                </button>
-                <button type="button" disabled={!canPublish} onClick={onPublish} className={cn(ed.btnGold, narrow && 'h-9 px-3')}>
-                    {publishing && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}Yayınla
-                </button>
+                </Button>
+                <Button variant="primary" size={narrow ? 'default' : 'lg'} disabled={!canPublish} loading={publishing} onClick={onPublish} className="px-3">
+                    Yayınla
+                </Button>
             </div>
         </div>
     );
@@ -901,7 +912,7 @@ function PreviewBar({ onBack, onPublish, canPublish, publishing, narrow = false 
 
 function DockButton({ icon, label, onClick, highlight = false }: { icon: ReactNode; label: string; onClick: () => void; highlight?: boolean }) {
     return (
-        <button type="button" onClick={onClick} className={cn('flex flex-col items-center justify-center gap-1 px-1 text-center leading-tight', highlight && 'text-[#E7C98F]')}>
+        <button type="button" onClick={onClick} className={cn('flex flex-col items-center justify-center gap-1 rounded-2xl px-1 text-center leading-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50', highlight && 'text-rb-gold')}>
             <span aria-hidden="true">{icon}</span>{label}
         </button>
     );
@@ -911,18 +922,18 @@ function DockButton({ icon, label, onClick, highlight = false }: { icon: ReactNo
 function EditSteps({ onClose }: { onClose: () => void }) {
     const step = (n: number, text: string, gold = false) => (
         <span className="flex items-center gap-1.5">
-            <span className={cn('flex h-[22px] w-[22px] items-center justify-center rounded-full text-xs', gold ? 'bg-rb-gold text-[#1C1510]' : 'bg-[#2B7FFF] text-white')}>{n}</span>{text}
+            <span className={cn('flex size-6 items-center justify-center rounded-full text-xs', gold ? 'bg-rb-gold text-rb-gold-foreground' : 'bg-white/15 text-sidebar-foreground')}>{n}</span>{text}
         </span>
     );
     return (
         <div role="note" aria-label="Nasıl düzenlenir"
-            className="absolute bottom-5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2.5 whitespace-nowrap rounded-full bg-[#1C1510]/90 py-2 pl-4 pr-2 text-sm font-semibold text-[#F2EDE4] shadow-[0_12px_30px_rgba(0,0,0,0.3)]">
-            {step(1, 'Bir yere tıklayın')}<span aria-hidden="true" className="text-[#8A7D6E]">→</span>
-            {step(2, 'Değiştirin')}<span aria-hidden="true" className="text-[#8A7D6E]">→</span>
+            className="rb-on-dark absolute bottom-5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2.5 whitespace-nowrap rounded-full bg-sidebar/90 py-2 pl-4 pr-2 text-body font-semibold text-sidebar-foreground shadow-md">
+            {step(1, 'Bir yere tıklayın')}<span aria-hidden="true" className="text-sidebar-foreground/50">→</span>
+            {step(2, 'Değiştirin')}<span aria-hidden="true" className="text-sidebar-foreground/50">→</span>
             {step(3, 'Yayınla', true)}
-            <button type="button" onClick={onClose} aria-label="İpucunu kapat" className="ml-1 flex h-7 w-7 items-center justify-center rounded-full text-[#CFC4B4] hover:bg-white/10 hover:text-white">
-                <X className="h-4 w-4" aria-hidden="true" />
-            </button>
+            <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="İpucunu kapat" className="ml-1 rounded-full text-sidebar-foreground/80 hover:bg-white/10 hover:text-sidebar-foreground">
+                <X aria-hidden="true" />
+            </Button>
         </div>
     );
 }

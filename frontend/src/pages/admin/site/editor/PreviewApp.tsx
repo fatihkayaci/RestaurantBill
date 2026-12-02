@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ComponentType, type FormEvent, type MouseEvent } from 'react';
 import { Link, MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { PublicSite } from '@/features/customerSite/types';
 import RestaurantSitePage from '@/pages/public/RestaurantSitePage';
@@ -102,7 +103,7 @@ function HoverLabel() {
     if (!tip) return null;
     return (
         <span aria-hidden="true" style={{ left: Math.min(tip.x + 14, win.innerWidth - 230), top: tip.y + 18 }}
-            className={cn("pointer-events-none fixed z-[1000] whitespace-nowrap rounded-md px-2 py-1 font-[family-name:'DM_Sans',system-ui,sans-serif] text-[13px] font-semibold not-italic leading-none tracking-normal shadow-[0_4px_12px_rgba(0,0,0,0.2)]",
+            className={cn("pointer-events-none fixed z-[1000] whitespace-nowrap rounded-md px-2 py-1 font-[family-name:'DM_Sans',system-ui,sans-serif] text-label font-semibold not-italic leading-none tracking-normal shadow-md",
                 tip.muted ? 'bg-[#4A4440] text-white' : 'bg-[#2B7FFF] text-white')}>
             {tip.text}
         </span>
@@ -214,10 +215,10 @@ function PreviewPages({ edit, path, onPath }: Pick<PreviewAppProps, 'edit' | 'pa
         <div onClickCapture={onClickCapture} onSubmitCapture={onSubmitCapture}>
             {edit && <HoverLabel />}
             {Page ? <Page /> : (
-                <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#F5F0E8] p-8 text-center font-[family-name:'DM_Sans',system-ui,sans-serif] text-[#2A1F14]">
-                    <p className="m-0 text-lg font-semibold">Bu sayfa düzenleyicide gösterilmez.</p>
-                    <p className="m-0 max-w-[40ch] text-sm text-[#6B5E52]">Paket sipariş, rezervasyon sorgulama ve diğer akışlar sitenin içeriğinden değil, ayarlardan gelir.</p>
-                    <Link to={path} className="rounded-[10px] bg-[#C8A96E] px-4 py-2.5 text-sm font-semibold text-[#1C1510]">Geri dön</Link>
+                <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background p-8 text-center font-[family-name:'DM_Sans',system-ui,sans-serif] text-foreground">
+                    <p className="m-0 text-title font-semibold">Bu sayfa düzenleyicide gösterilmez.</p>
+                    <p className="m-0 max-w-[40ch] text-body text-muted-foreground">Paket sipariş, rezervasyon sorgulama ve diğer akışlar sitenin içeriğinden değil, ayarlardan gelir.</p>
+                    <Link to={path} className={buttonVariants({ variant: 'primary', size: 'lg', className: 'px-4' })}>Geri dön</Link>
                 </div>
             )}
         </div>

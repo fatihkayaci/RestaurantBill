@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/button';
+
 // Ayarlar bölümlerinin alt kaydet çubuğu: değişiklik varken sayfanın altına yapışık koyu çubuk
 // ("Kaydedilmemiş değişiklikler var · Vazgeç / Kaydet"), yokken küçük bir "kaydedildi" satırı.
 export default function SettingsSaveBar({ dirty, saving, onSave, onDiscard, disabled }: {
@@ -15,26 +17,29 @@ export default function SettingsSaveBar({ dirty, saving, onSave, onDiscard, disa
         <div
             role="region"
             aria-label="Kaydedilmemiş değişiklikler"
-            className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-sidebar px-4 py-3 text-sidebar-foreground shadow-lg sm:px-5"
+            className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-sidebar px-4 py-3 text-sidebar-foreground shadow-sm sm:px-5"
         >
-            <span className="text-sm font-medium">Kaydedilmemiş değişiklikler var</span>
+            <span className="text-body font-medium">Kaydedilmemiş değişiklikler var</span>
             <div className="flex gap-2">
-                <button
-                    type="button"
+                <Button
+                    variant="on-dark"
+                    size="lg"
                     onClick={onDiscard}
                     disabled={saving}
-                    className="h-11 rounded-xl border border-white/20 px-4 text-sm font-semibold text-sidebar-foreground transition-colors hover:bg-white/10 disabled:opacity-50"
+                    className="h-11 rounded-xl px-4 font-semibold"
                 >
                     Vazgeç
-                </button>
-                <button
-                    type="button"
+                </Button>
+                <Button
+                    variant="primary"
+                    size="lg"
                     onClick={onSave}
-                    disabled={saving || disabled}
-                    className="h-11 rounded-xl bg-rb-gold px-5 text-sm font-semibold text-rb-gold-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+                    loading={saving}
+                    disabled={disabled}
+                    className="h-11 rounded-xl px-5 font-semibold"
                 >
                     {saving ? 'Kaydediliyor…' : 'Kaydet'}
-                </button>
+                </Button>
             </div>
         </div>
     );
