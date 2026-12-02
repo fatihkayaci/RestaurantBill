@@ -150,7 +150,7 @@ export function DragHandle({ setNodeRef, attributes, listeners, label, className
             aria-label={label}
             className={cn(
                 'flex size-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-muted-foreground',
-                'hover:bg-muted hover:text-foreground active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                'hover:bg-muted hover:text-foreground active:cursor-grabbing outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                 className,
             )}
         >
@@ -170,7 +170,7 @@ export function SortableRow({ state, label, children, className }: {
         <div
             className={cn(
                 'flex min-h-14 items-center gap-2 rounded-xl border border-border bg-card py-2 pr-3 pl-1 select-none',
-                state.isDragging && 'border-rb-accent shadow-[0_10px_30px_rgba(0,0,0,0.18)] ring-2 ring-rb-accent/30',
+                state.isDragging && 'border-selected shadow-md ring-1 ring-selected',
                 className,
             )}
         >

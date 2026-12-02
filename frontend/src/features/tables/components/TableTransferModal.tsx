@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { X, ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { orderService } from '@/features/orders/api/orderService';
 import type { Table } from '@/features/tables/types';
-import { Modal, ModalTitle } from '@/components/ui/modal';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Modal, ModalBody, ModalHeader, ModalPanel } from '@/components/ui/modal';
+import { cn } from '@/lib/utils';
 
 interface Props {
     sourceTable: Table;
@@ -12,11 +15,12 @@ interface Props {
     onDone: () => void;
 }
 
-const STATUS_BADGE: Record<number, { label: string; cls: string }> = {
-    1: { label: 'BOŞ', cls: 'bg-rb-green-bg text-rb-green' },
-    2: { label: 'DOLU', cls: 'bg-rb-orange-bg text-rb-orange' },
-    3: { label: 'REZERVE', cls: 'bg-rb-amber-bg text-rb-amber' },
-    4: { label: 'HİZMET DIŞI', cls: 'bg-muted text-muted-foreground' },
+// Dolu = turuncu (garson masa kartıyla aynı); Badge'de turuncu varyant yok, sınıfla verilir.
+const STATUS_BADGE: Record<number, { label: string; variant: 'success' | 'warning' | 'neutral'; cls?: string }> = {
+    1: { label: 'Boş', variant: 'success' },
+    2: { label: 'Dolu', variant: 'neutral', cls: 'bg-rb-orange-bg text-rb-orange' },
+    3: { label: 'Rezerve', variant: 'warning' },
+    4: { label: 'Hizmet dışı', variant: 'neutral' },
 };
 
 const TRANSFER_MODE = { Move: 1, Merge: 2, Swap: 3 } as const;
@@ -24,6 +28,7 @@ const TRANSFER_MODE = { Move: 1, Merge: 2, Swap: 3 } as const;
 export default function TableTransferModal({ sourceTable, tables, onClose, onDone }: Props) {
     const [confirmTarget, setConfirmTarget] = useState<Table | null>(null);
     const [submitting, setSubmitting] = useState(false);
+    const [runningMode, setRunningMode] = useState<number | null>(null);
 
     const destinations = tables.filter(t => t.id !== sourceTable.id);
     const groupedByRegion = Object.values(
@@ -38,6 +43,7 @@ export default function TableTransferModal({ sourceTable, tables, onClose, onDon
     const runTransfer = async (destinationTableId: string, mode: 1 | 2 | 3) => {
         try {
             setSubmitting(true);
+            setRunningMode(mode);
             await orderService.transferOrder(sourceTable.id, destinationTableId, mode);
             toast.success('Masa işlemi tamamlandı.');
             onDone();
@@ -49,6 +55,7 @@ export default function TableTransferModal({ sourceTable, tables, onClose, onDon
             toast.error(message);
         } finally {
             setSubmitting(false);
+            setRunningMode(null);
         }
     };
 
@@ -62,102 +69,82 @@ export default function TableTransferModal({ sourceTable, tables, onClose, onDon
     };
 
     return (
-        <Modal onClose={onClose} closeOnOverlay={false} overlayClassName="z-80 bg-black/60 backdrop-blur-[3px] p-4">
-            <div className="flex max-h-[calc(100dvh-2rem)] w-full max-w-sm flex-col bg-card border border-border rounded-2xl shadow-2xl p-6">
-                {confirmTarget ? (
-                    <>
-                        <div className="flex items-start justify-between mb-1">
-                            <div className="flex items-center gap-2">
-                                <button
-                                    onClick={() => setConfirmTarget(null)}
-                                    className="w-8 h-8 rounded-lg border border-border flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
+        <Modal onClose={onClose} closeOnOverlay={false} dirty={submitting} overlayClassName="z-80">
+            <ModalPanel size="sm">
+                <ModalHeader
+                    title={confirmTarget ? `${confirmTarget.name} dolu` : 'Masayı Taşı'}
+                    description={confirmTarget
+                        ? `${sourceTable.name} masasındaki sipariş için ne yapmak istersiniz?`
+                        : `${sourceTable.name} — hedef masa seçin`}
+                    onClose={onClose}
+                    closeDisabled={submitting}
+                />
+                <ModalBody>
+                    {confirmTarget ? (
+                        <>
+                            <Button variant="ghost" size="sm" onClick={() => setConfirmTarget(null)} disabled={submitting} className="-ml-2 text-muted-foreground">
+                                <ArrowLeft aria-hidden="true" />
+                                Başka masa seç
+                            </Button>
+                            <div className="flex flex-col gap-2">
+                                <Button
+                                    variant="primary"
+                                    size="lg"
+                                    onClick={() => runTransfer(confirmTarget.id, TRANSFER_MODE.Merge)}
+                                    disabled={submitting}
+                                    loading={runningMode === TRANSFER_MODE.Merge}
+                                    className="w-full"
                                 >
-                                    <ArrowLeft className="w-4 h-4" />
-                                </button>
-                                <ModalTitle className="font-serif text-lg font-bold text-foreground">
-                                    {confirmTarget.name} dolu
-                                </ModalTitle>
+                                    Siparişlerimi Taşı
+                                </Button>
+                                <Button
+                                    variant="secondary"
+                                    size="lg"
+                                    onClick={() => runTransfer(confirmTarget.id, TRANSFER_MODE.Swap)}
+                                    disabled={submitting}
+                                    loading={runningMode === TRANSFER_MODE.Swap}
+                                    className="w-full"
+                                >
+                                    Masaları Değiştir
+                                </Button>
                             </div>
-                            <button
-                                onClick={onClose}
-                                className="w-8 h-8 rounded-lg border border-border flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
-                            >
-                                <X className="w-4 h-4" />
-                            </button>
-                        </div>
-                        <p className="text-sm text-muted-foreground mt-3">
-                            {sourceTable.name} masasındaki sipariş için ne yapmak istersiniz?
-                        </p>
-                        <div className="mt-5 flex flex-col gap-2">
-                            <button
-                                onClick={() => runTransfer(confirmTarget.id, TRANSFER_MODE.Merge)}
-                                disabled={submitting}
-                                className="w-full rounded-xl py-3 text-sm font-semibold text-rb-gold-foreground bg-rb-gold hover:opacity-90 transition-opacity disabled:opacity-50"
-                            >
-                                {submitting ? 'İşleniyor...' : 'Siparişlerimi Taşı'}
-                            </button>
-                            <button
-                                onClick={() => runTransfer(confirmTarget.id, TRANSFER_MODE.Swap)}
-                                disabled={submitting}
-                                className="w-full rounded-xl py-3 text-sm font-semibold text-foreground border border-border hover:bg-muted transition-colors disabled:opacity-50"
-                            >
-                                {submitting ? 'İşleniyor...' : 'Masaları Değiştir'}
-                            </button>
-                        </div>
-                    </>
-                ) : (
-                    <>
-                        <div className="flex items-start justify-between mb-1">
-                            <div>
-                                <ModalTitle className="font-serif text-lg font-bold text-foreground">Masayı Taşı</ModalTitle>
-                                <p className="text-sm text-muted-foreground mt-0.5">{sourceTable.name} — hedef masa seçin</p>
-                            </div>
-                            <button
-                                onClick={onClose}
-                                className="w-8 h-8 rounded-lg border border-border flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
-                            >
-                                <X className="w-4 h-4" />
-                            </button>
-                        </div>
-
-                        <div className="mt-4 min-h-0 max-h-96 overflow-y-auto space-y-4">
+                        </>
+                    ) : (
+                        <>
                             {groupedByRegion.map(group => (
-                                <div key={group.regionName}>
-                                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">
-                                        {group.regionName}
-                                    </p>
+                                <section key={group.regionName} className="space-y-1.5">
+                                    <h3 className="text-label font-semibold text-muted-foreground">{group.regionName}</h3>
                                     <div className="grid grid-cols-2 gap-2">
                                         {group.tables.map(table => {
                                             const badge = STATUS_BADGE[table.status];
                                             const disabled = table.status === 3 || table.status === 4 || submitting;
                                             return (
+                                                // Hedef masa: tıklanabilir yüzey (elle düğme, odak halkalı).
                                                 <button
                                                     key={table.id}
+                                                    type="button"
                                                     onClick={() => handleRowClick(table)}
                                                     disabled={disabled}
-                                                    className={`flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2.5 text-left transition-colors ${
-                                                        disabled ? 'opacity-40 cursor-not-allowed' : 'hover:bg-muted/50 cursor-pointer'
-                                                    }`}
-                                                >
-                                                    <span className="text-sm font-medium text-foreground truncate">{table.name}</span>
-                                                    {badge && (
-                                                        <span className={`text-xs font-bold px-1.5 py-0.5 rounded shrink-0 ${badge.cls}`}>
-                                                            {badge.label}
-                                                        </span>
+                                                    className={cn(
+                                                        'flex min-h-11 items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                                                        disabled ? 'cursor-not-allowed opacity-40' : 'cursor-pointer hover:bg-muted'
                                                     )}
+                                                >
+                                                    <span className="truncate text-body font-medium text-foreground">{table.name}</span>
+                                                    {badge && <Badge variant={badge.variant} className={badge.cls}>{badge.label}</Badge>}
                                                 </button>
                                             );
                                         })}
                                     </div>
-                                </div>
+                                </section>
                             ))}
                             {destinations.length === 0 && (
-                                <p className="text-sm text-muted-foreground text-center py-6">Başka masa bulunmuyor.</p>
+                                <p className="py-6 text-center text-body text-muted-foreground">Başka masa bulunmuyor.</p>
                             )}
-                        </div>
-                    </>
-                )}
-            </div>
+                        </>
+                    )}
+                </ModalBody>
+            </ModalPanel>
         </Modal>
     );
 }

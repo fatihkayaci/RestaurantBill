@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { ImageOff, Search, X } from 'lucide-react';
-import { Modal, ModalTitle } from '@/components/ui/modal';
+import { ImageOff, Search } from 'lucide-react';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Input } from '@/components/ui/input';
+import { Modal, ModalHeader, ModalPanel } from '@/components/ui/modal';
+import { PageError } from '@/components/ui/page-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import { inputClass } from '@/lib/formStyles';
 import type { StockImage } from '../api/stockImageService';
 import { useStockImageSearch } from '../useStockImageSearch';
 
@@ -24,39 +26,35 @@ export default function StockImagePickerModal({ initialQuery, onClose, onSelect 
 
     return (
         <Modal onClose={onClose} overlayClassName="bg-black/40 backdrop-blur-sm">
-            <div className="relative mx-4 flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-[#26221e]">
-                <div className="flex items-center justify-between border-b border-border px-6 pb-4 pt-6">
-                    <ModalTitle className="text-xl font-bold text-foreground">Hazır görsellerden seç</ModalTitle>
-                    <button type="button" onClick={onClose} aria-label="Kapat" className="text-muted-foreground transition-colors hover:text-foreground">
-                        <X className="h-5 w-5" />
-                    </button>
-                </div>
+            <ModalPanel size="xl" className="sm:max-h-[85vh]">
+                <ModalHeader
+                    title="Hazır görsellerden seç"
+                    description={'Hazır görseller örnek fotoğraflardır; müşteriye "Temsili görsel" etiketiyle gösterilir.'}
+                    onClose={onClose}
+                />
 
-                <div className="border-b border-border px-6 py-4">
+                <div className="shrink-0 border-b border-border px-6 py-4">
                     <label htmlFor="stock-image-search" className="sr-only">Görsel ara</label>
                     <div className="relative">
-                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                        <input
+                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                        <Input
                             id="stock-image-search"
                             type="search"
-                            className={`${inputClass} pl-9`}
+                            className="pl-9"
                             placeholder="Ara: adana, çay, lahmacun…"
                             value={query}
                             onChange={e => setQuery(e.target.value)}
                             autoFocus
                         />
                     </div>
-                    <p className="mt-2 text-xs text-muted-foreground">
-                        Hazır görseller örnek fotoğraflardır; müşteriye "Temsili görsel" etiketiyle gösterilir.
-                    </p>
                 </div>
 
-                <div className="min-h-[240px] flex-1 overflow-y-auto px-6 py-5" aria-live="polite" aria-busy={state.status === 'loading'}>
+                <div className="min-h-60 flex-1 overflow-y-auto px-6 py-5" aria-live="polite" aria-busy={state.status === 'loading'}>
                     {state.status === 'loading' && (
-                        <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+                        <div role="status" aria-label="Yükleniyor" className="grid grid-cols-3 gap-3 sm:grid-cols-4">
                             {Array.from({ length: 8 }, (_, i) => (
                                 <div key={i} className="space-y-1.5">
-                                    <Skeleton className="aspect-square w-full rounded-lg" />
+                                    <Skeleton className="aspect-square w-full" />
                                     <Skeleton className="h-3 w-2/3" />
                                 </div>
                             ))}
@@ -64,26 +62,17 @@ export default function StockImagePickerModal({ initialQuery, onClose, onSelect 
                     )}
 
                     {state.status === 'error' && (
-                        <div className="flex flex-col items-center justify-center gap-3 py-10 text-center">
-                            <p className="text-sm text-destructive">{state.message}</p>
-                            <button type="button" onClick={retry}
-                                className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted">
-                                Tekrar dene
-                            </button>
-                        </div>
+                        <PageError title="Hazır görseller yüklenemedi" message={state.message} onRetry={retry} />
                     )}
 
                     {state.status === 'ready' && state.items.length === 0 && (
-                        <div className="flex flex-col items-center justify-center gap-2 py-10 text-center text-muted-foreground">
-                            <ImageOff className="h-6 w-6" aria-hidden="true" />
-                            <p className="text-sm">Henüz hazır görsel yok.</p>
-                        </div>
+                        <EmptyState bare icon={ImageOff} title="Henüz hazır görsel yok" />
                     )}
 
                     {state.status === 'ready' && state.items.length > 0 && (
                         <>
                             {state.noMatch && (
-                                <p className="mb-3 text-xs text-muted-foreground">
+                                <p className="mb-3 text-label text-muted-foreground">
                                     "{query.trim()}" için eşleşen görsel bulunamadı. Tüm hazır görseller:
                                 </p>
                             )}
@@ -94,11 +83,11 @@ export default function StockImagePickerModal({ initialQuery, onClose, onSelect 
                                             type="button"
                                             onClick={() => onSelect(image)}
                                             title={image.group ? `${image.title} · ${image.group}` : image.title}
-                                            className="group block w-full rounded-lg text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                            className="group block w-full rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                                         >
-                                            <span className="block aspect-square w-full overflow-hidden rounded-lg border border-border bg-muted/50">
+                                            <span className="block aspect-square w-full overflow-hidden rounded-md border border-border bg-muted">
                                                 <img src={image.url} alt="" loading="lazy"
-                                                    className="h-full w-full object-cover transition-transform group-hover:scale-105" />
+                                                    className="size-full object-cover transition-transform group-hover:scale-105 motion-reduce:transition-none" />
                                             </span>
                                             <span className="mt-1.5 block truncate text-xs font-medium text-foreground">{image.title}</span>
                                         </button>
@@ -108,7 +97,7 @@ export default function StockImagePickerModal({ initialQuery, onClose, onSelect 
                         </>
                     )}
                 </div>
-            </div>
+            </ModalPanel>
         </Modal>
     );
 }

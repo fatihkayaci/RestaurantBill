@@ -45,7 +45,7 @@ export default function QrOrderingToggle({ tableId, tableName, locked, onChanged
             onClick={() => void toggle()}
             disabled={saving}
             className={cn(
-                'flex w-full items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition-colors disabled:opacity-60',
+                'flex min-h-11 w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60',
                 locked ? 'border-rb-red/30 bg-rb-red-bg' : 'border-border bg-card hover:bg-muted/50',
                 className
             )}
@@ -55,10 +55,10 @@ export default function QrOrderingToggle({ tableId, tableName, locked, onChanged
                 {locked ? <Lock className="size-4.5" /> : <QrCode className="size-4.5" />}
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-[15px] font-bold text-foreground">
+                <span className="text-body font-semibold text-foreground">
                     QR siparişi: <span className={locked ? 'text-rb-red' : 'text-rb-green'}>{locked ? 'Kilitli' : 'Açık'}</span>
                 </span>
-                <span className="text-[12px] leading-snug text-rb-text-sub">
+                <span className="text-xs text-muted-foreground">
                     {locked ? 'Müşteri menüye bakar, hesabı görür; QR ile sipariş gönderemez.' : 'Masadaki her telefon QR ile sipariş gönderebilir.'}
                 </span>
             </span>

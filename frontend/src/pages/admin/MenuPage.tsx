@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { productService } from "@/features/products/api/productService";
@@ -16,7 +16,7 @@ import { SuggestedChips } from '@/components/ui/suggested-chips';
 import { CATEGORY_SUGGESTIONS } from '@/features/categories/constants';
 import { cn } from "@/lib/utils";
 import axios from "axios";
-import { formatPrice } from '@/lib/format';
+import { formatDateLong, formatPrice, parseAmount } from '@/lib/format';
 import { Switch } from '@/components/ui/switch';
 import { Modal, ModalFooter, ModalHeader, ModalPanel } from '@/components/ui/modal';
 import { PageHeader } from '@/components/ui/page-header';
@@ -26,7 +26,8 @@ import { Badge } from '@/components/ui/badge';
 import { QueryState } from '@/components/ui/query-state';
 import { SkeletonCards } from '@/components/ui/skeleton';
 import { useLoader } from '@/lib/useLoader';
-import { inputClass, labelClass } from '@/lib/formStyles';
+import { Field, FieldGroup } from '@/components/ui/field';
+import { Input, NativeSelect } from '@/components/ui/input';
 import { getApiErrorMessage } from '@/lib/apiError';
 import { SortModeButton } from '@/components/dnd/SortMode';
 import MenuOrderPanel from './components/MenuOrderPanel';
@@ -35,13 +36,19 @@ import { ALLERGENS, DIET_TAGS, flagsToLabel, toggleFlag, type DietaryOption } fr
 
 
 // Hazırlanma süresi ve KDV metin olarak tutulur: boş alan "yok / kategori varsayılanı" demektir.
+// Fiyat ve maliyet de metin: Türkçe virgül ("35,50") yazılabilsin, kaydederken parseAmount ile sayıya çevrilir.
 const EMPTY_FORM = {
-    name: '', price: 0, cost: 0, categoryId: '', isActive: true, id: '', description: '', isFeatured: false, isNew: false,
+    name: '', price: '', cost: '', categoryId: '', isActive: true, id: '', description: '', isFeatured: false, isNew: false,
     prepMinutes: '', useCategoryTax: true, taxRate: '',
     // Alerjen ve diyet etiketleri (bayrak; features/products/dietaryTags).
     allergens: 0, dietTags: 0,
 };
 const PREP_MINUTES_MAX = 240;
+
+/** Kayıtlı tutarı forma yazar: 35.5 → "35,5", 0 → "" (boş alan). */
+function amountToInput(value: number | null | undefined): string {
+    return value ? String(value).replace('.', ',') : '';
+}
 
 // Satış fiyatı üzerinden kâr ve marj: "Kâr: ₺25 (%62)". Maliyet girilmemişse (0) gösterilmez.
 function profitHint(price: number, cost: number): { text: string; isLoss: boolean } | null {
@@ -86,6 +93,8 @@ export default function Menu() {
     const [bannerTaxRateInput, setBannerTaxRateInput] = useState('');
     const [bannerUseGeneralTaxRate, setBannerUseGeneralTaxRate] = useState(false);
     const [bannerTaxRateSaving, setBannerTaxRateSaving] = useState(false);
+    const [bannerTaxRateError, setBannerTaxRateError] = useState<string | null>(null);
+    const imageInputRef = useRef<HTMLInputElement>(null);
 
     // "Sitenizi güzelleştirin" → "Ürünlere git": ?fotografsiz=1 yalnız fotoğrafsız aktif ürünleri gösterir.
     const [searchParams, setSearchParams] = useSearchParams();
@@ -118,13 +127,15 @@ export default function Menu() {
 
     const startBannerTaxRateEdit = (cat: Category) => {
         setBannerUseGeneralTaxRate(cat.taxRate === null);
-        setBannerTaxRateInput(cat.taxRate !== null ? String(cat.taxRate) : '');
+        setBannerTaxRateInput(cat.taxRate !== null ? amountToInput(cat.taxRate) || '0' : '');
+        setBannerTaxRateError(null);
         setIsEditingBannerTaxRate(true);
     };
 
     const cancelBannerTaxRateEdit = () => {
         setIsEditingBannerTaxRate(false);
         setBannerTaxRateInput('');
+        setBannerTaxRateError(null);
     };
 
     // Sitenin menü sayfasında kategorinin görünümü (otomatik / kart / liste): seçilince hemen kaydedilir.
@@ -145,13 +156,14 @@ export default function Menu() {
     const saveBannerTaxRate = async (cat: Category) => {
         let taxRateValue: number | null = null;
         if (!bannerUseGeneralTaxRate) {
-            const parsed = Number(bannerTaxRateInput);
-            if (bannerTaxRateInput.trim() === '' || Number.isNaN(parsed) || parsed < 0 || parsed > 100) {
-                toast.error('KDV oranı 0 ile 100 arasında olmalıdır.');
+            const parsed = parseAmount(bannerTaxRateInput);
+            if (parsed === null || parsed > 100) {
+                setBannerTaxRateError('KDV oranı 0 ile 100 arasında olmalıdır.');
                 return;
             }
             taxRateValue = parsed;
         }
+        setBannerTaxRateError(null);
         setBannerTaxRateSaving(true);
         try {
             await categoryService.updateCategory({ ...cat, taxRate: taxRateValue });
@@ -193,11 +205,11 @@ export default function Menu() {
     const openEditModal = (product: ProductWithCost) => {
         setEditProduct(product);
         const productForm = {
-            name: product.name, price: product.price, cost: product.cost, categoryId: product.categoryId, isActive: product.isActive, id: product.id,
+            name: product.name, price: amountToInput(product.price), cost: amountToInput(product.cost), categoryId: product.categoryId, isActive: product.isActive, id: product.id,
             description: product.description ?? '', isFeatured: product.isFeatured ?? false, isNew: product.isNew ?? false,
             prepMinutes: product.prepMinutes != null ? String(product.prepMinutes) : '',
             useCategoryTax: product.taxRate == null,
-            taxRate: product.taxRate != null ? String(product.taxRate) : '',
+            taxRate: product.taxRate != null ? amountToInput(product.taxRate) || '0' : '',
             allergens: product.allergens ?? 0, dietTags: product.dietTags ?? 0,
         };
         setForm(productForm);
@@ -246,7 +258,7 @@ export default function Menu() {
             await productService.updateProduct({ ...product, isActive: !product.isActive });
             setProducts(prev => prev.map(p => p.id === product.id ? { ...p, isActive: !p.isActive } : p));
         } catch (err) {
-            console.error(err);
+            toast.error(getApiErrorMessage(err, 'Satış durumu kaydedilemedi.'));
         }
     };
 
@@ -361,8 +373,13 @@ export default function Menu() {
         e.preventDefault();
         const errors: Record<string, string> = {};
         if (!form.name.trim()) errors.name = 'Ürün ismi boş bırakılamaz.';
-        if (form.price <= 0) errors.price = "Fiyat 0'dan büyük olmalıdır.";
-        if (form.cost < 0) errors.cost = "Maliyet 0'dan küçük olamaz.";
+        const price = parseAmount(form.price);
+        if (price === null || price <= 0) errors.price = form.price.trim() !== '' && price === null
+            ? 'Geçerli bir fiyat girin (ör. 35,50).'
+            : "Fiyat 0'dan büyük olmalıdır.";
+        // Boş maliyet = girilmemiş (0).
+        const cost = form.cost.trim() === '' ? 0 : parseAmount(form.cost);
+        if (cost === null) errors.cost = 'Geçerli bir tutar girin (ör. 12,50).';
         if (!form.categoryId) errors.categoryId = 'Kategori seçiniz.';
         let prepMinutes: number | null = null;
         if (form.prepMinutes.trim() !== '') {
@@ -373,12 +390,12 @@ export default function Menu() {
         }
         let taxRate: number | null = null;
         if (!form.useCategoryTax) {
-            const parsed = Number(form.taxRate.replace(',', '.'));
-            if (form.taxRate.trim() === '' || !Number.isFinite(parsed) || parsed < 0 || parsed > 100)
+            const parsed = parseAmount(form.taxRate);
+            if (parsed === null || parsed > 100)
                 errors.taxRate = 'KDV oranı 0 ile 100 arasında olmalıdır.';
             else taxRate = parsed;
         }
-        if (Object.keys(errors).length > 0) { setFieldErrors(errors); return; }
+        if (Object.keys(errors).length > 0 || price === null || cost === null) { setFieldErrors(errors); return; }
         setFieldErrors({});
         setIsSaving(true);
         try {
@@ -386,7 +403,7 @@ export default function Menu() {
             if (editProduct) {
                 const currentIsActive = products.find(p => p.id === editProduct.id)?.isActive ?? form.isActive;
                 await productService.updateProduct({
-                    id: form.id, name: form.name, price: form.price, cost: form.cost, categoryId: form.categoryId, isActive: currentIsActive,
+                    id: form.id, name: form.name, price, cost, categoryId: form.categoryId, isActive: currentIsActive,
                     description: form.description, isFeatured: form.isFeatured,
                     // Yalnız değiştiyse gönderilir: açık kalan "Yeni" etiketinin 30 günü her kayıtta baştan başlamaz.
                     isNew: form.isNew !== (editProduct.isNew ?? false) ? form.isNew : undefined,
@@ -395,7 +412,7 @@ export default function Menu() {
                 });
             } else {
                 await productService.createProduct({
-                    name: form.name, price: form.price, cost: form.cost, categoryId: form.categoryId, isActive: true,
+                    name: form.name, price, cost, categoryId: form.categoryId, isActive: true,
                     description: form.description, isFeatured: form.isFeatured, isNew: form.isNew || undefined,
                     prepMinutes, taxRate,
                     allergens: form.allergens, dietTags: form.dietTags,
@@ -473,97 +490,106 @@ export default function Menu() {
         <div className="space-y-5">
             {header}
 
-            {/* Applied Tax Rate Info */}
+            {/* Uygulanan KDV oranı + kategori ayarları */}
             {(() => {
                 const activeCat = selectedCategory !== 'all' ? categories.find(c => c.id === selectedCategory) : null;
                 const rate = activeCat ? activeCat.effectiveTaxRate : branchTaxRate;
                 if (rate === null || rate === undefined) return null;
                 const isInherited = activeCat ? activeCat.taxRate === null : true;
                 return (
-                    <div className="flex items-center gap-3 flex-wrap rounded-xl border border-border bg-card px-5 py-3.5">
-                        <span className="text-sm text-foreground">
+                    <Card padding="none" className="flex-row flex-wrap items-center gap-3 px-5 py-3.5">
+                        <span className="text-body text-foreground">
                             {activeCat ? `"${activeCat.name}" için KDV:` : 'Genel KDV Oranı:'}
                         </span>
                         {activeCat && isEditingBannerTaxRate ? (
                             <>
-                                <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none whitespace-nowrap">
+                                <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap text-label text-muted-foreground select-none">
                                     <input
                                         type="checkbox"
                                         checked={bannerUseGeneralTaxRate}
-                                        onChange={e => setBannerUseGeneralTaxRate(e.target.checked)}
-                                        className="h-3.5 w-3.5 rounded border-border"
+                                        onChange={e => { setBannerUseGeneralTaxRate(e.target.checked); setBannerTaxRateError(null); }}
+                                        className="size-4 accent-[var(--rb-gold)]"
                                     />
                                     Genel KDV'yi kullan
                                 </label>
                                 {!bannerUseGeneralTaxRate && (
-                                    <input
-                                        type="number"
-                                        min={0}
-                                        max={100}
-                                        step="0.01"
+                                    <Input
+                                        size="sm"
+                                        inputMode="decimal"
                                         autoFocus
+                                        aria-label="Kategoriye özel KDV oranı (%)"
+                                        aria-invalid={bannerTaxRateError ? true : undefined}
+                                        aria-describedby={bannerTaxRateError ? 'banner-tax-error' : undefined}
+                                        placeholder="%"
                                         value={bannerTaxRateInput}
-                                        onChange={e => setBannerTaxRateInput(e.target.value)}
+                                        onChange={e => { setBannerTaxRateInput(e.target.value); setBannerTaxRateError(null); }}
                                         onKeyDown={e => {
                                             if (e.key === 'Enter') saveBannerTaxRate(activeCat);
                                             if (e.key === 'Escape') cancelBannerTaxRateEdit();
                                         }}
-                                        className="w-24 px-3 py-1.5 rounded-full text-sm border border-ring bg-field text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+                                        className="w-24"
                                     />
                                 )}
-                                <button
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
                                     onClick={() => saveBannerTaxRate(activeCat)}
-                                    disabled={bannerTaxRateSaving}
-                                    className="p-1.5 rounded-full bg-rb-green-bg text-rb-green hover:opacity-80 transition-colors disabled:opacity-50"
+                                    loading={bannerTaxRateSaving}
+                                    aria-label="KDV oranını kaydet"
+                                    className="text-rb-green hover:bg-rb-green-bg hover:text-rb-green"
                                 >
-                                    <Check className="h-4 w-4" />
-                                </button>
-                                <button
-                                    onClick={cancelBannerTaxRateEdit}
-                                    className="p-1.5 rounded-full bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                                >
-                                    <X className="h-4 w-4" />
-                                </button>
+                                    {!bannerTaxRateSaving && <Check aria-hidden="true" />}
+                                </Button>
+                                <Button variant="ghost" size="icon" onClick={cancelBannerTaxRateEdit} aria-label="Vazgeç" className="text-muted-foreground">
+                                    <X aria-hidden="true" />
+                                </Button>
+                                {bannerTaxRateError && (
+                                    <p id="banner-tax-error" role="alert" className="basis-full text-label text-rb-red">{bannerTaxRateError}</p>
+                                )}
                             </>
                         ) : (
                             <>
-                                <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-rb-green-bg text-rb-green">
-                                    %{rate} — {isInherited ? 'Genel Orandan' : 'Kategoriye Özel'}
-                                </span>
+                                <Badge variant="success" size="lg">
+                                    %{rate} · {isInherited ? 'Genel orandan' : 'Kategoriye özel'}
+                                </Badge>
                                 {activeCat && (
-                                    <button
-                                        onClick={() => startBannerTaxRateEdit(activeCat)}
-                                        className="px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-foreground hover:bg-muted transition-colors"
-                                    >
-                                        {isInherited ? 'Bu Kategori İçin Özel KDV' : "KDV'yi Düzenle"}
-                                    </button>
+                                    <Button variant="secondary" size="sm" onClick={() => startBannerTaxRateEdit(activeCat)}>
+                                        {isInherited ? 'Bu kategori için özel KDV' : "KDV'yi düzenle"}
+                                    </Button>
                                 )}
                             </>
                         )}
                         {activeCat && (
-                            <button type="button" onClick={() => setAvailabilityCategory(activeCat)}
+                            <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => setAvailabilityCategory(activeCat)}
                                 title="Bu kategorinin müşteri QR ve online siparişte seçilebileceği saatler"
-                                className="ml-auto flex min-h-8 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition-colors">
+                                className="ml-auto"
+                            >
                                 <span className="text-muted-foreground">Servis saatleri:</span>
                                 <span className="font-semibold">{activeCat.availabilityLabel || 'Her zaman'}</span>
-                                {activeCat.availableNow === false && (
-                                    <span className="rounded-full bg-rb-amber-bg px-1.5 py-0.5 text-[11px] font-bold text-rb-amber">Şu an kapalı</span>
-                                )}
-                            </button>
+                                {activeCat.availableNow === false && <Badge variant="warning">Şu an kapalı</Badge>}
+                            </Button>
                         )}
                         {activeCat && (
-                            <label className="flex items-center gap-2 text-sm text-foreground">
-                                <span className="text-muted-foreground">Sitede görünüm</span>
-                                <select value={activeCat.menuDisplay === 2 ? 2 : 1} disabled={menuDisplaySaving}
+                            <div className="flex items-center gap-2">
+                                <label htmlFor="category-menu-display" className="text-label text-muted-foreground">Sitede görünüm</label>
+                                <NativeSelect
+                                    id="category-menu-display"
+                                    size="sm"
+                                    wrapperClassName="w-48"
+                                    value={activeCat.menuDisplay === 2 ? 2 : 1}
+                                    disabled={menuDisplaySaving}
                                     onChange={e => saveMenuDisplay(activeCat, Number(e.target.value) as CategoryMenuDisplay)}
                                     title="Sitenin menü sayfasında bu kategorinin ürünleri: fotoğraflı kartlar (varsayılan) ya da fotoğrafsız sıkı liste (ad, fiyat, ekle)."
-                                    className="h-8 rounded-lg border border-border bg-background px-2 text-sm text-foreground disabled:opacity-50">
+                                >
                                     <option value={1}>Fotoğraflı kart</option>
                                     <option value={2}>Liste (fotoğrafsız)</option>
-                                </select>
-                            </label>
+                                </NativeSelect>
+                            </div>
                         )}
-                    </div>
+                    </Card>
                 );
             })()}
 
@@ -571,7 +597,10 @@ export default function Menu() {
                 <CategoryAvailabilityModal
                     category={availabilityCategory}
                     onClose={() => setAvailabilityCategory(null)}
-                    onSaved={() => { categoryService.getCategories().then(setCategories).catch(() => {}); }}
+                    onSaved={() => {
+                        categoryService.getCategories().then(setCategories)
+                            .catch(err => toast.error(getApiErrorMessage(err, 'Kategoriler yenilenemedi; sayfayı yenileyin.')));
+                    }}
                 />
             )}
 
@@ -582,36 +611,20 @@ export default function Menu() {
                 </Chip>
                 {categoryCounts.map(({ category: cat, count }) => (
                     editCategory?.id === cat.id ? (
-                        <div key={cat.id} className="flex items-center gap-1.5">
-                            <input
-                                autoFocus
-                                value={newCategoryName}
-                                onChange={e => setNewCategoryName(e.target.value)}
-                                onKeyDown={e => {
-                                    if (e.key === 'Enter') handleSaveCategory();
-                                    if (e.key === 'Escape') cancelCategoryEdit();
-                                }}
-                                className="px-4 py-1.5 rounded-full text-sm border border-ring bg-field text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30 w-40"
-                            />
-                            <button
-                                onClick={handleSaveCategory}
-                                disabled={savingCategory}
-                                className="p-1.5 rounded-full bg-rb-green-bg text-rb-green hover:opacity-80 transition-colors disabled:opacity-50"
-                            >
-                                <Check className="h-4 w-4" />
-                            </button>
-                            <button
-                                onClick={cancelCategoryEdit}
-                                className="p-1.5 rounded-full bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                            >
-                                <X className="h-4 w-4" />
-                            </button>
-                        </div>
+                        <CategoryNameEditor
+                            key={cat.id}
+                            value={newCategoryName}
+                            onChange={setNewCategoryName}
+                            onSave={handleSaveCategory}
+                            onCancel={cancelCategoryEdit}
+                            saving={savingCategory}
+                            label={`${cat.name} kategorisinin yeni adı`}
+                        />
                     ) : (
                         // Çip + düzenle/sil: görünüm Chip ile aynı (chipVariants), içinde üç ayrı düğme.
                         <div
                             key={cat.id}
-                            className={cn(chipVariants({ selected: selectedCategory === cat.id }), "gap-0.5 pr-1 pl-0")}
+                            className={cn(chipVariants({ selected: selectedCategory === cat.id }), "gap-0.5 pr-0.5 pl-0")}
                         >
                             <button
                                 type="button"
@@ -623,55 +636,40 @@ export default function Menu() {
                                 <span className={cn("tabular-nums", selectedCategory === cat.id ? "opacity-75" : "text-muted-foreground")}>{count}</span>
                             </button>
                             <button
+                                type="button"
                                 onClick={() => startEditCategory(cat)}
                                 aria-label={`${cat.name} kategorisini düzenle`}
                                 className={cn(
-                                    "flex size-7 items-center justify-center rounded-full transition-colors",
+                                    "flex size-8 items-center justify-center rounded-full outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
                                     selectedCategory === cat.id ? "hover:bg-background/20" : "hover:bg-muted"
                                 )}
                             >
-                                <Pencil className="h-3 w-3" />
+                                <Pencil className="size-3.5" aria-hidden="true" />
                             </button>
                             <button
+                                type="button"
                                 onClick={() => setCategoryDeleteTargetId(cat.id)}
                                 aria-label={`${cat.name} kategorisini sil`}
                                 className={cn(
-                                    "flex size-7 items-center justify-center rounded-full transition-colors",
+                                    "flex size-8 items-center justify-center rounded-full outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
                                     selectedCategory === cat.id ? "hover:bg-background/20" : "hover:bg-muted"
                                 )}
                             >
-                                <Trash2 className="h-3 w-3" />
+                                <Trash2 className="size-3.5" aria-hidden="true" />
                             </button>
                         </div>
                     )
                 ))}
                 {isAddingCategory ? (
-                    <div className="flex items-center gap-1.5">
-                        <input
-                            autoFocus
-                            value={newCategoryName}
-                            onChange={e => setNewCategoryName(e.target.value)}
-                            onKeyDown={e => {
-                                if (e.key === 'Enter') handleSaveCategory();
-                                if (e.key === 'Escape') cancelCategoryEdit();
-                            }}
-                            placeholder="Kategori adı..."
-                            className="px-4 py-1.5 rounded-full text-sm border border-ring bg-field text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30 w-40"
-                        />
-                        <button
-                            onClick={handleSaveCategory}
-                            disabled={savingCategory}
-                            className="p-1.5 rounded-full bg-rb-green-bg text-rb-green hover:opacity-80 transition-colors disabled:opacity-50"
-                        >
-                            <Check className="h-4 w-4" />
-                        </button>
-                        <button
-                            onClick={cancelCategoryEdit}
-                            className="p-1.5 rounded-full bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                        >
-                            <X className="h-4 w-4" />
-                        </button>
-                    </div>
+                    <CategoryNameEditor
+                        value={newCategoryName}
+                        onChange={setNewCategoryName}
+                        onSave={handleSaveCategory}
+                        onCancel={cancelCategoryEdit}
+                        saving={savingCategory}
+                        label="Yeni kategori adı"
+                        placeholder="Kategori adı..."
+                    />
                 ) : (
                     <Chip onClick={startAddCategory} className="border-dashed">
                         <Plus aria-hidden="true" />
@@ -690,12 +688,12 @@ export default function Menu() {
             )}
 
             {withoutPhotoOnly && (
-                <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rb-gold/40 bg-rb-gold-bg px-4 py-3 text-sm">
+                <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rb-gold/40 bg-rb-gold-bg px-4 py-3 text-body">
                     <span className="text-foreground">
                         <span className="font-semibold">Fotoğrafsız ürünler ({products.filter(p => p.isActive && !p.imageUrl).length}).</span>{' '}
                         Ürünü düzenleyip fotoğraf yükleyin ya da <span className="font-semibold">“Hazır görsellerden seç”</span> ile hazır görsel arşivinden seçin.
                     </span>
-                    <button type="button" onClick={() => setSearchParams({})} className="font-semibold text-foreground underline underline-offset-4">Tümünü göster</button>
+                    <Button variant="link" onClick={() => setSearchParams({})} className="font-semibold text-foreground underline">Tümünü göster</Button>
                 </div>
             )}
 
@@ -743,7 +741,7 @@ export default function Menu() {
                                         className="h-full w-full object-cover"
                                     />
                                 ) : (
-                                    <ImageIcon className="h-6 w-6 text-muted-foreground/40" />
+                                    <ImageIcon className="size-6 text-muted-foreground/40" aria-hidden="true" />
                                 )}
                             </div>
 
@@ -823,13 +821,12 @@ export default function Menu() {
 
             {/* Modal */}
             {isModalOpen && (
-                <Modal onClose={closeModal} dirty={formDirty || isSaving} overlayClassName="bg-black/40 backdrop-blur-sm">
+                <Modal onClose={closeModal} dirty={formDirty || isSaving}>
                     <ModalPanel size="xl" className="sm:max-h-[90dvh]">
                         <ModalHeader title={editProduct ? 'Ürünü Düzenle' : 'Ürün Ekle'} onClose={closeModal} closeDisabled={isSaving} />
 
-                        <form onSubmit={handleSubmit} className="min-h-0 flex-1 overflow-y-auto px-6 py-5 space-y-4">
-                            <div>
-                                <label className={labelClass}>Ürün Görseli</label>
+                        <form onSubmit={handleSubmit} noValidate className="min-h-0 flex-1 overflow-y-auto px-6 py-5 space-y-4">
+                            <FieldGroup legend="Ürün görseli" className="space-y-2">
                                 {(() => {
                                     const currentImageSrc = pendingImage?.previewUrl ?? pendingStock?.url ?? editProduct?.imageUrl;
                                     return currentImageSrc ? (
@@ -842,103 +839,88 @@ export default function Menu() {
                                         </div>
                                     ) : (
                                         <div className="w-full aspect-video rounded-lg border border-dashed border-border bg-muted/50 flex flex-col items-center justify-center gap-1.5 text-muted-foreground">
-                                            <ImageIcon className="h-6 w-6" />
+                                            <ImageIcon className="size-6" aria-hidden="true" />
                                             <span className="text-xs">Henüz görsel yok</span>
                                         </div>
                                     );
                                 })()}
-                                <div className="flex items-center gap-3 mt-2">
-                                    <label
-                                        htmlFor="product-image-input"
-                                        className="inline-flex items-center gap-1.5 text-xs font-medium text-rb-gold hover:opacity-80 cursor-pointer transition-opacity"
-                                    >
-                                        <Upload className="h-3.5 w-3.5" />
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                                    <Button variant="link" size="sm" className="px-0 text-label" onClick={() => imageInputRef.current?.click()}>
+                                        <Upload aria-hidden="true" />
                                         {(pendingImage ?? pendingStock ?? editProduct?.imageUrl) ? 'Farklı görsel yükle' : 'Görsel seç'}
-                                    </label>
-                                    <button
-                                        type="button"
-                                        onClick={() => setIsStockPickerOpen(true)}
-                                        className="inline-flex items-center gap-1.5 text-xs font-medium text-rb-gold hover:opacity-80 transition-opacity"
-                                    >
-                                        <Images className="h-3.5 w-3.5" />
+                                    </Button>
+                                    <Button variant="link" size="sm" className="px-0 text-label" onClick={() => setIsStockPickerOpen(true)}>
+                                        <Images aria-hidden="true" />
                                         Hazır görsellerden seç
-                                    </button>
+                                    </Button>
                                     {(pendingImage ?? pendingStock ?? editProduct?.imageUrl) && (
-                                        <button
-                                            type="button"
-                                            onClick={handleRecropExisting}
-                                            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-                                        >
-                                            <Crop className="h-3.5 w-3.5" />
+                                        <Button variant="ghost" size="sm" className="text-label text-muted-foreground" onClick={handleRecropExisting}>
+                                            <Crop aria-hidden="true" />
                                             Yeniden kırp
-                                        </button>
+                                        </Button>
                                     )}
                                 </div>
                                 {pendingStock && (
-                                    <p className="mt-1.5 text-xs text-muted-foreground">Hazır görsel: {pendingStock.title} (kaydedince uygulanır)</p>
+                                    <p className="text-xs text-muted-foreground">Hazır görsel: {pendingStock.title} (kaydedince uygulanır)</p>
                                 )}
                                 <input
+                                    ref={imageInputRef}
                                     id="product-image-input"
                                     type="file"
                                     accept="image/jpeg,image/png,image/webp"
                                     className="hidden"
+                                    tabIndex={-1}
+                                    aria-hidden="true"
                                     onChange={handleImageFileSelected}
                                 />
-                            </div>
+                            </FieldGroup>
 
-                            <div>
-                                <label className={labelClass}>Ad (Türkçe)</label>
-                                <input
-                                    className={cn(inputClass, fieldErrors.name && "border-destructive")}
+                            <Field label="Ad (Türkçe)" error={fieldErrors.name}>
+                                <Input
                                     placeholder="Izgara Köfte"
                                     value={form.name}
                                     onChange={e => setForm({ ...form, name: e.target.value })}
                                     autoFocus
                                 />
-                                {fieldErrors.name && <p className="text-xs text-destructive mt-1">{fieldErrors.name}</p>}
-                            </div>
+                            </Field>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label className={labelClass}>Fiyat (₺)</label>
-                                    <input
-                                        type="number"
-                                        min={0}
-                                        className={cn(inputClass, fieldErrors.price && "border-destructive")}
-                                        placeholder="₺"
-                                        value={form.price || ''}
-                                        onChange={e => setForm({ ...form, price: Number(e.target.value) })}
+                                <Field label="Fiyat (₺)" error={fieldErrors.price}>
+                                    <Input
+                                        type="text"
+                                        inputMode="decimal"
+                                        placeholder="Örn. 35,50"
+                                        className="tabular-nums"
+                                        value={form.price}
+                                        onChange={e => setForm({ ...form, price: e.target.value })}
                                     />
-                                    {fieldErrors.price && <p className="text-xs text-destructive mt-1">{fieldErrors.price}</p>}
-                                </div>
-                                <div>
-                                    <label htmlFor="product-cost" className={labelClass}>
-                                        Maliyet (₺) <span className="font-normal text-muted-foreground">(isteğe bağlı)</span>
-                                    </label>
-                                    <input
-                                        id="product-cost"
-                                        type="number"
-                                        min={0}
-                                        step="0.01"
-                                        className={cn(inputClass, fieldErrors.cost && "border-destructive")}
-                                        placeholder="₺"
-                                        value={form.cost || ''}
-                                        onChange={e => setForm({ ...form, cost: Number(e.target.value) })}
-                                    />
-                                    {(() => {
-                                        if (fieldErrors.cost) return <p className="text-xs text-destructive mt-1">{fieldErrors.cost}</p>;
-                                        const hint = profitHint(form.price, form.cost);
-                                        return hint
-                                            ? <p className={cn("text-xs mt-1", hint.isLoss ? "text-destructive" : "text-muted-foreground")}>{hint.text}</p>
-                                            : <p className="text-xs text-muted-foreground mt-1">Yalnızca yöneticiler görür.</p>;
-                                    })()}
-                                </div>
+                                </Field>
+                                {(() => {
+                                    const hint = profitHint(parseAmount(form.price) ?? 0, parseAmount(form.cost) ?? 0);
+                                    return (
+                                        <Field
+                                            label="Maliyet (₺)"
+                                            error={fieldErrors.cost}
+                                            hint={hint
+                                                ? <span className={hint.isLoss ? 'text-rb-red' : undefined}>{hint.text}</span>
+                                                : 'İsteğe bağlı · yalnızca yöneticiler görür.'}
+                                        >
+                                            <Input
+                                                id="product-cost"
+                                                type="text"
+                                                inputMode="decimal"
+                                                placeholder="Örn. 12,50"
+                                                className="tabular-nums"
+                                                value={form.cost}
+                                                onChange={e => setForm({ ...form, cost: e.target.value })}
+                                            />
+                                        </Field>
+                                    );
+                                })()}
                             </div>
 
-                            <div>
-                                <label className={labelClass}>Kategori</label>
-                                <select
-                                    className={cn(inputClass, fieldErrors.categoryId && "border-destructive")}
+                            <Field label="Kategori" error={fieldErrors.categoryId}>
+                                <NativeSelect
                                     value={form.categoryId}
                                     onChange={e => setForm({ ...form, categoryId: e.target.value })}
                                 >
@@ -946,106 +928,94 @@ export default function Menu() {
                                     {categories.map(c => (
                                         <option key={c.id} value={c.id}>{c.name}</option>
                                     ))}
-                                </select>
-                                {fieldErrors.categoryId && <p className="text-xs text-destructive mt-1">{fieldErrors.categoryId}</p>}
-                            </div>
+                                </NativeSelect>
+                            </Field>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label htmlFor="product-prep" className={labelClass}>
-                                        Hazırlanma süresi <span className="font-normal text-muted-foreground">(dk · isteğe bağlı)</span>
-                                    </label>
-                                    <input
+                                <Field
+                                    label="Hazırlanma süresi (dk)"
+                                    error={fieldErrors.prepMinutes}
+                                    hint="İsteğe bağlı. Müşteri menüsünde, garsonda ve mutfakta görünür; süre aşılınca panele uyarı düşer."
+                                >
+                                    <Input
                                         id="product-prep"
                                         type="number"
                                         inputMode="numeric"
                                         min={1}
                                         max={PREP_MINUTES_MAX}
-                                        className={cn(inputClass, fieldErrors.prepMinutes && "border-destructive")}
                                         placeholder="Örn. 15"
                                         value={form.prepMinutes}
                                         onChange={e => setForm({ ...form, prepMinutes: e.target.value })}
                                     />
-                                    {fieldErrors.prepMinutes
-                                        ? <p className="text-xs text-destructive mt-1">{fieldErrors.prepMinutes}</p>
-                                        : <p className="text-xs text-muted-foreground mt-1">Müşteri menüsünde, garsonda ve mutfakta görünür; süre aşılınca panele uyarı düşer.</p>}
-                                </div>
-                                <div>
-                                    <label htmlFor="product-tax" className={labelClass}>KDV</label>
+                                </Field>
+                                <div className="flex flex-col gap-3">
                                     {(() => {
                                         const cat = categories.find(c => c.id === form.categoryId);
                                         const inherited = cat?.effectiveTaxRate ?? branchTaxRate;
                                         return (
-                                            <select
-                                                id="product-tax"
-                                                className={inputClass}
-                                                value={form.useCategoryTax ? 'category' : 'custom'}
-                                                onChange={e => setForm({ ...form, useCategoryTax: e.target.value === 'category' })}
-                                            >
-                                                <option value="category">
-                                                    Kategori varsayılanı{inherited != null ? ` (%${inherited})` : ''}
-                                                </option>
-                                                <option value="custom">Bu ürüne özel oran</option>
-                                            </select>
+                                            <Field label="KDV">
+                                                <NativeSelect
+                                                    id="product-tax"
+                                                    value={form.useCategoryTax ? 'category' : 'custom'}
+                                                    onChange={e => setForm({ ...form, useCategoryTax: e.target.value === 'category' })}
+                                                >
+                                                    <option value="category">
+                                                        Kategori varsayılanı{inherited != null ? ` (%${inherited})` : ''}
+                                                    </option>
+                                                    <option value="custom">Bu ürüne özel oran</option>
+                                                </NativeSelect>
+                                            </Field>
                                         );
                                     })()}
                                     {!form.useCategoryTax && (
-                                        <div className="relative mt-2">
-                                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
-                                            <input
-                                                aria-label="Ürüne özel KDV oranı"
+                                        <Field label="Ürüne özel KDV (%)" error={fieldErrors.taxRate}>
+                                            <Input
                                                 inputMode="decimal"
-                                                className={cn(inputClass, "pl-7", fieldErrors.taxRate && "border-destructive")}
                                                 placeholder="Örn. 20"
+                                                className="tabular-nums"
                                                 value={form.taxRate}
                                                 onChange={e => setForm({ ...form, taxRate: e.target.value })}
                                             />
-                                        </div>
+                                        </Field>
                                     )}
-                                    {fieldErrors.taxRate && <p className="text-xs text-destructive mt-1">{fieldErrors.taxRate}</p>}
                                 </div>
                             </div>
 
-                            <div>
-                                <label htmlFor="product-description" className={labelClass}>
-                                    Kısa açıklama <span className="font-normal text-muted-foreground">(isteğe bağlı · sitede görünür)</span>
-                                </label>
-                                <input
+                            <Field label="Kısa açıklama" error={fieldErrors.description} hint="İsteğe bağlı · sitede görünür.">
+                                <Input
                                     id="product-description"
-                                    className={cn(inputClass, fieldErrors.description && "border-destructive")}
                                     placeholder="Çift shot, günün çekirdeği"
                                     maxLength={160}
                                     value={form.description}
                                     onChange={e => setForm({ ...form, description: e.target.value })}
                                 />
-                                {fieldErrors.description && <p className="text-xs text-destructive mt-1">{fieldErrors.description}</p>}
-                            </div>
+                            </Field>
 
-                            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border px-3 py-2.5">
+                            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border px-3 py-2.5 has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
                                 <input
                                     type="checkbox"
-                                    className="mt-0.5 h-4 w-4 accent-[var(--rb-gold)]"
+                                    className="mt-0.5 size-4 accent-[var(--rb-gold)]"
                                     checked={form.isFeatured}
                                     onChange={e => setForm({ ...form, isFeatured: e.target.checked })}
                                 />
                                 <span className="flex flex-col">
-                                    <span className="text-sm font-medium text-foreground">Sitede ve QR menüde öne çıkar</span>
+                                    <span className="text-body font-medium text-foreground">Sitede ve QR menüde öne çıkar</span>
                                     <span className="text-xs text-muted-foreground">Restoran sitesinin ana sayfasında "Ustanın seçtikleri" bölümünde ve masa QR menüsünün başındaki "Öne Çıkanlar" bölümünde gösterilir.</span>
                                 </span>
                             </label>
 
-                            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border px-3 py-2.5">
+                            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border px-3 py-2.5 has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
                                 <input
                                     type="checkbox"
-                                    className="mt-0.5 h-4 w-4 accent-[var(--rb-gold)]"
+                                    className="mt-0.5 size-4 accent-[var(--rb-gold)]"
                                     checked={form.isNew}
                                     onChange={e => setForm({ ...form, isNew: e.target.checked })}
                                 />
                                 <span className="flex flex-col">
-                                    <span className="text-sm font-medium text-foreground">“Yeni” etiketi</span>
+                                    <span className="text-body font-medium text-foreground">“Yeni” etiketi</span>
                                     <span className="text-xs text-muted-foreground">
                                         {editProduct?.isNew && editProduct.newUntil && form.isNew
-                                            ? `Sitenin menüsünde “Yeni” yazar; ${new Date(editProduct.newUntil).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} tarihinde kendiliğinden kalkar.`
+                                            ? `Sitenin menüsünde “Yeni” yazar; ${formatDateLong(editProduct.newUntil)} tarihinde kendiliğinden kalkar.`
                                             : 'Sitenin menüsünde “Yeni” yazar; 30 gün sonra kendiliğinden kalkar.'}
                                     </span>
                                 </span>
@@ -1145,10 +1115,8 @@ function DietaryChips({ legend, hint, options, value, onChange }: {
 }) {
     const selected = flagsToLabel(value, options);
     return (
-        <fieldset className="rounded-lg border border-border px-3 py-2.5">
-            <legend className="px-1 text-sm font-medium text-foreground">{legend}</legend>
-            <p className="text-xs text-muted-foreground">{hint}</p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
+        <FieldGroup legend={legend} hint={hint} className="space-y-2">
+            <div className="flex flex-wrap gap-2">
                 {options.map(o => {
                     const on = (value & o.value) !== 0;
                     return (
@@ -1160,7 +1128,49 @@ function DietaryChips({ legend, hint, options, value, onChange }: {
                     );
                 })}
             </div>
-            {selected && <p className="mt-2 text-xs text-muted-foreground">Seçili: {selected}</p>}
-        </fieldset>
+            {selected && <p className="text-xs text-muted-foreground">Seçili: {selected}</p>}
+        </FieldGroup>
+    );
+}
+
+// Kategori çip satırında ad düzenleme/ekleme: Enter kaydeder, Escape vazgeçer.
+function CategoryNameEditor({ value, onChange, onSave, onCancel, saving, label, placeholder }: {
+    value: string;
+    onChange: (value: string) => void;
+    onSave: () => void;
+    onCancel: () => void;
+    saving: boolean;
+    label: string;
+    placeholder?: string;
+}) {
+    return (
+        <div className="flex items-center gap-1">
+            <Input
+                size="sm"
+                autoFocus
+                aria-label={label}
+                placeholder={placeholder}
+                value={value}
+                onChange={e => onChange(e.target.value)}
+                onKeyDown={e => {
+                    if (e.key === 'Enter') onSave();
+                    if (e.key === 'Escape') onCancel();
+                }}
+                className="w-40 rounded-full px-4"
+            />
+            <Button
+                variant="ghost"
+                size="icon"
+                onClick={onSave}
+                loading={saving}
+                aria-label="Kategoriyi kaydet"
+                className="rounded-full text-rb-green hover:bg-rb-green-bg hover:text-rb-green"
+            >
+                {!saving && <Check aria-hidden="true" />}
+            </Button>
+            <Button variant="ghost" size="icon" onClick={onCancel} aria-label="Vazgeç" className="rounded-full text-muted-foreground">
+                <X aria-hidden="true" />
+            </Button>
+        </div>
     );
 }

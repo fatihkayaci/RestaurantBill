@@ -12,11 +12,12 @@ import {
     type DragEndEvent,
     type DragStartEvent,
 } from '@dnd-kit/core';
-import { ArrowRight, ArrowRightLeft, Combine, X } from 'lucide-react';
+import { ArrowRight, ArrowRightLeft, Combine } from 'lucide-react';
 import { toast } from 'sonner';
 import { orderService } from '@/features/orders/api/orderService';
 import type { Table } from '@/features/tables/types';
-import { Modal, ModalTitle } from '@/components/ui/modal';
+import { Button } from '@/components/ui/button';
+import { Modal, ModalBody, ModalHeader, ModalPanel } from '@/components/ui/modal';
 import { getApiErrorMessage } from '@/lib/apiError';
 import { cn } from '@/lib/utils';
 
@@ -107,39 +108,26 @@ export function TableDragTransferProvider({ tables, enabled, onDone, children }:
                 {children}
                 <DragOverlay dropAnimation={null}>
                     {active && (
-                        <div className="pointer-events-none inline-flex items-center gap-2 rounded-2xl border border-rb-accent bg-card px-4 py-3 shadow-[0_12px_32px_rgba(0,0,0,0.25)]">
-                            <ArrowRightLeft className="size-4 text-rb-accent" aria-hidden="true" />
-                            <span className="font-serif text-lg font-bold text-foreground">{active.name}</span>
+                        <div className="pointer-events-none inline-flex items-center gap-2 rounded-2xl border-2 border-selected bg-card px-4 py-3 shadow-xl">
+                            <ArrowRightLeft className="size-4 text-foreground" aria-hidden="true" />
+                            <span className="font-serif text-title font-bold text-foreground">{active.name}</span>
                         </div>
                     )}
                 </DragOverlay>
             </DndContext>
 
             {pending && (
-                <Modal onClose={() => !submitting && setPending(null)} overlayClassName="z-80 bg-black/50 backdrop-blur-[2px] p-4">
-                    <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-5 shadow-2xl">
-                        <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                                <ModalTitle className="font-serif text-lg font-bold text-foreground">
-                                    {pending.source.name} → {pending.target.name}
-                                </ModalTitle>
-                                <p className="mt-0.5 text-sm text-muted-foreground">
-                                    {pending.target.status === AVAILABLE
-                                        ? `${pending.target.name} boş. Sipariş bu masaya geçer, ${pending.source.name} boşalır.`
-                                        : `${pending.target.name} dolu. Ne yapılsın?`}
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setPending(null)}
-                                disabled={submitting}
-                                aria-label="Vazgeç"
-                                className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
-                            >
-                                <X className="size-4" aria-hidden="true" />
-                            </button>
-                        </div>
-                        <div className="mt-4 flex flex-col gap-2">
+                <Modal onClose={() => !submitting && setPending(null)} dirty={submitting} overlayClassName="z-80">
+                    <ModalPanel size="sm">
+                        <ModalHeader
+                            title={`${pending.source.name} → ${pending.target.name}`}
+                            description={pending.target.status === AVAILABLE
+                                ? `${pending.target.name} boş. Sipariş bu masaya geçer, ${pending.source.name} boşalır.`
+                                : `${pending.target.name} dolu. Ne yapılsın?`}
+                            onClose={() => setPending(null)}
+                            closeDisabled={submitting}
+                        />
+                        <ModalBody className="flex flex-col gap-2 space-y-0">
                             {pending.target.status === AVAILABLE ? (
                                 <ActionButton primary icon={ArrowRight} disabled={submitting} onClick={() => run('move')}
                                     title="Masayı buraya taşı" hint={`${pending.source.name} siparişi ${pending.target.name} masasına geçer`} />
@@ -151,8 +139,8 @@ export function TableDragTransferProvider({ tables, enabled, onDone, children }:
                                         title="Masaları yer değiştir" hint="İki masanın siparişleri yer değiştirir" />
                                 </>
                             )}
-                        </div>
-                    </div>
+                        </ModalBody>
+                    </ModalPanel>
                 </Modal>
             )}
         </TableDragContext.Provider>
@@ -167,22 +155,20 @@ function ActionButton({ icon: Icon, title, hint, primary, disabled, onClick }: {
     disabled?: boolean;
     onClick: () => void;
 }) {
+    // İki satırlı seçenek: başlık + açıklama. Ana seçenek primary, diğeri secondary.
     return (
-        <button
-            type="button"
+        <Button
+            variant={primary ? 'primary' : 'secondary'}
             onClick={onClick}
             disabled={disabled}
-            className={cn(
-                'flex min-h-14 w-full items-center gap-3 rounded-xl px-4 py-2.5 text-left transition-opacity disabled:opacity-50',
-                primary ? 'bg-rb-gold text-rb-gold-foreground hover:opacity-90' : 'border border-border text-foreground hover:bg-muted',
-            )}
+            className="h-auto min-h-14 w-full justify-start gap-3 rounded-xl px-4 py-2.5 text-left whitespace-normal [&_svg:not([class*='size-'])]:size-5"
         >
-            <Icon className="size-5 shrink-0" aria-hidden="true" />
+            <Icon aria-hidden="true" />
             <span className="flex min-w-0 flex-col">
-                <span className="text-sm font-semibold">{title}</span>
-                <span className={cn('text-xs', primary ? 'opacity-80' : 'text-muted-foreground')}>{hint}</span>
+                <span className="text-body font-semibold">{title}</span>
+                <span className={cn('text-xs font-normal', primary ? 'opacity-85' : 'text-muted-foreground')}>{hint}</span>
             </span>
-        </button>
+        </Button>
     );
 }
 
@@ -215,11 +201,12 @@ export function DraggableTable({ table, children, className }: { table: Table; c
             onPointerDown={() => { suppressClick.current = false; }}
             onContextMenu={draggable ? e => e.preventDefault() : undefined}
             className={cn(
-                'relative rounded-[18px] transition-[opacity,box-shadow] select-none [-webkit-touch-callout:none]',
+                'relative rounded-2xl transition-[opacity,box-shadow] select-none [-webkit-touch-callout:none]',
                 isDragging && 'opacity-40',
                 active && !isDragging && !validTarget && 'opacity-50',
-                validTarget && 'ring-2 ring-rb-accent/40 ring-offset-2 ring-offset-background',
-                validTarget && isOver && 'ring-4 ring-rb-accent',
+                // Bırakılabilir hedef: koyu "seçili" halka (mavi değil); üstüne gelince kalınlaşır.
+                validTarget && 'ring-2 ring-selected/40 ring-offset-2 ring-offset-background',
+                validTarget && isOver && 'ring-4 ring-selected',
                 className,
             )}
         >

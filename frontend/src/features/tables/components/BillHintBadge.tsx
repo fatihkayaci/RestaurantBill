@@ -15,7 +15,7 @@ export default function BillHintBadge({ paymentHint, splitCount, className }: Pr
     const text = billHintText(paymentHint, splitCount);
     if (!text) return null;
     return (
-        <span className={cn('inline-flex max-w-full items-center rounded-full bg-rb-accent-bg px-2 py-0.5 text-xs font-bold text-rb-accent', className)}>
+        <span className={cn('inline-flex max-w-full items-center rounded-full bg-rb-info-bg px-2 py-0.5 text-xs font-semibold text-rb-info', className)}>
             <span className="truncate">{text}</span>
         </span>
     );

@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
-import { Image as ImageIcon, Layers, Pencil, Star } from 'lucide-react';
+import { Image as ImageIcon, Layers, Pencil, Plus, Star } from 'lucide-react';
 import { setMenuService } from '@/features/setMenus/api/setMenuService';
 import { toSetMenuInput, type SetMenu } from '@/features/setMenus/types';
 import { marginText } from '@/features/setMenus/setMenuCost';
@@ -10,11 +10,17 @@ import type { ProductWithCost } from '@/features/products/types';
 import { categoryService } from '@/features/categories/api/categoryService';
 import type { Category } from '@/features/categories/types';
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { PageHeader } from '@/components/ui/page-header';
+import { QueryState } from '@/components/ui/query-state';
+import { SkeletonCards } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { getApiErrorMessage } from '@/lib/apiError';
 import { formatPrice } from '@/lib/format';
+import { useLoader } from '@/lib/useLoader';
 import { cn } from '@/lib/utils';
 import { SortableList, SortableRow } from '@/components/dnd/SortableList';
 import { SortModeBanner, SortModeButton } from '@/components/dnd/SortMode';
@@ -34,22 +40,21 @@ export default function SetMenusPage() {
     const [menus, setMenus] = useState<SetMenu[]>([]);
     const [products, setProducts] = useState<ProductWithCost[]>([]);
     const [categories, setCategories] = useState<Category[]>([]);
-    const [loaded, setLoaded] = useState(false);
     const [sorting, setSorting] = useState(false);
     // undefined: kapalı, null: yeni menü.
     const [editing, setEditing] = useState<SetMenu | null | undefined>(undefined);
     const [deleteTarget, setDeleteTarget] = useState<SetMenu | null>(null);
     const [deleteError, setDeleteError] = useState<string | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
     const loadMenus = useCallback(() => setMenuService.getSetMenusWithCost().then(setMenus), []);
 
-    useEffect(() => {
-        Promise.all([
-            loadMenus(),
-            productService.getProductsWithCost().then(setProducts),
-            categoryService.getCategories().then(setCategories),
-        ]).catch(console.error).finally(() => setLoaded(true));
-    }, [loadMenus]);
+    // Menüler, ürünler ve kategoriler birlikte yüklenir; biri başarısızsa "Henüz menü yok" değil hata + Tekrar dene çıkar.
+    const load = useLoader(() => Promise.all([
+        loadMenus(),
+        productService.getProductsWithCost().then(setProducts),
+        categoryService.getCategories().then(setCategories),
+    ]));
 
     const handleToggleActive = async (menu: SetMenu) => {
         try {
@@ -71,12 +76,15 @@ export default function SetMenusPage() {
 
     const handleDelete = async () => {
         if (!deleteTarget) return;
+        setDeleting(true);
         try {
             await setMenuService.deleteSetMenu(deleteTarget.id);
             setMenus(prev => prev.filter(m => m.id !== deleteTarget.id));
             setDeleteTarget(null);
         } catch (err) {
             setDeleteError(getApiErrorMessage(err, 'Menü silinemedi.'));
+        } finally {
+            setDeleting(false);
         }
     };
 
@@ -87,7 +95,11 @@ export default function SetMenusPage() {
 
     const handleSaved = () => {
         setEditing(undefined);
-        loadMenus().catch(console.error);
+        // Kayıt tamam; yalnız liste yenilenemediyse söylenir (eski liste ekranda kalır).
+        loadMenus().catch(err => {
+            console.error(err);
+            toast.error(getApiErrorMessage(err, 'Menü kaydedildi ama liste yenilenemedi. Sayfayı yenileyin.'));
+        });
     };
 
     const activeCount = menus.filter(m => m.isActive).length;
@@ -105,27 +117,26 @@ export default function SetMenusPage() {
         }
     };
 
+    const ready = load.status === 'ready';
+
     return (
         <div className="space-y-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                    <h1 className="text-2xl font-serif font-bold text-foreground">Set menüler</h1>
-                    <p className="mt-0.5 text-sm text-muted-foreground">{activeCount} aktif menü</p>
-                </div>
-                <div className="flex items-center gap-2">
-                    {menus.length > 1 && <SortModeButton active={sorting} onToggle={() => setSorting(v => !v)} />}
-                    {!sorting && (
-                        <button
-                            type="button"
-                            onClick={() => setEditing(null)}
-                            disabled={products.length === 0}
-                            className="flex items-center gap-1.5 rounded-lg bg-rb-gold px-4 py-2 text-sm font-medium text-rb-gold-foreground transition-colors hover:opacity-90 disabled:opacity-50"
-                        >
-                            + Menü Ekle
-                        </button>
-                    )}
-                </div>
-            </div>
+            <PageHeader
+                title="Set menüler"
+                description={ready ? `${activeCount} aktif menü` : undefined}
+                actions={ready && (
+                    <>
+                        {menus.length > 1 && <SortModeButton active={sorting} onToggle={() => setSorting(v => !v)} />}
+                        {/* Liste boşken ana eylem boş durum kartında: ekranda tek primary. */}
+                        {!sorting && menus.length > 0 && (
+                            <Button variant="primary" size="lg" onClick={() => setEditing(null)} disabled={products.length === 0}>
+                                <Plus aria-hidden="true" />
+                                Menü ekle
+                            </Button>
+                        )}
+                    </>
+                )}
+            />
 
             {sorting && menus.length > 1 ? (
                 <div className="space-y-4">
@@ -140,117 +151,120 @@ export default function SetMenusPage() {
                         className="flex max-w-2xl flex-col gap-2"
                         renderItem={(menu, state) => (
                             <SortableRow state={state} label={`${menu.name} menüsünü taşı`}>
-                                <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
+                                <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
                                     {menu.imageUrl
                                         ? <img src={menu.imageUrl} alt="" loading="lazy" draggable={false} className="size-full object-cover" />
                                         : <ImageIcon className="size-4 text-muted-foreground" aria-hidden="true" />}
                                 </div>
                                 <div className="flex min-w-0 flex-1 flex-col">
-                                    <span className={cn('truncate text-sm font-semibold', menu.isActive ? 'text-foreground' : 'text-muted-foreground')}>{menu.name}</span>
+                                    <span className={cn('truncate text-body font-semibold', menu.isActive ? 'text-foreground' : 'text-muted-foreground')}>{menu.name}</span>
                                     <span className="truncate text-xs text-muted-foreground">
                                         {menu.isActive ? (menu.categoryName ?? 'Set menü') : 'Satış dışı'}
                                     </span>
                                 </div>
-                                <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">{formatPrice(menu.price)} ₺</span>
+                                <span className="shrink-0 text-body font-semibold tabular-nums text-foreground">{formatPrice(menu.price)} ₺</span>
                             </SortableRow>
                         )}
                     />
                 </div>
-            ) : !loaded ? null : menus.length === 0 ? (
-                <EmptyState
-                    icon={Layers}
-                    title={products.length === 0 ? 'Önce yemek ekleyin' : 'Henüz menü yok'}
-                    description={products.length === 0
-                        ? 'Set menüler Yemeklerimiz\'deki ürünlerden oluşur. Önce ürünleri ekleyin.'
-                        : 'Birkaç ürünü tek fiyatla satın: "Adana Menü" = Adana Kebap + içecek seçimi + patates. Hesapta tek satır, mutfakta her ürün kendi istasyonunda.'}
-                    action={products.length === 0 ? undefined : { label: 'İlk menüyü ekle', onClick: () => setEditing(null) }}
-                    link={products.length === 0 ? { label: 'Yemeklerimiz\'e git', to: '/admin/menu' } : undefined}
-                />
             ) : (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                    {menus.map(menu => {
-                        const margin = marginText(menu.price, menu.estimatedCost ?? 0);
-                        const hasInactiveProduct = menu.slots.some(s => s.options.some(o => !o.isProductActive));
-                        return (
-                            <div key={menu.id} className="flex h-full flex-col gap-3 rounded-xl border border-border bg-card p-4">
-                                <div className="flex aspect-video items-center justify-center overflow-hidden rounded-lg bg-muted">
-                                    {menu.imageUrl
-                                        ? <img src={menu.imageUrl} alt={menu.name} loading="lazy" className="h-full w-full object-cover" />
-                                        : <ImageIcon className="h-6 w-6 text-muted-foreground/40" />}
-                                </div>
+                <QueryState
+                    state={load}
+                    errorTitle="Set menüler yüklenemedi"
+                    isEmpty={menus.length === 0}
+                    loading={<SkeletonCards count={8} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" cardClassName="h-80" />}
+                    empty={
+                        <EmptyState
+                            icon={Layers}
+                            title={products.length === 0 ? 'Önce yemek ekleyin' : 'Henüz menü yok'}
+                            description={products.length === 0
+                                ? 'Set menüler Yemeklerimiz\'deki ürünlerden oluşur. Önce ürünleri ekleyin.'
+                                : 'Birkaç ürünü tek fiyatla satın: "Adana Menü" = Adana Kebap + içecek seçimi + patates. Hesapta tek satır, mutfakta her ürün kendi istasyonunda.'}
+                            action={products.length === 0 ? undefined : { label: 'İlk menüyü ekle', onClick: () => setEditing(null) }}
+                            link={products.length === 0 ? { label: 'Yemeklerimiz\'e git', to: '/admin/menu' } : undefined}
+                        />
+                    }
+                >
+                    {() => (
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                            {menus.map(menu => {
+                                const margin = marginText(menu.price, menu.estimatedCost ?? 0);
+                                const hasInactiveProduct = menu.slots.some(s => s.options.some(o => !o.isProductActive));
+                                return (
+                                    <Card key={menu.id} className="h-full">
+                                        <div className="flex aspect-video items-center justify-center overflow-hidden rounded-md bg-muted">
+                                            {menu.imageUrl
+                                                ? <img src={menu.imageUrl} alt={menu.name} loading="lazy" className="size-full object-cover" />
+                                                : <ImageIcon className="size-6 text-muted-foreground" aria-hidden="true" />}
+                                        </div>
 
-                                <div className="flex items-start justify-between gap-2">
-                                    <div className="min-w-0">
-                                        <p className="text-sm font-semibold text-foreground">{menu.name}</p>
-                                        {menu.categoryName && <p className="truncate text-xs text-muted-foreground">{menu.categoryName}</p>}
-                                    </div>
-                                    <div className="flex shrink-0 items-center gap-1.5">
-                                        <span className={cn(
-                                            'rounded-full px-2 py-0.5 text-xs font-bold uppercase tracking-wide',
-                                            menu.isActive ? 'bg-rb-green-bg text-rb-green' : 'bg-muted text-muted-foreground'
-                                        )}>
-                                            {menu.isActive ? 'Aktif' : 'Pasif'}
-                                        </span>
-                                        <button
-                                            type="button"
-                                            onClick={() => handleToggleFeatured(menu)}
-                                            aria-pressed={menu.isFeatured}
-                                            aria-label={menu.isFeatured ? `${menu.name} menüsünü şefin tavsiyesinden çıkar` : `${menu.name} menüsünü şefin tavsiyesine koy`}
-                                            title={menu.isFeatured ? 'Şefin tavsiyesinde (çıkarmak için tıkla)' : 'Şefin tavsiyesine koy'}
-                                            className={cn(
-                                                'flex h-8 w-8 items-center justify-center rounded-md transition-colors hover:bg-muted',
-                                                menu.isFeatured ? 'text-rb-gold' : 'text-muted-foreground hover:text-foreground'
-                                            )}
-                                        >
-                                            <Star className={cn('h-3.5 w-3.5', menu.isFeatured && 'fill-current')} />
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setEditing(menu)}
-                                            aria-label={`${menu.name} menüsünü düzenle`}
-                                            className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                                        >
-                                            <Pencil className="h-3.5 w-3.5" />
-                                        </button>
-                                    </div>
-                                </div>
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div className="min-w-0">
+                                                <p className="text-body font-semibold text-foreground">{menu.name}</p>
+                                                {menu.categoryName && <p className="truncate text-xs text-muted-foreground">{menu.categoryName}</p>}
+                                            </div>
+                                            <div className="flex shrink-0 items-center gap-1">
+                                                <Badge variant={menu.isActive ? 'success' : 'neutral'}>
+                                                    {menu.isActive ? 'Aktif' : 'Pasif'}
+                                                </Badge>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    onClick={() => handleToggleFeatured(menu)}
+                                                    aria-pressed={menu.isFeatured}
+                                                    aria-label={menu.isFeatured ? `${menu.name} menüsünü şefin tavsiyesinden çıkar` : `${menu.name} menüsünü şefin tavsiyesine koy`}
+                                                    title={menu.isFeatured ? 'Şefin tavsiyesinde (çıkarmak için tıkla)' : 'Şefin tavsiyesine koy'}
+                                                    className={menu.isFeatured ? 'text-rb-gold hover:text-rb-gold' : 'text-muted-foreground'}
+                                                >
+                                                    <Star className={cn(menu.isFeatured && 'fill-current')} aria-hidden="true" />
+                                                </Button>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    onClick={() => setEditing(menu)}
+                                                    aria-label={`${menu.name} menüsünü düzenle`}
+                                                    className="text-muted-foreground"
+                                                >
+                                                    <Pencil aria-hidden="true" />
+                                                </Button>
+                                            </div>
+                                        </div>
 
-                                <ul className="space-y-0.5 text-xs text-muted-foreground">
-                                    {slotSummary(menu).map(line => <li key={line}>{line}</li>)}
-                                </ul>
-                                {hasInactiveProduct && (
-                                    <p className="text-xs text-destructive">"Satış dışı" işaretli ürün siparişte seçilemez.</p>
-                                )}
-
-                                <div className="mt-auto space-y-3">
-                                    <div className="flex items-baseline justify-between gap-2">
-                                        <p className="text-lg font-bold text-foreground">{formatPrice(menu.price)} ₺</p>
-                                        {margin && (
-                                            <p className={cn('truncate text-xs', margin.isLoss ? 'text-destructive' : 'text-muted-foreground')}
-                                                title={`Tahmini maliyet ${formatPrice(menu.estimatedCost ?? 0)} ₺ (varsayılan seçeneklerle)`}>
-                                                {margin.text}
-                                            </p>
+                                        <ul className="space-y-0.5 text-label text-muted-foreground">
+                                            {slotSummary(menu).map(line => <li key={line}>{line}</li>)}
+                                        </ul>
+                                        {hasInactiveProduct && (
+                                            <p className="text-label text-rb-red">"Satış dışı" işaretli ürün siparişte seçilemez.</p>
                                         )}
-                                    </div>
-                                    <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
-                                        <Switch
-                                            checked={menu.isActive}
-                                            onCheckedChange={() => handleToggleActive(menu)}
-                                            label={<span className="text-xs text-muted-foreground">{menu.isActive ? 'Satışta' : 'Satış dışı'}</span>}
-                                        />
-                                        <button
-                                            type="button"
-                                            onClick={() => setDeleteTarget(menu)}
-                                            className="shrink-0 rounded-lg border border-border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-destructive/40 hover:text-destructive"
-                                        >
-                                            Sil
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        );
-                    })}
-                </div>
+
+                                        <div className="mt-auto space-y-3">
+                                            <div className="flex items-baseline justify-between gap-2">
+                                                <p className="text-title font-bold tabular-nums text-foreground">{formatPrice(menu.price)} ₺</p>
+                                                {margin && (
+                                                    <p className={cn('truncate text-xs tabular-nums', margin.isLoss ? 'text-rb-red' : 'text-muted-foreground')}
+                                                        title={`Tahmini maliyet ${formatPrice(menu.estimatedCost ?? 0)} ₺ (varsayılan seçeneklerle)`}>
+                                                        {margin.text}
+                                                    </p>
+                                                )}
+                                            </div>
+                                            <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+                                                <Switch
+                                                    checked={menu.isActive}
+                                                    onCheckedChange={() => handleToggleActive(menu)}
+                                                    aria-label={`${menu.name} satışta`}
+                                                    label={<span className="text-label text-muted-foreground">{menu.isActive ? 'Satışta' : 'Satış dışı'}</span>}
+                                                />
+                                                <Button variant="destructive" onClick={() => setDeleteTarget(menu)} aria-label={`${menu.name} menüsünü sil`}>
+                                                    Sil
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </Card>
+                                );
+                            })}
+                        </div>
+                    )}
+                </QueryState>
             )}
 
             {editing !== undefined && (
@@ -263,7 +277,7 @@ export default function SetMenusPage() {
                 />
             )}
 
-            <AlertDialog open={deleteTarget !== null} onOpenChange={open => !open && closeDeleteDialog()}>
+            <AlertDialog open={deleteTarget !== null} onOpenChange={open => !open && !deleting && closeDeleteDialog()}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>Menüyü sil</AlertDialogTitle>
@@ -272,8 +286,8 @@ export default function SetMenusPage() {
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>İptal</AlertDialogCancel>
-                        {!deleteError && <Button variant="destructive" onClick={handleDelete}>Sil</Button>}
+                        <AlertDialogCancel disabled={deleting}>{deleteError ? 'Kapat' : 'İptal'}</AlertDialogCancel>
+                        {!deleteError && <Button variant="danger" onClick={handleDelete} loading={deleting}>Sil</Button>}
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

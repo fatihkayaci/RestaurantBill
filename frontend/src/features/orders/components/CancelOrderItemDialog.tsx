@@ -6,6 +6,8 @@ import {
     AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 import { orderService } from '@/features/orders/api/orderService';
 import type { Order, OrderItem } from '@/features/orders/types';
 import { getApiErrorMessage } from '@/lib/apiError';
@@ -67,8 +69,6 @@ function CancelForm({ order, item, onClose, onCancelled }: Props & { item: Order
         }
     };
 
-    const stepButton = 'flex size-11 items-center justify-center rounded-full border border-border bg-background text-foreground disabled:opacity-40';
-
     return (
         <>
             <AlertDialogHeader>
@@ -81,63 +81,62 @@ function CancelForm({ order, item, onClose, onCancelled }: Props & { item: Order
             </AlertDialogHeader>
 
             {max === 0 ? (
-                <p className="rounded-xl bg-rb-amber-bg px-3.5 py-3 text-sm text-foreground">
+                <p className="rounded-xl bg-rb-amber-bg px-3.5 py-3 text-body text-foreground">
                     Bu hesaptan {formatPrice(order.paidAmount ?? 0)} ₺ ödeme alınmış; bu ürün iptal edilirse hesap ödenen tutarın altına iner.
                 </p>
             ) : (
                 <div className="flex flex-col gap-4">
                     <div className="flex items-center justify-between gap-3">
-                        <span className="text-sm font-semibold text-foreground">İptal edilecek adet</span>
+                        <span className="text-body font-semibold text-foreground">İptal edilecek adet</span>
                         <div className="flex items-center gap-2">
-                            <button type="button" className={stepButton} onClick={() => setQuantity(q => Math.max(1, q - 1))}
+                            <Button variant="secondary" size="icon-touch" className="rounded-full" onClick={() => setQuantity(q => Math.max(1, q - 1))}
                                 disabled={quantity <= 1 || busy} aria-label="Bir azalt">
-                                <Minus className="size-4" aria-hidden="true" />
-                            </button>
-                            <span className="min-w-8 text-center text-xl font-bold tabular-nums text-foreground" aria-live="polite">{quantity}</span>
-                            <button type="button" className={stepButton} onClick={() => setQuantity(q => Math.min(max, q + 1))}
+                                <Minus aria-hidden="true" />
+                            </Button>
+                            <span className="min-w-8 text-center text-title font-bold tabular-nums text-foreground" aria-live="polite">{quantity}</span>
+                            <Button variant="secondary" size="icon-touch" className="rounded-full" onClick={() => setQuantity(q => Math.min(max, q + 1))}
                                 disabled={quantity >= max || busy} aria-label="Bir artır">
-                                <Plus className="size-4" aria-hidden="true" />
-                            </button>
+                                <Plus aria-hidden="true" />
+                            </Button>
                         </div>
                     </div>
                     {max > 1 && (
-                        <button
-                            type="button"
+                        <Button
+                            variant={quantity === max ? 'destructive' : 'secondary'}
+                            size="touch"
                             onClick={() => setQuantity(max)}
                             disabled={busy}
                             aria-pressed={quantity === max}
-                            className={cn('min-h-11 rounded-xl border text-sm font-semibold transition-colors',
-                                quantity === max ? 'border-rb-red/40 bg-rb-red-bg text-rb-red' : 'border-border text-foreground hover:bg-muted')}
+                            className={cn(quantity === max && 'border-rb-red/40')}
                         >
                             {max === item.quantity ? `Tümünü iptal et (${max})` : `İptal edilebilen tümü (${max})`}
-                        </button>
+                        </Button>
                     )}
-                    <label className="flex flex-col gap-1.5">
-                        <span className="text-[13px] font-semibold text-muted-foreground">Neden (isteğe bağlı)</span>
-                        <input
+                    <Field label="Neden (isteğe bağlı)">
+                        <Input
+                            size="touch"
                             value={reason}
                             onChange={e => setReason(e.target.value)}
                             maxLength={200}
                             placeholder="Müşteri vazgeçti, yanlış girildi…"
-                            className="h-11 rounded-xl border border-border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
                         />
-                    </label>
+                    </Field>
                     {max < item.quantity && (
-                        <p className="text-[13px] text-muted-foreground">
+                        <p className="text-label text-muted-foreground">
                             Hesaptan {formatPrice(order.paidAmount ?? 0)} ₺ ödeme alındığı için en fazla {max} adet iptal edilebilir.
                         </p>
                     )}
-                    <div className="flex items-baseline justify-between border-t border-border pt-3 text-sm">
+                    <div className="flex items-baseline justify-between border-t border-border pt-3 text-body">
                         <span className="text-muted-foreground">Hesaptan düşecek</span>
-                        <span className="text-base font-bold tabular-nums text-foreground">{formatPrice(item.unitPrice * quantity)} ₺</span>
+                        <span className="text-title font-bold tabular-nums text-foreground">{formatPrice(item.unitPrice * quantity)} ₺</span>
                     </div>
                 </div>
             )}
 
             <AlertDialogFooter>
-                <AlertDialogCancel disabled={busy}>Vazgeç</AlertDialogCancel>
+                <AlertDialogCancel disabled={busy} size="touch">Vazgeç</AlertDialogCancel>
                 {max > 0 && (
-                    <Button variant="danger" onClick={() => void confirm()} disabled={busy || quantity < 1}>
+                    <Button variant="danger" size="touch" onClick={() => void confirm()} loading={busy} disabled={quantity < 1}>
                         {busy ? 'İptal ediliyor…' : all ? 'Satırı iptal et' : `${quantity} adet iptal et`}
                     </Button>
                 )}

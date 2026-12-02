@@ -72,7 +72,7 @@ export default function MenuOrderPanel({ categories, products, initialCategoryId
                         Kategoriler
                     </h2>
                     {categories.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">Henüz kategori yok.</p>
+                        <p className="text-body text-muted-foreground">Henüz kategori yok.</p>
                     ) : (
                         <SortableList
                             items={categories}
@@ -86,16 +86,16 @@ export default function MenuOrderPanel({ categories, products, initialCategoryId
                                     <SortableRow
                                         state={state}
                                         label={`${category.name} kategorisini taşı`}
-                                        className={cn(selected && 'border-rb-accent bg-rb-accent-bg')}
+                                        className={cn(selected && 'border-selected ring-1 ring-selected')}
                                     >
                                         <button
                                             type="button"
                                             onClick={() => setCategoryId(category.id)}
                                             aria-pressed={selected}
-                                            className="flex min-h-10 min-w-0 flex-1 items-center justify-between gap-2 text-left"
+                                            className="flex min-h-10 min-w-0 flex-1 items-center justify-between gap-2 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                                         >
-                                            <span className="truncate text-sm font-semibold text-foreground">{category.name}</span>
-                                            <span className="shrink-0 text-xs text-muted-foreground">{count} ürün</span>
+                                            <span className="truncate text-body font-semibold text-foreground">{category.name}</span>
+                                            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{count} ürün</span>
                                         </button>
                                     </SortableRow>
                                 );
@@ -109,9 +109,9 @@ export default function MenuOrderPanel({ categories, products, initialCategoryId
                         {activeCategory ? `${activeCategory.name} · ürünler` : 'Ürünler'}
                     </h2>
                     {!activeCategory ? (
-                        <p className="text-sm text-muted-foreground">Ürünlerini sıralamak için soldan bir kategori seçin.</p>
+                        <p className="text-body text-muted-foreground">Ürünlerini sıralamak için soldan bir kategori seçin.</p>
                     ) : categoryProducts.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">Bu kategoride ürün yok.</p>
+                        <p className="text-body text-muted-foreground">Bu kategoride ürün yok.</p>
                     ) : (
                         <SortableList
                             key={activeCategory.id}
@@ -127,12 +127,12 @@ export default function MenuOrderPanel({ categories, products, initialCategoryId
                                             : <ImageIcon className="size-4 text-muted-foreground" aria-hidden="true" />}
                                     </div>
                                     <div className="flex min-w-0 flex-1 flex-col">
-                                        <span className={cn('truncate text-sm font-semibold', product.isActive ? 'text-foreground' : 'text-muted-foreground line-through')}>
+                                        <span className={cn('truncate text-body font-semibold', product.isActive ? 'text-foreground' : 'text-muted-foreground line-through')}>
                                             {product.name}
                                         </span>
                                         {!product.isActive && <span className="text-xs text-muted-foreground">Pasif</span>}
                                     </div>
-                                    <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">{formatPrice(product.price)} ₺</span>
+                                    <span className="shrink-0 text-body font-semibold tabular-nums text-foreground">{formatPrice(product.price)} ₺</span>
                                 </SortableRow>
                             )}
                         />

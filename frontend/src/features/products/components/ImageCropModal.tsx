@@ -3,7 +3,7 @@ import Cropper, { type Area } from 'react-easy-crop';
 import { ZoomIn } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getCroppedImageBlob } from '@/lib/cropImage';
-import { Modal, ModalTitle } from '@/components/ui/modal';
+import { Modal, ModalFooter, ModalHeader, ModalPanel } from '@/components/ui/modal';
 
 interface ImageCropModalProps {
     imageSrc: string;
@@ -36,15 +36,20 @@ export default function ImageCropModal({ imageSrc, aspect = 16 / 9, onCancel, on
         }
     };
 
-    return (
-        <Modal onClose={() => { if (!isSaving) onCancel(); }} overlayClassName="z-60 bg-black/60">
-            <div className="relative bg-white dark:bg-[#26221e] rounded-2xl shadow-xl w-full max-w-lg mx-4 overflow-hidden">
-                <div className="px-6 pt-6 pb-4 border-b border-border">
-                    <ModalTitle className="text-lg font-bold text-foreground">Görseli Kırp</ModalTitle>
-                    <p className="text-xs text-muted-foreground mt-0.5">Sürükleyerek konumlandır, kaydırıcıyla yakınlaştır.</p>
-                </div>
+    const close = () => { if (!isSaving) onCancel(); };
 
-                <div className="relative w-full aspect-video bg-black">
+    return (
+        // Ürün/menü penceresinin üstünde açılır: z-60.
+        <Modal onClose={close} dirty={isSaving} overlayClassName="z-60 bg-black/60">
+            <ModalPanel size="lg">
+                <ModalHeader
+                    title="Görseli kırp"
+                    description="Sürükleyerek konumlandırın, kaydırıcıyla yakınlaştırın."
+                    onClose={close}
+                    closeDisabled={isSaving}
+                />
+
+                <div className="relative aspect-video w-full shrink-0 bg-black">
                     <Cropper
                         image={imageSrc}
                         crop={crop}
@@ -56,9 +61,9 @@ export default function ImageCropModal({ imageSrc, aspect = 16 / 9, onCancel, on
                     />
                 </div>
 
-                <div className="px-6 py-4 space-y-3">
+                <div className="space-y-3 px-6 py-4">
                     <div className="flex items-center gap-3">
-                        <ZoomIn className="h-4 w-4 text-muted-foreground shrink-0" />
+                        <ZoomIn className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                         <input
                             type="range"
                             min={1}
@@ -66,26 +71,22 @@ export default function ImageCropModal({ imageSrc, aspect = 16 / 9, onCancel, on
                             step={0.01}
                             value={zoom}
                             onChange={e => setZoom(Number(e.target.value))}
-                            className="w-full accent-rb-accent"
+                            aria-label="Yakınlaştır"
+                            className="w-full accent-rb-gold"
                         />
                     </div>
-                    {error && <p className="text-xs text-destructive">{error}</p>}
+                    {error && <p role="alert" className="text-label text-rb-red">{error}</p>}
                 </div>
 
-                <div className="px-6 py-4 border-t border-border flex items-center justify-end gap-3">
-                    <button
-                        type="button"
-                        onClick={onCancel}
-                        disabled={isSaving}
-                        className="px-4 py-2 text-sm rounded-lg border border-border text-foreground hover:bg-muted transition-colors disabled:opacity-50"
-                    >
+                <ModalFooter>
+                    <Button variant="secondary" size="lg" onClick={onCancel} disabled={isSaving}>
                         İptal
-                    </button>
-                    <Button type="button" onClick={handleConfirm} disabled={isSaving || !croppedAreaPixels}>
-                        {isSaving ? 'Kaydediliyor...' : 'Kırp ve Kaydet'}
                     </Button>
-                </div>
-            </div>
+                    <Button variant="primary" size="lg" onClick={handleConfirm} loading={isSaving} disabled={!croppedAreaPixels}>
+                        Kırp ve kaydet
+                    </Button>
+                </ModalFooter>
+            </ModalPanel>
         </Modal>
     );
 }
