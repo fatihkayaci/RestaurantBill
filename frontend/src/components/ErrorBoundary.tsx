@@ -1,10 +1,11 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { reportClientError } from '@/lib/clientErrorReporter';
 
 interface State {
     error: Error | null;
 }
 
-// Render sırasında atılan bir hata uygulamayı beyaz ekrana düşürmesin; kullanıcıya yenileme seçeneği sunar.
+// Kök seviyesinde (main.tsx) ve yönlendiricinin içinde kullanılır. Render sırasında atılan bir hata uygulamayı beyaz ekrana düşürmesin; kullanıcıya yenileme seçeneği sunar.
 export default class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     state: State = { error: null };
 
@@ -14,6 +15,8 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, St
 
     componentDidCatch(error: Error, info: ErrorInfo) {
         console.error('Beklenmeyen hata:', error, info.componentStack);
+        // Arka uca bildirilir (platform panelinde "Tarayıcı" kaynaklı hata). Tekilleştirme ve hız sınırı bildiricide.
+        reportClientError(error, { componentStack: info.componentStack ?? undefined });
     }
 
     render() {

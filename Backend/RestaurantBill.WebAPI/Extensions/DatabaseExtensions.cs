@@ -42,6 +42,22 @@ public static class DatabaseExtensions
             logger.LogError(ex, "Veritabanı migration veya seed işlemi sırasında bir hata oluştu.");
         }
 
+        // İlk platform yöneticisi (yalnızca hiç yönetici yoksa ve PlatformBootstrap ayarlıysa).
+        try
+        {
+            var context = services.GetRequiredService<RestaurantBillDbContext>();
+            await RestaurantBill.Application.Features.Platform.PlatformBootstrap.EnsureInitialAdminAsync(
+                context,
+                services.GetRequiredService<IPasswordHasher<RestaurantBill.Domain.Entities.Platform.PlatformAdmin>>(),
+                app.Configuration,
+                services.GetRequiredService<ILogger<Program>>());
+        }
+        catch (Exception ex)
+        {
+            var logger = services.GetRequiredService<ILogger<Program>>();
+            logger.LogError(ex, "İlk platform yöneticisi oluşturulamadı.");
+        }
+
         await SeedStockImagesAsync(services);
     }
 

@@ -23,7 +23,9 @@ public class PerformanceBehavior<TRequest, TResponse> : IPipelineBehavior<TReque
 
         if (timer.ElapsedMilliseconds > SlowRequestThresholdMs)
             _logger.LogWarning("SLOW QUERY [{Handler}] {ElapsedMs}ms | Request: {@Request}",
-                typeof(TRequest).Name, timer.ElapsedMilliseconds, request);
+                typeof(TRequest).Name, timer.ElapsedMilliseconds,
+                // Şifre/kod taşıyan isteklerin içeriği loga yazılmaz.
+                request is RestaurantBill.Application.Interfaces.ISensitiveRequest ? typeof(TRequest).Name : request);
 
         return response;
     }

@@ -6,7 +6,9 @@ using RestaurantBill.Application.Features.DataManagement;
 using RestaurantBill.Application.Features.Delivery.Staff;
 using RestaurantBill.Application.Features.Orders.Overdue;
 using RestaurantBill.Application.Interfaces;
+using RestaurantBill.Infrastructure.Monitoring;
 using RestaurantBill.Infrastructure.Services;
+using RestaurantBill.Application.Common.Monitoring;
 
 namespace RestaurantBill.Infrastructure.Extensions
 {
@@ -49,6 +51,11 @@ namespace RestaurantBill.Infrastructure.Extensions
             services.AddHostedService<OverdueOrderItemAlertService>();
             services.AddHostedService<DeliveryAutoRejectService>();
             services.AddHostedService<CompanyPurgeService>();
+
+            // Platform paneli izleme: hata/yavaş istek kuyruğu (tek örnek), toplu yazıcı ve günlük temizlik.
+            services.TryAddSingleton<MonitoringQueue>();
+            services.AddHostedService<MonitoringWriterService>();
+            services.AddHostedService<MonitoringCleanupService>();
 
             return services;
         }

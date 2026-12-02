@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using RestaurantBill.Domain.Entities;
+using RestaurantBill.Domain.Entities.Platform;
 
 namespace RestaurantBill.Application.Interfaces;
 
@@ -39,6 +40,13 @@ public interface IAppDbContext
     DbSet<CustomerPhoneVerification> CustomerPhoneVerifications { get; }
     DbSet<ContactMessage> ContactMessages { get; }
     DbSet<StockImage> StockImages { get; }
+
+    DbSet<PlatformAdmin> PlatformAdmins { get; }
+    DbSet<PlatformAdminSession> PlatformAdminSessions { get; }
+    DbSet<PlatformAuditEntry> PlatformAuditEntries { get; }
+    DbSet<ErrorGroup> ErrorGroups { get; }
+    DbSet<ErrorHourlyCount> ErrorHourlyCounts { get; }
+    DbSet<SlowRequest> SlowRequests { get; }
 
     /// <summary>Toplu silme ve işlem (transaction) için; ilişkisel olmayan (InMemory test) sağlayıcıda da vardır.</summary>
     DatabaseFacade Database { get; }

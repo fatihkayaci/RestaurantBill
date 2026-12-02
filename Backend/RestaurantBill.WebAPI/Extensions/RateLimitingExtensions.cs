@@ -41,6 +41,14 @@ public static class RateLimitingExtensions
             options.AddPolicy("data-read", context => PerUserWindow(context, "data-read", 30, TimeSpan.FromMinutes(10)));
             options.AddPolicy("data-danger", context => PerUserWindow(context, "data-danger", 5, TimeSpan.FromMinutes(10)));
 
+            // Platform paneli girişi (şifre, 2FA kurulum/doğrulama, şifre değiştirme): IP başına 10 dakikada 20. Hesap başına
+            // 5 hatalı denemede 15 dakikalık kilit sunucuda ayrıca uygulanır (PlatformAdmin).
+            options.AddPolicy("platform-auth", context => PerClientWindow(context, "platform-auth", 20, TimeSpan.FromMinutes(10)));
+            // Platform oturum yenileme: sayfa yenilemeleri sık olabilir; IP başına dakikada 30.
+            options.AddPolicy("platform-refresh", context => PerClientWindow(context, "platform-refresh", 30));
+            // Tarayıcı hata bildirimi (anonim): IP başına dakikada 20.
+            options.AddPolicy("client-errors", context => PerClientWindow(context, "client-errors", 20));
+
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
         });
 

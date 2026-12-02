@@ -1,11 +1,10 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { getTenantSlug } from './tenant';
 import { getSession } from './auth';
+import { API_BASE_URL } from './apiBase';
 
 const COMPANY_CLOSED_CODE = 'company_closed';
 const CLOSING_PATH = '/hesap-kapaniyor';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:5077';
 
 export const api = axios.create({
     baseURL: `${API_BASE_URL}/api`,
