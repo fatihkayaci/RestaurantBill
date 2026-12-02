@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RestaurantBill.Application.Interfaces;
 using RestaurantBill.Domain.Entities;
+using RestaurantBill.Domain.Entities.Platform;
 
 namespace RestaurantBill.Persistence.Context;
 
@@ -46,6 +47,14 @@ public class RestaurantBillDbContext : DbContext, IAppDbContext
     public DbSet<CustomerPhoneVerification> CustomerPhoneVerifications { get; set; }
     public DbSet<ContactMessage> ContactMessages { get; set; }
     public DbSet<StockImage> StockImages { get; set; }
+
+    // Platform paneli (yönetici sistemi, restoran tablolarından ayrı).
+    public DbSet<PlatformAdmin> PlatformAdmins { get; set; }
+    public DbSet<PlatformAdminSession> PlatformAdminSessions { get; set; }
+    public DbSet<PlatformAuditEntry> PlatformAuditEntries { get; set; }
+    public DbSet<ErrorGroup> ErrorGroups { get; set; }
+    public DbSet<ErrorHourlyCount> ErrorHourlyCounts { get; set; }
+    public DbSet<SlowRequest> SlowRequests { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

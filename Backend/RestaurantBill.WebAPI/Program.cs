@@ -2,7 +2,10 @@ using RestaurantBill.Infrastructure.Extensions;
 using RestaurantBill.WebAPI.Extensions;
 using RestaurantBill.WebAPI.Middlewares;
 using RestaurantBill.Infrastructure.Hubs;
+using RestaurantBill.Application.Common.Monitoring;
+using RestaurantBill.WebAPI.Monitoring;
 using Serilog;
+using Serilog.Events;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,7 +15,14 @@ Log.Logger = new LoggerConfiguration()
     .WriteTo.File("logs/restaurant-log-.txt", rollingInterval: RollingInterval.Day)
     .CreateLogger();
 
-builder.Host.UseSerilog();
+// Hata panosu (platform paneli): Error ve üstü loglar ayrıca PlatformErrorSink'e gider (kuyruk, arka planda yazılır).
+builder.Services.AddSingleton<MonitoringQueue>();
+builder.Host.UseSerilog((context, services, configuration) => configuration
+    .MinimumLevel.Information()
+    .WriteTo.Console()
+    .WriteTo.File("logs/restaurant-log-.txt", rollingInterval: RollingInterval.Day)
+    .WriteTo.Sink(new PlatformErrorSink(services.GetRequiredService<MonitoringQueue>(), services.GetRequiredService<IHttpContextAccessor>()),
+        LogEventLevel.Error));
 
 builder.Services.AddControllers();
 builder.Services.AddSignalR();
@@ -20,6 +30,7 @@ builder.Services.AddMemoryCache();
 builder.Services.AddSwaggerWithJwt()
                 .AddDatabase(builder.Configuration)
                 .AddIdentityWithJwt(builder.Configuration)
+                .AddPlatformAuth(builder.Configuration)
                 .AddCorsPolicy(builder.Configuration)
                 .AddMediatRWithBehaviors()
                 .AddInfrastructureServices(builder.Configuration)
@@ -32,6 +43,7 @@ var app = builder.Build();
 app.UseCors("Allow");
 app.UseHttpsRedirection();
 app.UseSerilogRequestLogging();
+app.UseMiddleware<SlowRequestMiddleware>();
 app.UseMiddleware<ExceptionMiddleware>();
 // Kimlik önce çözülür: "Verileri sil" uçlarının sınırı kullanıcı başınadır (diğer politikalar IP'ye bakar, etkilenmez).
 app.UseAuthentication();

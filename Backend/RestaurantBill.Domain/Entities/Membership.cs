@@ -40,6 +40,23 @@ namespace RestaurantBill.Domain.Entities
             Status = MembershipStatus.Cancelled;
         }
 
+        /// <summary>
+        /// Bitiş tarihini ileri alır (platform paneli). Yeni bitiş mevcut bitişten sonra olmalı; iptal edilmiş üyelik
+        /// uzatılamaz. Süresi dolmuş (Expired) üyelik yeniden Active olur.
+        /// </summary>
+        public void Extend(DateTime newEndDate)
+        {
+            if (Status == MembershipStatus.Cancelled)
+                throw new DomainException("İptal edilmiş üyelik uzatılamaz.");
+
+            if (newEndDate <= EndDate)
+                throw new DomainException("Yeni bitiş tarihi mevcut bitiş tarihinden sonra olmalı.");
+
+            EndDate = newEndDate;
+            if (Status == MembershipStatus.Expired)
+                Status = MembershipStatus.Active;
+        }
+
         public void Expire()
         {
             Status = MembershipStatus.Expired;
