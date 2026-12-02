@@ -32,8 +32,6 @@ function isOnBoard(boardPath: string, pathname: string, search: string): boolean
 interface Props {
     /** Panonun adresi; "?siparis=<id>" eklenerek siparişin detayı açılır. */
     boardPath: string;
-    /** Başlıktaki paket sesi düğmesinin görünürlüğü; dar barda gizlenip hesap menüsüne taşınır (AppShell). */
-    soundToggleClassName?: string;
 }
 
 // Yeni online paket siparişi: kasiyer ve yönetici ekranlarında başlığın hemen altında tek uyarı şeridi ("N paket sipariş
@@ -41,7 +39,7 @@ interface Props {
 // kabul/ret edene kadar 10 sn'de bir tekrar eden ses. Başlıkta onay bekleyen sipariş sayısı (rozet) ve yanında ses
 // açma/kapama düğmesi durur. Ses tercihi cihazda saklanır (lib/soundToggle); tarayıcı sesi ilk dokunuşa kadar kilitli
 // tutabilir: o zaman "Sesi aç" düğmeli ayrı bir şerit görünür.
-export default function OnlineOrderAlerts({ boardPath, soundToggleClassName }: Props) {
+export default function OnlineOrderAlerts({ boardPath }: Props) {
     const navigate = useNavigate();
     const location = useLocation();
     const [enabled, setEnabled] = useState<boolean | null>(null);
@@ -212,13 +210,12 @@ export default function OnlineOrderAlerts({ boardPath, soundToggleClassName }: P
     return (
         <div className="flex items-center gap-1.5">
             {strips}
-            <OnlineOrderSoundToggle className={soundToggleClassName} />
             <Button
                 variant="on-dark"
                 size="lg"
                 onClick={() => navigate(boardPath)}
-                aria-label={newCount > 0 ? `Online siparişler, ${newCount} yeni` : 'Online siparişler'}
-                title="Online siparişler"
+                aria-label={newCount > 0 ? `Paket siparişler, ${newCount} yeni` : 'Paket siparişler'}
+                title="Paket siparişler"
                 className={cn(
                     'px-2.5 font-semibold',
                     newCount > 0 && 'border-rb-gold/60 bg-rb-gold/15 text-rb-gold hover:bg-rb-gold/25 hover:text-rb-gold'
@@ -231,26 +228,5 @@ export default function OnlineOrderAlerts({ boardPath, soundToggleClassName }: P
                 )}
             </Button>
         </div>
-    );
-}
-
-// Başlıktaki ses düğmesi: paket sipariş sesini açar/kapatır. Tarayıcı sesi kilitliyse dokunuş sesi açar.
-function OnlineOrderSoundToggle({ className }: { className?: string }) {
-    const state = useSyncExternalStore(onlineOrderSound.subscribe, onlineOrderSound.getState);
-    const on = state === 'on';
-    const label = on ? 'Paket sipariş sesini kapat' : 'Paket sipariş sesini aç';
-    return (
-        <Button
-            variant="on-dark"
-            size="lg"
-            data-online-order-sound-toggle
-            onClick={onlineOrderSound.toggle}
-            aria-pressed={on}
-            aria-label={label}
-            title={state === 'locked' ? 'Tarayıcı sesi bekletiyor; açmak için dokunun' : label}
-            className={cn('px-2.5', !on && darkBarButtonWarning, className)}
-        >
-            {on ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
-        </Button>
     );
 }

@@ -1,6 +1,6 @@
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useTheme } from 'next-themes';
-import { ChevronDown, LogOut, Moon, ShoppingBag, Sun, UserRound, Volume2, VolumeX } from 'lucide-react';
+import { BellRing, ChevronDown, LogOut, Moon, ShoppingBag, Sun, UserRound } from 'lucide-react';
 import {
     DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
     DropdownMenuSeparator, DropdownMenuTrigger,
@@ -8,9 +8,9 @@ import {
 import { SwitchTrack } from '@/components/ui/switch';
 import { staffAlertSound } from '@/lib/staffAlerts';
 import { onlineOrderSound } from '@/features/delivery/onlineOrderSound';
-import type { SoundToggle } from '@/lib/soundToggle';
 import { cn } from '@/lib/utils';
 import LogoutConfirmDialog from './LogoutConfirmDialog';
+import { SoundMenuItem } from './HeaderSoundMenu';
 import { darkMenuContent, darkMenuItem, onDarkFocus } from './darkBar';
 
 interface Props {
@@ -76,8 +76,9 @@ export default function HeaderUserMenu({
                     <DropdownMenuSeparator className="my-1 bg-white/10" />
                     {!companyMode && (
                         <>
-                            <SoundItem sound={staffAlertSound} attribute="data-staff-alert-sound-toggle" label="Bildirim sesi" icon={null} />
-                            <SoundItem
+                            <SoundMenuItem sound={staffAlertSound} attribute="data-staff-alert-sound-toggle" label="Masa bildirimleri sesi"
+                                icon={<BellRing className="h-4 w-4 text-sidebar-foreground/60" aria-hidden="true" />} />
+                            <SoundMenuItem
                                 sound={onlineOrderSound}
                                 attribute="data-online-order-sound-toggle"
                                 label="Paket sipariş sesi"
@@ -109,31 +110,5 @@ export default function HeaderUserMenu({
             </DropdownMenu>
             <LogoutConfirmDialog open={confirmOpen} onOpenChange={setConfirmOpen} onConfirm={onLogout} />
         </>
-    );
-}
-
-// Menü içindeki ses anahtarı; seçince menü kapanmaz. Veri özniteliği, "ilk dokunuşta kilidi aç" dinleyicisinin
-// bu dokunuşu atlaması için (karar toggle'da).
-function SoundItem({ sound, attribute, label, icon }: { sound: SoundToggle; attribute: string; label: string; icon: ReactNode }) {
-    const state = useSyncExternalStore(sound.subscribe, sound.getState);
-    const on = state !== 'off';
-    return (
-        <DropdownMenuItem
-            role="menuitemcheckbox"
-            aria-checked={on}
-            {...{ [attribute]: '' }}
-            onSelect={e => { e.preventDefault(); sound.toggle(); }}
-            title={state === 'locked' ? 'Tarayıcı sesi bekletiyor; açmak için dokunun' : undefined}
-            className={itemClass}
-        >
-            {icon ?? (on
-                ? <Volume2 className="h-4 w-4 text-sidebar-foreground/60" aria-hidden="true" />
-                : <VolumeX className="h-4 w-4 text-rb-amber" aria-hidden="true" />)}
-            <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                <span>{label}</span>
-                {state === 'locked' && <span className="text-xs text-rb-amber">Tarayıcı bekletiyor, dokunun</span>}
-            </span>
-            <SwitchTrack checked={on} offClassName="bg-white/20" />
-        </DropdownMenuItem>
     );
 }

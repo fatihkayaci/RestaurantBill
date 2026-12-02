@@ -8,7 +8,7 @@ import EndShiftModal from './components/EndShiftModal';
 import RoleShell from '@/components/layout/RoleShell';
 import BillRequestAlerts from '@/components/layout/BillRequestAlerts';
 import OnlineOrderAlerts from '@/components/layout/OnlineOrderAlerts';
-import StaffSoundToggle from '@/components/layout/StaffSoundToggle';
+import HeaderSoundMenu from '@/components/layout/HeaderSoundMenu';
 import { ActiveShiftProvider } from '@/features/cashier/context/ActiveShiftContext';
 import { useActiveShift } from '@/features/cashier/context/activeShiftStore';
 import { userService } from '@/features/users/api/userService';
@@ -81,8 +81,8 @@ function CashierLayoutContent() {
                 <>
                     {/* Yeni online paket siparişi: kalıcı uyarı, tekrar eden ses ve rozet; pano kasiyer ekranının "Paket" sekmesi. */}
                     {canViewDelivery && <OnlineOrderAlerts boardPath="/cashier?sekme=paket" />}
-                    {/* Hesap isteği bildiriminin sesi. */}
-                    <StaffSoundToggle />
+                    {/* Sesler: masa bildirimleri (hesap isteği…) ve paket siparişler tek düğmede, ayrı anahtarlarla. */}
+                    <HeaderSoundMenu includeOnline={canViewDelivery} />
                     {endShiftButton}
                 </>
             )}

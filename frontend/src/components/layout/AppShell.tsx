@@ -19,8 +19,9 @@ import BillRequestAlerts from './BillRequestAlerts';
 import WaiterCallAlerts from './WaiterCallAlerts';
 import OrderRequestAlerts from './OrderRequestAlerts';
 import CustomerActivityAlerts from './CustomerActivityAlerts';
-import StaffSoundToggle from './StaffSoundToggle';
+import HeaderSoundMenu from './HeaderSoundMenu';
 import OnlineOrderAlerts from './OnlineOrderAlerts';
+import { useNewOnlineOrderCounts } from '@/features/delivery/onlineOrdersHub';
 import HeaderThemeToggle from './HeaderThemeToggle';
 import HeaderLogoutButton from './HeaderLogoutButton';
 import HeaderUserMenu from './HeaderUserMenu';
@@ -30,8 +31,8 @@ import { useIsDesktop, useSidebarGroups } from './useSidebarGroups';
 import { Button } from '@/components/ui/button';
 import { onDarkFocus } from './darkBar';
 
-// badge: menü öğesinin yanında sayaç gösterilecekse hangi sayaç; dot: uyarı (amber) noktası (sitede yayınlanmamış taslak).
-interface NavItem { to: string; icon: LucideIcon; label: string; badge?: 'unreadContactMessages'; dot?: 'siteDraft'; }
+// badge: menü öğesinin yanında sayaç gösterilecekse hangi sayaç (okunmamış mesaj ya da onay bekleyen paket sipariş); dot: uyarı (amber) noktası (sitede yayınlanmamış taslak).
+interface NavItem { to: string; icon: LucideIcon; label: string; badge?: 'unreadContactMessages' | 'newOnlineOrders'; dot?: 'siteDraft'; }
 // Başlığı açılır/kapanır bir düğme olan bölüm (akordeon).
 interface NavSection { key: string; label: string; icon: LucideIcon; items: NavItem[]; }
 
@@ -42,7 +43,7 @@ interface NavSection { key: string; label: string; icon: LucideIcon; items: NavI
 const branchTop: NavItem[] = [
     { to: '/admin/overview', icon: House, label: 'Genel Bakış' },
     { to: '/admin/tables', icon: LayoutGrid, label: 'Masalar' },
-    { to: '/admin/online-orders', icon: Bike, label: 'Online siparişler' },
+    { to: '/admin/online-orders', icon: Bike, label: 'Paket siparişler', badge: 'newOnlineOrders' },
     { to: '/admin/menu', icon: UtensilsCrossed, label: 'Yemeklerimiz' },
 ];
 
@@ -120,7 +121,10 @@ export default function AppShell() {
     const asideRef = useRef<HTMLElement>(null);
     // Sayaç her iki modda da: şube modunda o şubenin, "Tümü" modunda bütün şubelerin okunmamış mesajları.
     const unreadContactMessages = useUnreadContactMessages(true);
-    const badgeCount = (badge: NavItem['badge']) => (badge === 'unreadContactMessages' ? unreadContactMessages : 0);
+    // Onay bekleyen paket siparişler: üst çubuktaki "Paket" rozetiyle aynı sayaç (OnlineOrderAlerts doldurur).
+    const { newCount: newOnlineOrders } = useNewOnlineOrderCounts();
+    const badgeCount = (badge: NavItem['badge']) =>
+        badge === 'unreadContactMessages' ? unreadContactMessages : badge === 'newOnlineOrders' && !companyMode ? newOnlineOrders : 0;
     const siteHasDraft = useSiteHasDraft(isOwner && (companyMode || singleBranch));
     const hasDot = (dot: NavItem['dot']) => dot === 'siteDraft' && siteHasDraft;
     const draftDot = <span role="img" aria-label="Yayınlanmamış değişiklik var" title="Yayınlanmamış değişiklik var" className="ml-auto h-2 w-2 shrink-0 rounded-full bg-rb-amber" />;
@@ -204,7 +208,7 @@ export default function AppShell() {
 
     const countBadge = (count: number) => (
         <span
-            aria-label={`${count} okunmamış`}
+            aria-label={`${count} yeni`}
             className="ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-rb-gold px-1.5 text-xs font-bold tabular-nums text-rb-gold-foreground"
         >
             {count > 99 ? '99+' : count}
@@ -219,7 +223,7 @@ export default function AppShell() {
             <NavLink
                 key={to}
                 to={to}
-                aria-label={count > 0 ? `${label}, ${count} okunmamış` : label}
+                aria-label={count > 0 ? `${label}, ${count} yeni` : label}
                 {...tipHandlers(label)}
                 className={({ isActive }) => cn(
                     'group relative flex h-10 items-center justify-center rounded-lg transition-colors',
@@ -244,7 +248,7 @@ export default function AppShell() {
                 key={to}
                 to={to}
                 onClick={() => setMobileOpen(false)}
-                aria-label={count > 0 ? `${label}, ${count} okunmamış` : undefined}
+                aria-label={count > 0 ? `${label}, ${count} yeni` : undefined}
                 className={({ isActive }) => cn(
                     'flex h-10 items-center gap-3 rounded-lg px-3 text-body font-medium transition-colors',
                     focusRing,
@@ -480,11 +484,12 @@ export default function AppShell() {
                         </div>
 
                         <div className="ml-auto flex shrink-0 items-center gap-2 @xl:gap-3">
-                            {/* Paket düğmesi hep açıkta (yeni sipariş rozeti); paket sesi düğmesi dar barda hesap menüsünde. */}
-                            {!companyMode && <OnlineOrderAlerts boardPath="/admin/online-orders" soundToggleClassName="hidden @xl:flex" />}
+                            {/* Paket düğmesi hep açıkta (yeni sipariş rozeti). Tek ses düğmesi iki sesi (masa bildirimleri,
+                                paket) ayrı anahtarlarla yönetir; dar barda aynı anahtarlar hesap menüsünde. */}
+                            {!companyMode && <OnlineOrderAlerts boardPath="/admin/online-orders" />}
                             {!companyMode && (
                                 <div className="hidden @xl:flex">
-                                    <StaffSoundToggle labelClassName="hidden @[72rem]:inline" />
+                                    <HeaderSoundMenu labelClassName="hidden @[72rem]:inline" />
                                 </div>
                             )}
 
