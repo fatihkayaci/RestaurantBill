@@ -38,11 +38,11 @@ interface Props {
 
 type Step = 'main' | 'reject' | 'cancel' | 'block';
 
-/** Durum rozeti: panodaki şerit renkleriyle aynı (yeni bilgi tonu, mutfak turuncu, hazır mor, yolda gri-kahve). */
+/** Durum rozeti: panodaki şerit renkleriyle aynı (yeni bilgi tonu, mutfak turuncu, hazır yeşil, yolda nötr). */
 const STATUS_CHIP: Record<BoardColumnKey, string> = {
     new: 'bg-rb-info-bg text-rb-info',
     preparing: 'bg-rb-orange-bg text-rb-orange-text',
-    ready: 'bg-rb-purple-bg text-rb-purple',
+    ready: 'bg-rb-green-bg text-rb-green',
     onTheWay: 'bg-rb-neutral-bg text-rb-neutral',
     delivered: 'bg-muted text-muted-foreground',
 };
@@ -243,11 +243,11 @@ export default function DeliveryOrderDetail({ order, couriers, canBlockPhone, no
                 <header className="flex flex-col gap-3 border-b border-border px-5 pb-4 pt-4">
                     <div className="flex items-start justify-between gap-3">
                         <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-                            <ModalTitle className="font-serif text-heading font-bold tabular-nums text-foreground">
+                            <ModalTitle className="text-heading font-bold tabular-nums text-foreground">
                                 #{order.number}
                                 <span className="sr-only"> numaralı paket sipariş</span>
                             </ModalTitle>
-                            <span className={cn('inline-flex rounded-full px-2.5 py-1 text-xs font-semibold', column ? STATUS_CHIP[column] : 'bg-rb-red-bg text-rb-red')}>
+                            <span className={cn('inline-flex rounded-full px-2.5 py-1 text-label font-semibold', column ? STATUS_CHIP[column] : 'bg-rb-red-bg text-rb-red')}>
                                 {order.statusLabel}
                             </span>
                         </div>
@@ -262,14 +262,14 @@ export default function DeliveryOrderDetail({ order, couriers, canBlockPhone, no
                                 {timeOf(order.createdAt)} geldi · {formatElapsed(order.createdAt, now)} önce
                             </span>
                             {isNew && order.autoRejectAt ? (
-                                <span className={cn('text-xs font-semibold tabular-nums', urgent ? 'text-rb-red' : 'text-rb-amber')}>
+                                <span className={cn('text-label font-semibold tabular-nums', urgent ? 'text-rb-red' : 'text-rb-amber')}>
                                     Yanıtlanmazsa {countdownText(order.autoRejectAt, now)} içinde otomatik reddedilir
                                 </span>
                             ) : hasLateness && <LatenessBadge order={order} now={now} className="px-2.5 py-1" />}
                         </div>
                         <div className="text-right">
-                            <p className="font-serif text-heading font-bold tabular-nums text-foreground">{formatAmount(order.total)} ₺</p>
-                            <p className={cn('mt-1 flex items-center justify-end gap-1 text-xs font-semibold', atCounter ? 'text-muted-foreground' : cash ? 'text-rb-green' : iban ? 'text-rb-purple' : 'text-foreground')}>
+                            <p className="text-heading font-bold tabular-nums text-foreground">{formatAmount(order.total)} ₺</p>
+                            <p className={cn('mt-1 flex items-center justify-end gap-1 text-label font-semibold', atCounter ? 'text-muted-foreground' : cash ? 'text-rb-green' : iban ? 'text-rb-info' : 'text-foreground')}>
                                 <PayIcon className="size-3.5" aria-hidden="true" />
                                 {atCounter ? 'Restoranda ödeyecek' : iban ? 'IBAN (havale)' : `${isPickup ? 'Kasada' : 'Kapıda'} ${cash ? 'nakit' : 'kart'}`}
                                 {iban && !isPickup && <span className="font-normal text-muted-foreground">· kurye para almaz</span>}
@@ -320,8 +320,8 @@ export default function DeliveryOrderDetail({ order, couriers, canBlockPhone, no
                                     <span className="text-right font-bold tabular-nums text-foreground">{line.quantity}×</span>
                                     <span className="min-w-0 break-words">
                                         <span className="font-semibold text-foreground">{line.name}</span>
-                                        {line.selections.length > 0 && <span className="block text-xs text-muted-foreground">{line.selections.join(', ')}</span>}
-                                        {line.note && <span className="block text-xs text-rb-amber">Not: {line.note}</span>}
+                                        {line.selections.length > 0 && <span className="block text-label text-muted-foreground">{line.selections.join(', ')}</span>}
+                                        {line.note && <span className="block text-label text-rb-amber">Not: {line.note}</span>}
                                     </span>
                                     <span className="text-right tabular-nums text-foreground">{formatAmount(line.lineTotal)} ₺</span>
                                 </li>
@@ -357,7 +357,7 @@ export default function DeliveryOrderDetail({ order, couriers, canBlockPhone, no
                             <SectionLabel>
                                 Kurye
                                 {canAssign && !order.courierUserId && (
-                                    <span className={cn('ml-1.5', order.status === DeliveryStatus.Ready ? 'font-bold text-rb-purple' : 'text-rb-amber')}>
+                                    <span className={cn('ml-1.5 text-rb-amber', order.status === DeliveryStatus.Ready && 'font-bold')}>
                                         · {order.status === DeliveryStatus.Ready ? 'paket hazır, kurye seçin' : 'atanmadı'}
                                     </span>
                                 )}
@@ -385,7 +385,7 @@ export default function DeliveryOrderDetail({ order, couriers, canBlockPhone, no
                         {step === 'main' && isNew && (
                             <>
                                 <div>
-                                    <p id="detail-eta" className="mb-1.5 text-xs font-semibold tracking-widest text-muted-foreground uppercase">Müşteriye söylenecek süre</p>
+                                    <p id="detail-eta" className="mb-1.5 text-label font-semibold tracking-widest text-muted-foreground uppercase">Müşteriye söylenecek süre</p>
                                     <div className="flex gap-1.5" role="radiogroup" aria-labelledby="detail-eta">
                                         {etaChoices.map(m => (
                                             <button

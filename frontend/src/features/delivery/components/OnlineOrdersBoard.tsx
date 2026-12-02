@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
-    AlertTriangle, Banknote, Bike, Check, ChevronDown, Clock, Columns3, CreditCard, Landmark, List, MapPin, Phone, RefreshCw, Search,
-    Settings, StickyNote, Volume2, VolumeX, Wallet, X,
+    AlertTriangle, Banknote, Bike, Check, ChevronDown, Clock, Columns3, CreditCard, Landmark, List, MapPin, Phone, Search,
+    Settings, StickyNote, Wallet, X,
 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Modal, ModalTitle } from '@/components/ui/modal';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -45,23 +46,31 @@ type View = 'board' | 'list';
 /** Akışın üç şeridi; onay bekleyenler soldaki gelen kutusunda, teslim edilenler altta katlanır. */
 type FlowLaneKey = 'preparing' | 'ready' | 'onTheWay';
 
-const FLOW_LANES: { key: FlowLaneKey; label: string; hint?: string; empty: string }[] = [
-    { key: 'preparing', label: 'Mutfakta', hint: 'en acil üstte', empty: 'Mutfakta sipariş yok.' },
-    { key: 'ready', label: 'Hazır · kurye bekliyor', empty: 'Hazır paket yok.' },
-    { key: 'onTheWay', label: 'Yolda', empty: 'Yolda paket yok.' },
+const FLOW_LANES: { key: FlowLaneKey; label: string; hint?: string }[] = [
+    { key: 'preparing', label: 'Mutfakta', hint: 'en acil üstte' },
+    { key: 'ready', label: 'Hazır · kurye bekliyor' },
+    { key: 'onTheWay', label: 'Yolda' },
 ];
 
 /**
- * Durum renkleri (şerit noktası, liste rozeti): Onay bekliyor bilgi tonu (rb-info), Mutfakta turuncu, Hazır mor,
- * Yolda gri-kahve, Teslim soluk. Yeşil/sarı/kırmızı gecikme ve ödeme için ayrıldığından durumlarda kullanılmaz.
+ * Durum rozetleri (şerit sayacı, liste rozeti) ortak Badge rol renkleriyle (DESIGN.md §1): Onay bekliyor bilgi
+ * (rb-info), Mutfakta meşgul (turuncu), Hazır başarı (yeşil), Yolda ve Teslim nötr.
  */
-const STATUS_TONE: Record<BoardColumnKey, { label: string; chip: string; bar: string }> = {
-    new: { label: 'Onay bekliyor', chip: 'bg-rb-info-bg text-rb-info', bar: 'bg-rb-info' },
-    preparing: { label: 'Mutfakta', chip: 'bg-rb-orange-bg text-rb-orange-text', bar: 'bg-rb-orange' },
-    ready: { label: 'Hazır', chip: 'bg-rb-purple-bg text-rb-purple', bar: 'bg-rb-purple' },
-    onTheWay: { label: 'Yolda', chip: 'bg-rb-neutral-bg text-rb-neutral', bar: 'bg-rb-neutral' },
-    delivered: { label: 'Teslim edildi', chip: 'bg-muted text-muted-foreground', bar: 'bg-muted-foreground/40' },
+const STATUS_TONE: Record<BoardColumnKey, { label: string; badge: 'info' | 'busy' | 'success' | 'neutral' }> = {
+    new: { label: 'Onay bekliyor', badge: 'info' },
+    preparing: { label: 'Mutfakta', badge: 'busy' },
+    ready: { label: 'Hazır', badge: 'success' },
+    onTheWay: { label: 'Yolda', badge: 'neutral' },
+    delivered: { label: 'Teslim edildi', badge: 'neutral' },
 };
+
+/**
+ * Gecikme/kalan süre kısa yazılır ki rozet tek satırda kalsın: bir günü geçince yalnız gün ("13 gün"), altında
+ * formatMinutes ("1 sa 5 dk"). Tam saat (söz verilen saat) rozetin title/aria-label'ında.
+ */
+function shortDuration(minutes: number): string {
+    return minutes >= 1440 ? `${Math.floor(minutes / 1440)} gün` : formatMinutes(minutes);
+}
 
 /** Klavye odağı: uygulamanın tek halkası (Button/Chip ile aynı). */
 const FOCUS = 'outline-none focus-visible:ring-3 focus-visible:ring-ring/50';
@@ -125,7 +134,7 @@ function paymentInfo(order: DeliveryOrder) {
         Icon: cash ? Banknote : iban ? Landmark : CreditCard,
         label: iban ? 'IBAN (havale)' : `${order.isPickup ? 'Kasada' : 'Kapıda'} ${cash ? 'nakit' : 'kart'}`,
         note: iban ? (order.isPickup ? 'havaleyi kontrol edin' : 'kurye para almaz') : null,
-        tone: cash ? 'text-rb-green' : iban ? 'text-rb-purple' : 'text-foreground',
+        tone: cash ? 'text-rb-green' : iban ? 'text-rb-info' : 'text-foreground',
     };
 }
 
@@ -137,7 +146,7 @@ function byPromise(a: DeliveryOrder, b: DeliveryOrder, now: number): number {
 }
 
 // Online paket siparişler panosu: kasiyer ekranında sekme, yöneticide /admin/online-orders sayfası.
-// Üst satır: bugünün özeti, satış açık/kapalı, ses, görünüm, kurye kasası. "Pano": solda koyu "gelen kutusu" (onay
+// Üst satır: bugünün özeti, satış açık/kapalı, görünüm, kurye kasası (ses üst çubuktaki tek ses menüsünde). "Pano": solda koyu "gelen kutusu" (onay
 // bekleyenler; en acili büyük açılır, kabul/ret ve süre orada; diğerleri altında nabız gibi atar), sağda akış (kurye
 // şeridi, Mutfakta / Hazır / Yolda satırları, teslim edilenler). "Liste": yoğun şube için tek liste, filtre ve arama.
 // "Kurye kasası" sağdan açılan çekmecede. Canlı olaylar uyarılarla aynı bağlantıdan.
@@ -335,12 +344,10 @@ export default function OnlineOrdersBoard({ canBlockPhone, className, title, set
                 pausing={pausing}
                 onSetOpen={setOpen}
                 stats={stats}
-                sound={sound}
                 view={view}
                 onView={setView}
                 courierCash={courierCash}
                 onOpenKasa={() => setKasa({})}
-                onRefresh={() => { load(); loadStatus(); }}
             />
 
             {status?.enabled && status.paused && (
@@ -357,7 +364,7 @@ export default function OnlineOrdersBoard({ canBlockPhone, className, title, set
 
             {orders === null ? (
                 loadFailed ? (
-                    <PageError size="touch" title="Online siparişler yüklenemedi" onRetry={load} />
+                    <PageError size="touch" title="Paket siparişler yüklenemedi" onRetry={load} />
                 ) : (
                     <div role="status" aria-label="Yükleniyor" className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(340px,420px)_minmax(0,1fr)]">
                         <Skeleton className="h-96 rounded-2xl" />
@@ -413,7 +420,6 @@ export default function OnlineOrdersBoard({ canBlockPhone, className, title, set
                                         return parts.filter(Boolean).join(' · ') || undefined;
                                     })()
                                     : lane.hint}
-                                empty={lane.empty}
                                 orders={[...columns[lane.key]].sort((a, b) => byPromise(a, b, now))}
                                 now={now}
                                 couriers={couriers}
@@ -465,7 +471,7 @@ export default function OnlineOrdersBoard({ canBlockPhone, className, title, set
                 <Modal onClose={() => { setKasa(null); load(); }} overlayClassName="z-80 items-stretch justify-end overflow-hidden bg-black/40">
                     <aside className="flex h-dvh w-full max-w-xl flex-col bg-background shadow-xl motion-safe:animate-in motion-safe:slide-in-from-right-10 motion-safe:fade-in motion-safe:duration-200">
                         <div className="flex items-center justify-between gap-3 border-b border-border bg-card px-5 py-4">
-                            <ModalTitle className="font-serif text-heading font-bold text-foreground">Kurye kasası</ModalTitle>
+                            <ModalTitle className="text-heading font-bold text-foreground">Kurye kasası</ModalTitle>
                             <Button variant="ghost" size="icon-touch" onClick={() => { setKasa(null); load(); }} aria-label="Kapat" className="text-muted-foreground">
                                 <X aria-hidden="true" />
                             </Button>
@@ -489,19 +495,20 @@ interface HeaderProps {
     pausing: boolean;
     onSetOpen: (open: boolean) => void;
     stats: { late: number; avgMinutes: number | null; todayCount: number; todayTotal: number };
-    sound: ReturnType<typeof onlineOrderSound.getState>;
     view: View;
     onView: (view: View) => void;
     courierCash: number;
     onOpenKasa: () => void;
-    onRefresh: () => void;
 }
 
-// Solda başlık ve bugünün özeti (teslim, ciro, ortalama süre, geciken); sağda satış anahtarı, ses, görünüm, kurye kasası.
+// Solda başlık ve bugünün özeti (teslim, ciro, ortalama süre, geciken); sağda satış anahtarı, görünüm, kurye kasası,
+// ayarlar. Ses düğmesi yok: üst çubuktaki tek ses menüsü (HeaderSoundMenu). Elle yenileme yok: pano canlı olaylarla,
+// bağlantı geri gelince ve pencereye dönünce kendiliğinden yenilenir.
+// Denetimlerin hepsi 44 px yükseklikte ve aynı hizada; dar ekranda alt satıra sarar.
 // Yönetici sayfasında (title verilince) uygulamanın ortak sayfa başlığı (PageHeader); kasiyer sekmesinde başlıksız satır.
-function BoardHeader({ title, settingsHref, status, pausing, onSetOpen, stats, sound, view, onView, courierCash, onOpenKasa, onRefresh }: HeaderProps) {
+function BoardHeader({ title, settingsHref, status, pausing, onSetOpen, stats, view, onView, courierCash, onOpenKasa }: HeaderProps) {
     const open = !!status?.enabled && !status.paused;
-    const ctl = cn('inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 text-body font-semibold', FOCUS);
+    const ctl = cn('inline-flex h-11 items-center gap-2 rounded-xl border px-3.5 text-body font-semibold whitespace-nowrap', FOCUS);
 
     const summary = (
         <>
@@ -535,24 +542,6 @@ function BoardHeader({ title, settingsHref, status, pausing, onSetOpen, stats, s
                 </button>
             )}
 
-            <button
-                type="button"
-                data-online-order-sound-toggle
-                onClick={onlineOrderSound.toggle}
-                aria-pressed={sound === 'on'}
-                title={sound === 'locked' ? 'Tarayıcı sesi bekletiyor; açmak için dokunun' : sound === 'on' ? 'Sesi kapat' : 'Sesi aç'}
-                className={cn(ctl,
-                    sound === 'on' ? 'border-border bg-card text-foreground'
-                        : sound === 'locked' ? 'border-rb-amber/50 bg-rb-amber-bg text-rb-amber'
-                            : 'border-border bg-muted text-muted-foreground'
-                )}
-            >
-                {sound === 'on' ? <Volume2 className="size-4" aria-hidden="true" /> : <VolumeX className="size-4" aria-hidden="true" />}
-                {sound === 'on' ? 'Ses açık' : sound === 'locked' ? 'Ses kilitli · aç' : 'Ses kapalı'}
-            </button>
-
-            <span aria-hidden="true" className="mx-1 hidden h-6 w-px bg-border sm:block" />
-
             <SegmentedControl
                 label="Görünüm"
                 size="touch"
@@ -564,16 +553,12 @@ function BoardHeader({ title, settingsHref, status, pausing, onSetOpen, stats, s
                 ]}
             />
 
-            <Button variant="secondary" size="touch" onClick={onOpenKasa} className="border-rb-gold/60 bg-rb-gold-bg hover:bg-rb-gold/20">
+            <Button variant="secondary" size="touch" onClick={onOpenKasa} className="h-11 whitespace-nowrap">
                 <Bike aria-hidden="true" />Kurye kasası · <b className="tabular-nums">{formatPrice(courierCash)} ₺</b>
             </Button>
 
-            <Button variant="secondary" size="icon-touch" onClick={onRefresh} aria-label="Yenile" title="Yenile" className="text-muted-foreground">
-                <RefreshCw aria-hidden="true" />
-            </Button>
-
             {settingsHref && (
-                <Button variant="secondary" size="touch" asChild>
+                <Button variant="secondary" size="touch" className="h-11" asChild>
                     <Link to={settingsHref}>
                         <Settings aria-hidden="true" />Ayarlar
                     </Link>
@@ -587,7 +572,7 @@ function BoardHeader({ title, settingsHref, status, pausing, onSetOpen, stats, s
     }
 
     return (
-        <div className="flex flex-col gap-3 2xl:flex-row 2xl:items-center 2xl:justify-between">
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <p className="min-w-0 text-body text-muted-foreground">{summary}</p>
             <div className="flex flex-wrap items-center gap-2">{controls}</div>
         </div>
@@ -611,21 +596,28 @@ interface InboxProps {
     onOpen: () => void;
 }
 
-// Koyu panel: her iki temada da koyu kalsın diye "dark" kapsamıyla uygulamanın koyu tema değişkenlerini kullanır.
+// Bekleyen sipariş varken koyu panel: her iki temada da koyu kalsın diye "dark" kapsamıyla uygulamanın koyu tema
+// değişkenlerini kullanır. Boşken açık, sakin kart (dikkat çekecek bir şey yok).
 // En acil sipariş büyük açılır (geri sayım halkası, müşteri, kalemler, süre, kabul/ret); diğerleri altında nabız gibi atar.
 function Inbox({ orders, active, now, paused, soundOn, onPick, eta, onEta, busy, onAccept, onReject, onOpen }: InboxProps) {
     const others = orders.filter(o => o !== active);
+    const hasOrders = orders.length > 0;
     return (
         <section
             aria-label="Onay bekleyen siparişler"
-            className="dark flex flex-col overflow-hidden rounded-2xl bg-card text-foreground shadow-md ring-1 ring-rb-gold/25 xl:sticky xl:top-0 xl:max-h-[calc(100dvh-8rem)]"
+            className={cn(
+                'flex flex-col overflow-hidden rounded-2xl bg-card text-foreground xl:sticky xl:top-0 xl:max-h-[calc(100dvh-8rem)]',
+                hasOrders ? 'dark shadow-md ring-1 ring-rb-gold/25' : 'border border-border'
+            )}
         >
-            <header className="flex items-center justify-between gap-3 border-b border-border/70 px-5 py-4">
-                <h2 className="flex items-center gap-2.5 text-body font-semibold text-rb-gold">
-                    <span aria-hidden="true" className={cn('size-2.5 rounded-full bg-rb-gold', orders.length > 0 ? 'online-order-pulse online-order-pulse-fast' : 'opacity-30')} />
+            <header className={cn('flex items-center justify-between gap-3 border-b px-5', hasOrders ? 'border-border/70 py-4' : 'border-border py-3')}>
+                <h2 className={cn('flex items-center gap-2.5 font-semibold', hasOrders ? 'text-body text-rb-gold' : 'text-title font-bold text-foreground')}>
+                    {hasOrders && <span aria-hidden="true" className="online-order-pulse online-order-pulse-fast size-2.5 rounded-full bg-rb-gold" />}
                     Onay bekliyor
                 </h2>
-                <span className="font-serif text-display leading-none font-bold tabular-nums text-rb-gold" aria-label={`${orders.length} sipariş`}>{orders.length}</span>
+                <Badge variant={hasOrders ? 'brand' : 'neutral'} size="lg" className="tabular-nums" aria-label={`${orders.length} sipariş`}>
+                    {orders.length}
+                </Badge>
             </header>
 
             <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-5">
@@ -658,10 +650,10 @@ function Inbox({ orders, active, now, paused, soundOn, onPick, eta, onEta, busy,
                                                     FOCUS_DARK
                                                 )}
                                             >
-                                                <span className="font-serif text-title font-bold tabular-nums text-rb-gold">#{o.number}</span>
+                                                <span className="text-title font-bold tabular-nums text-rb-gold">#{o.number}</span>
                                                 <span className="min-w-0 flex-1 text-body">
                                                     <b className="block truncate">{o.customerName}</b>
-                                                    <span className="block truncate text-xs text-muted-foreground">
+                                                    <span className="block truncate text-label text-muted-foreground">
                                                         {[o.isPickup ? 'Gel al' : o.zoneName, `${itemCount(o)} ürün`, `${formatPrice(o.total)} ₺`].filter(Boolean).join(' · ')}
                                                     </span>
                                                 </span>
@@ -676,9 +668,9 @@ function Inbox({ orders, active, now, paused, soundOn, onPick, eta, onEta, busy,
                         )}
                     </>
                 ) : (
-                    <div className="flex flex-1 flex-col items-center justify-center gap-2 py-14 text-center">
-                        <p className="font-serif text-heading font-bold text-foreground">Yeni sipariş yok</p>
-                        <p className="max-w-64 text-body text-muted-foreground">
+                    <div className="flex flex-1 flex-col items-center justify-center gap-1 py-6 text-center">
+                        <p className="text-body font-semibold text-foreground">Yeni sipariş yok</p>
+                        <p className="max-w-64 text-label text-muted-foreground">
                             {paused
                                 ? 'Online sipariş durduruldu; müşteriler şu an sipariş veremez.'
                                 : `Sipariş gelince burada büyük açılır${soundOn ? ' ve ses çalar' : ''}.`}
@@ -713,7 +705,7 @@ function CountdownRing({ order, now }: { order: DeliveryOrder; now: number }) {
             </svg>
             <span className="absolute inset-0 flex flex-col items-center justify-center" aria-hidden="true">
                 <b className={cn('text-title tabular-nums', urgent && 'text-rb-red')}>{text}</b>
-                <span className="text-xs text-muted-foreground">{has ? 'yanıtla' : 'bekliyor'}</span>
+                <span className="text-label text-muted-foreground">{has ? 'yanıtla' : 'bekliyor'}</span>
             </span>
         </div>
     );
@@ -730,10 +722,10 @@ function InboxCard({ order, now, eta, onEta, busy, onAccept, onReject, onOpen }:
             <div className="flex items-center gap-4">
                 <CountdownRing order={order} now={now} />
                 <div className="min-w-0">
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-label text-muted-foreground">
                         #{order.number} · {timeOf(order.createdAt)} geldi{order.autoRejectAt ? ' · yanıtlamazsan otomatik reddedilir' : ''}
                     </p>
-                    <p className="mt-1 break-words font-serif text-heading font-bold">{order.customerName}</p>
+                    <p className="mt-1 break-words text-heading font-bold">{order.customerName}</p>
                     <a href={telUrl(order.customerPhone)} className={cn('inline-flex min-h-11 items-center gap-1.5 rounded-md text-body font-semibold tabular-nums text-rb-gold', FOCUS_DARK)}>
                         <Phone className="size-3.5" aria-hidden="true" />{order.customerPhone}
                     </a>
@@ -752,7 +744,7 @@ function InboxCard({ order, now, eta, onEta, busy, onAccept, onReject, onOpen }:
                     <span className="min-w-0 break-words">
                         {order.zoneName && <b className="text-rb-gold">{order.zoneName}</b>}
                         {order.zoneName && order.address ? ' · ' : ''}{order.address}
-                        {order.addressDirections && <span className="block text-xs text-muted-foreground">Tarif: {order.addressDirections}</span>}
+                        {order.addressDirections && <span className="block text-label text-muted-foreground">Tarif: {order.addressDirections}</span>}
                     </span>
                 </div>
             )}
@@ -763,8 +755,8 @@ function InboxCard({ order, now, eta, onEta, busy, onAccept, onReject, onOpen }:
                         <b className="w-7 shrink-0 tabular-nums text-rb-gold">{line.quantity}×</b>
                         <span className="min-w-0 flex-1 break-words">
                             {line.name}
-                            {line.selections.length > 0 && <span className="block text-xs text-muted-foreground">{line.selections.join(', ')}</span>}
-                            {line.note && <span className="block text-xs font-semibold text-rb-amber">Not: {line.note}</span>}
+                            {line.selections.length > 0 && <span className="block text-label text-muted-foreground">{line.selections.join(', ')}</span>}
+                            {line.note && <span className="block text-label font-semibold text-rb-amber">Not: {line.note}</span>}
                         </span>
                         <span className="shrink-0 text-label tabular-nums text-muted-foreground">{formatAmount(line.lineTotal)} ₺</span>
                     </li>
@@ -779,8 +771,8 @@ function InboxCard({ order, now, eta, onEta, busy, onAccept, onReject, onOpen }:
             )}
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3.5">
-                <span className="font-serif text-display font-bold tabular-nums">{formatPrice(order.total)} ₺</span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-foreground/20 px-2.5 py-1 text-xs font-semibold">
+                <span className="text-display font-bold tabular-nums">{formatPrice(order.total)} ₺</span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-foreground/20 px-2.5 py-1 text-label font-semibold">
                     <PayIcon className={cn('h-3.5 w-3.5', pay.tone)} aria-hidden="true" />
                     {pay.label}{pay.note && <span className="text-muted-foreground">· {pay.note}</span>}
                 </span>
@@ -791,7 +783,7 @@ function InboxCard({ order, now, eta, onEta, busy, onAccept, onReject, onOpen }:
                 Tüm ayrıntılar · numara engelleme
             </button>
 
-            <p id={`eta-${order.id}`} className="mt-2 text-xs font-semibold tracking-widest text-muted-foreground uppercase">Müşteriye söylenecek süre</p>
+            <p id={`eta-${order.id}`} className="mt-2 text-label font-semibold tracking-widest text-muted-foreground uppercase">Müşteriye söylenecek süre</p>
             <div className="mt-2 flex gap-1.5" role="radiogroup" aria-labelledby={`eta-${order.id}`}>
                 {etaChoicesFor(order).map(m => (
                     <button
@@ -825,7 +817,8 @@ function InboxCard({ order, now, eta, onEta, busy, onAccept, onReject, onOpen }:
 
 // ── Akış ──────────────────────────────────────────────────────────────────────────────────────
 
-// Kurye şeridi: her kurye bir kutu; durumu (boşta / yolda), üzerindeki nakit; önceki günden kalan para kırmızı.
+// Kurye şeridi: her kurye bir kutu; durumu (boşta / yolda), üzerindeki nakit; önceki günden kalan para amber bilgi notu
+// (hata değil, kasaya teslim hatırlatması).
 // Dokununca kurye kasası o kurye açık gelir.
 function CourierStrip({ couriers, onOpen }: { couriers: CourierCashSummary[]; onOpen: (id: string) => void }) {
     const sorted = [...couriers].sort((a, b) => b.outstandingCash - a.outstandingCash || a.fullName.localeCompare(b.fullName, 'tr'));
@@ -836,28 +829,27 @@ function CourierStrip({ couriers, onOpen }: { couriers: CourierCashSummary[]; on
                 const free = c.openOrderCount === 0;
                 const old = c.previousDayCash > 0;
                 return (
-                    <li key={c.userId} className="min-w-[230px] max-w-[360px] flex-1">
+                    <li key={c.userId} className="max-w-[360px] min-w-[min(230px,85vw)] flex-1">
                         <button
                             type="button"
                             onClick={() => onOpen(c.userId)}
                             aria-label={`${c.fullName} · kurye kasasını aç`}
                             className={cn(
-                                'flex min-h-14 w-full items-center gap-2.5 rounded-xl border bg-card px-3 py-2.5 text-left hover:border-muted-foreground/40',
-                                old ? 'border-rb-red/45' : 'border-border',
+                                'flex min-h-14 w-full items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5 text-left hover:border-muted-foreground/40',
                                 FOCUS
                             )}
                         >
                             <span aria-hidden="true" className={cn(
-                                'flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold',
+                                'flex size-9 shrink-0 items-center justify-center rounded-full text-label font-bold',
                                 onRoad ? 'bg-foreground text-rb-gold' : 'bg-rb-gold/25 text-foreground'
                             )}>{initials(c.fullName)}</span>
                             <span className="min-w-0 flex-1">
                                 <b className="block truncate text-body text-foreground">{c.fullName}</b>
-                                <span className={cn('block truncate text-xs', onRoad ? 'text-rb-amber' : free ? 'text-rb-green' : 'text-muted-foreground')}>{courierLoadText(c)}</span>
+                                <span className={cn('block truncate text-label', onRoad ? 'text-rb-amber' : free ? 'text-rb-green' : 'text-muted-foreground')}>{courierLoadText(c)}</span>
                             </span>
                             <span className="shrink-0 text-right">
                                 <b className="block text-body tabular-nums text-foreground">{formatPrice(c.outstandingCash)} ₺</b>
-                                <span className={cn('text-xs', old ? 'font-semibold text-rb-red' : 'text-muted-foreground')}>
+                                <span className={cn('text-label', old ? 'font-semibold text-rb-amber' : 'text-muted-foreground')}>
                                     {old ? 'önceki günden kalan' : 'kuryede nakit'}
                                 </span>
                             </span>
@@ -873,7 +865,6 @@ interface FlowLaneProps {
     laneKey: FlowLaneKey;
     label: string;
     hint?: string;
-    empty: string;
     orders: DeliveryOrder[];
     now: number;
     couriers: CourierCashSummary[];
@@ -886,66 +877,69 @@ interface FlowLaneProps {
     onOpen: (id: string) => void;
 }
 
-function FlowLane({ laneKey, label, hint, empty, orders, ...rowProps }: FlowLaneProps) {
+// Şerit başlığı: başlık + sayaç (ortak Badge, durum rengi) + kısa not. Boş şerit kutu çizmez; başlığın yanında
+// soluk "boş" yazar.
+function FlowLane({ laneKey, label, hint, orders, ...rowProps }: FlowLaneProps) {
     const headingId = `lane-${laneKey}`;
+    const empty = orders.length === 0;
     return (
         <section aria-labelledby={headingId}>
-            <div className="mx-1 mb-2 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                <span aria-hidden="true" className={cn('h-2.5 w-2.5 rounded-full', STATUS_TONE[laneKey].bar)} />
-                <h2 id={headingId} className="font-serif text-title font-bold text-foreground">{label}</h2>
-                <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-foreground/[.08] px-2 text-xs font-bold tabular-nums text-foreground" aria-label={`${orders.length} sipariş`}>
-                    {orders.length}
-                </span>
-                {hint && <span className={cn('text-xs', laneKey === 'ready' ? 'font-semibold text-rb-purple' : 'text-muted-foreground')}>{hint}</span>}
-            </div>
-            <div className="@container overflow-hidden rounded-xl border border-border bg-card">
-                {orders.length === 0 ? (
-                    <p className="px-4 py-3.5 text-body text-muted-foreground">{empty}</p>
+            <div className={cn('mx-1 flex flex-wrap items-center gap-x-2.5 gap-y-1', !empty && 'mb-2')}>
+                <h2 id={headingId} className="text-title font-bold text-foreground">{label}</h2>
+                {empty ? (
+                    <span className="text-label text-muted-foreground">boş</span>
                 ) : (
+                    <>
+                        <Badge variant={STATUS_TONE[laneKey].badge} size="lg" className="tabular-nums" aria-label={`${orders.length} sipariş`}>
+                            {orders.length}
+                        </Badge>
+                        {hint && <span className={cn('text-label', laneKey === 'ready' ? 'font-semibold text-rb-amber' : 'text-muted-foreground')}>{hint}</span>}
+                    </>
+                )}
+            </div>
+            {!empty && (
+                <div className="@container overflow-hidden rounded-xl border border-border bg-card">
                     <ul className="divide-y divide-border">
                         {orders.map(order => <FlowRow key={order.id} order={order} {...rowProps} />)}
                     </ul>
-                )}
-            </div>
+                </div>
+            )}
         </section>
     );
 }
 
-// Söz verilen saate göre süre hapı: yeşil zamanında, sarı son dakikalar, kırmızı gecikti. Söz yoksa geçen süre.
-// Süre formatMinutes ile ("2 gün 3 sa gecikti"); dar sütunda hap iki satıra kırılır, satırdan taşmaz.
+// Söz verilen saate göre süre hapı: yeşil zamanında, sarı son dakikalar, kırmızı gecikti (açık dolgu). Söz yoksa geçen
+// süre. Tek satır ve kısa ("13 gün gecikti"); söz verilen saat title ve aria-label'da.
 function TimePill({ order, now }: { order: DeliveryOrder; now: number }) {
     const lateness = deliveryLateness(order, now);
-    const base = 'inline-flex w-fit max-w-full flex-wrap items-center gap-x-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold tabular-nums';
+    const base = 'inline-flex w-fit max-w-full items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-label font-semibold tabular-nums';
     if (!lateness) {
         return (
             <span className={cn(base, 'bg-muted text-muted-foreground')} title={`Sipariş ${timeOf(order.createdAt)}`}>
-                <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                    <Clock className="size-3.5" aria-hidden="true" />{formatElapsed(order.createdAt, now)}
-                </span>
+                <Clock className="size-3.5 shrink-0" aria-hidden="true" />{formatElapsed(order.createdAt, now)}
             </span>
         );
     }
     const promised = timeOf(lateness.promisedAt.toISOString());
     const late = lateness.level === 'late';
-    const duration = formatMinutes(lateness.minutes);
+    const text = `${shortDuration(lateness.minutes)} ${late ? 'gecikti' : 'kaldı'}`;
     return (
         <span
             title={`Müşteriye söz verilen teslim saati ${promised}`}
+            aria-label={`${text} · söz verilen saat ${promised}`}
             className={cn(base, late ? 'bg-rb-red-bg text-rb-red' : lateness.level === 'soon' ? 'bg-rb-amber-bg text-rb-amber' : 'bg-rb-green-bg text-rb-green')}
         >
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                {late && <AlertTriangle className="size-3.5" aria-hidden="true" />}
-                {late ? `${duration} gecikti` : `${duration} kaldı`}
-            </span>
-            <span className="font-normal whitespace-nowrap opacity-80">· {promised}</span>
+            {late ? <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" /> : <Clock className="size-3.5 shrink-0" aria-hidden="true" />}
+            {text}
         </span>
     );
 }
 
-type FlowRowProps = Omit<FlowLaneProps, 'laneKey' | 'label' | 'hint' | 'empty' | 'orders'> & { order: DeliveryOrder };
+type FlowRowProps = Omit<FlowLaneProps, 'laneKey' | 'label' | 'hint' | 'orders'> & { order: DeliveryOrder };
 
 // Akış satırı: süre hapı · numara, müşteri, bölge ve kalem özeti (dokununca ayrıntı) · tutar ve ödeme · o adımın işi.
 // Mutfakta: kurye atanabilir (isteğe bağlı). Hazır: kuryesizse "Kuryeye ver" ana iş. Yolda: kurye ve çıkış süresi.
+// Satır düğmeleri ikincil: ekranda tek altın düğme gelen kutusundaki "Kabul et".
 // "Hazır" mutfaktan, "Yolda" ve "Teslim" kuryenin ekranından gelir; burada düğmesi yoktur.
 function FlowRow({ order, now, couriers, expandedId, onToggleExpand, pickerFor, onTogglePicker, assigning, onAssign, onOpen }: FlowRowProps) {
     const expanded = expandedId === order.id;
@@ -976,15 +970,15 @@ function FlowRow({ order, now, couriers, expandedId, onToggleExpand, pickerFor, 
     } else if (canHandOverPickup(order)) {
         // Gel al: kurye yok; müşteri gelince ödemeyi alıp "Müşteri aldı" (detayda kasa ve ödeme seçilir).
         action = (
-            <Button variant={isReady ? 'primary' : 'secondary'} className="h-11 w-full" onClick={() => onOpen(order.id)}>
+            <Button variant="secondary" className="h-11 w-full" onClick={() => onOpen(order.id)}>
                 Müşteri aldı →
             </Button>
         );
     } else if (canAssignCourier(order)) {
         action = (
             <Button
-                variant={needsCourier && !pickerOpen ? 'primary' : 'secondary'}
-                className="h-11 w-full"
+                variant="secondary"
+                className={cn('h-11 w-full', needsCourier && !pickerOpen && 'font-semibold text-foreground')}
                 onClick={() => onTogglePicker(order.id)}
                 aria-expanded={pickerOpen}
             >
@@ -1002,13 +996,13 @@ function FlowRow({ order, now, couriers, expandedId, onToggleExpand, pickerFor, 
     }
 
     return (
-        <li className={cn((needsCourier || (order.isPickup && isReady)) && 'bg-rb-purple-bg')}>
-            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2 px-4 py-3 transition-colors hover:bg-muted/40 @3xl:grid @3xl:grid-cols-[150px_minmax(0,1fr)_130px_190px]">
+        <li className={cn((needsCourier || (order.isPickup && isReady)) && 'bg-rb-green-bg')}>
+            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2 px-4 py-3.5 transition-colors hover:bg-muted/40 @3xl:grid @3xl:grid-cols-[170px_minmax(0,1fr)_150px_200px]">
                 <span className="order-1 min-w-0"><TimePill order={order} now={now} /></span>
-                <span className="order-2 ml-auto text-right text-label leading-tight @3xl:order-3 @3xl:ml-0">
-                    <b className="block text-body tabular-nums text-foreground">{formatPrice(order.total)} ₺</b>
+                <span className="order-2 ml-auto text-right text-body leading-snug @3xl:order-3 @3xl:ml-0">
+                    <b className="block text-title tabular-nums text-foreground">{formatPrice(order.total)} ₺</b>
                     <span className={cn('font-semibold', pay.tone)}>{pay.label}</span>
-                    {pay.note && <span className="block text-xs text-muted-foreground">{pay.note}</span>}
+                    {pay.note && <span className="block text-label text-muted-foreground">{pay.note}</span>}
                 </span>
                 <button
                     type="button"
@@ -1017,14 +1011,14 @@ function FlowRow({ order, now, couriers, expandedId, onToggleExpand, pickerFor, 
                     aria-controls={detailsId}
                     className={cn('order-3 min-h-11 w-full min-w-0 rounded-lg text-left @3xl:order-2', FOCUS)}
                 >
-                    <span className="block truncate text-body font-semibold text-foreground">
-                        <span className="mr-1.5 font-serif text-title font-bold tabular-nums">#{order.number}</span>
+                    <span className="block truncate text-title font-semibold text-foreground">
+                        <span className="mr-1.5 text-title font-bold tabular-nums">#{order.number}</span>
                         {order.customerName}
                         {order.isPickup
                             ? <PickupBadge className="ml-1.5" />
                             : order.zoneName && <span className="font-normal text-muted-foreground"> · {order.zoneName}</span>}
                     </span>
-                    <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                    <span className="mt-0.5 flex items-center gap-1 text-body text-muted-foreground">
                         <span className="min-w-0 truncate">{summary}</span>
                         <ChevronDown className={cn('size-3.5 shrink-0 transition-transform', expanded && 'rotate-180')} aria-hidden="true" />
                     </span>
@@ -1033,9 +1027,9 @@ function FlowRow({ order, now, couriers, expandedId, onToggleExpand, pickerFor, 
             </div>
 
             {expanded && (
-                <div id={detailsId} className="grid gap-4 px-4 pb-4 text-label motion-safe:animate-in motion-safe:fade-in @3xl:grid-cols-2 @3xl:pl-[180px]">
+                <div id={detailsId} className="grid gap-4 px-4 pb-4 text-body motion-safe:animate-in motion-safe:fade-in @3xl:grid-cols-2 @3xl:pl-[190px]">
                     <div className="min-w-0">
-                        <p className="text-xs font-semibold text-muted-foreground">{order.isPickup ? 'Teslim' : 'Adres'}</p>
+                        <p className="text-label font-semibold text-muted-foreground">{order.isPickup ? 'Teslim' : 'Adres'}</p>
                         <p className="break-words text-foreground">
                             {order.isPickup
                                 ? 'Gel al · müşteri restorandan alacak'
@@ -1052,13 +1046,13 @@ function FlowRow({ order, now, couriers, expandedId, onToggleExpand, pickerFor, 
                         )}
                     </div>
                     <div className="min-w-0">
-                        <p className="text-xs font-semibold text-muted-foreground">Ürünler · {itemCount(order)}</p>
+                        <p className="text-label font-semibold text-muted-foreground">Ürünler · {itemCount(order)}</p>
                         <ul>
                             {order.lines.map((line, i) => (
                                 <li key={i} className="break-words text-foreground">
                                     <b>{line.quantity}×</b> {line.name}
-                                    {line.selections.length > 0 && <span className="block pl-5 text-xs text-muted-foreground">{line.selections.join(', ')}</span>}
-                                    {line.note && <span className="block pl-5 text-xs font-semibold text-rb-amber">Not: {line.note}</span>}
+                                    {line.selections.length > 0 && <span className="block pl-5 text-label text-muted-foreground">{line.selections.join(', ')}</span>}
+                                    {line.note && <span className="block pl-5 text-label font-semibold text-rb-amber">Not: {line.note}</span>}
                                 </li>
                             ))}
                         </ul>
@@ -1072,8 +1066,8 @@ function FlowRow({ order, now, couriers, expandedId, onToggleExpand, pickerFor, 
             )}
 
             {pickerOpen && canAssignCourier(order) && (
-                <div className="px-4 pb-4 motion-safe:animate-in motion-safe:fade-in @3xl:pl-[180px]">
-                    <p className="mb-2 text-xs font-semibold text-muted-foreground">Kurye seç</p>
+                <div className="px-4 pb-4 motion-safe:animate-in motion-safe:fade-in @3xl:pl-[190px]">
+                    <p className="mb-2 text-label font-semibold text-muted-foreground">Kurye seç</p>
                     <div className="max-w-md">
                         <CourierPicker couriers={couriers} selectedId={order.courierUserId} disabled={assigning} onPick={id => onAssign(order, id)} />
                     </div>
@@ -1152,9 +1146,9 @@ function DeliveredRow({ order, now, onOpen }: { order: DeliveryOrder; now: numbe
         >
             <span className="flex items-center justify-between gap-2">
                 <span className="min-w-0 truncate text-body font-bold text-foreground">{orderTitle(order)}</span>
-                <span className="shrink-0 text-body font-semibold tabular-nums text-foreground">{formatPrice(amount)} ₺ <span className="text-xs font-semibold text-muted-foreground">{method}</span></span>
+                <span className="shrink-0 text-body font-semibold tabular-nums text-foreground">{formatPrice(amount)} ₺ <span className="text-label font-semibold text-muted-foreground">{method}</span></span>
             </span>
-            <span className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span className="flex flex-wrap items-center justify-between gap-2 text-label text-muted-foreground">
                 <span className="min-w-0 truncate">{timeOf(order.deliveredAt)}{order.isPickup ? ' · müşteri aldı' : order.courierName ? ` · ${order.courierName}` : ''}</span>
                 <LatenessBadge order={order} now={now} className="py-0" />
             </span>
@@ -1280,8 +1274,8 @@ function ListView({ orders, now, couriers, pickerFor, onTogglePicker, assigning,
                 </p>
             ) : (
                 <div className="overflow-hidden rounded-xl border border-border bg-card">
-                    <div className="hidden grid-cols-[minmax(0,1.6fr)_120px_90px_150px_110px_minmax(0,1fr)_minmax(0,1.2fr)] gap-3 border-b border-border px-4 py-2.5 text-label font-semibold text-muted-foreground lg:grid">
-                        <span>Sipariş</span><span>Durum</span><span>Süre</span><span>Söz</span><span className="text-right">Tutar</span><span>Kurye</span><span />
+                    <div className="hidden grid-cols-[minmax(0,2fr)_120px_170px_130px_minmax(0,1fr)_auto] gap-3 border-b border-border px-4 py-2.5 text-label font-semibold text-muted-foreground lg:grid">
+                        <span>Sipariş</span><span>Durum</span><span>Süre</span><span className="text-right">Tutar</span><span>Kurye</span><span />
                     </div>
                     <ul className="divide-y divide-border">
                         {rows.map(order => (
@@ -1333,22 +1327,30 @@ function ListRow({ order, now, couriers, pickerOpen, onTogglePicker, assigning, 
 
     return (
         <li className={cn(isNew && 'bg-rb-info-bg')}>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 lg:grid lg:grid-cols-[minmax(0,1.6fr)_120px_90px_150px_110px_minmax(0,1fr)_minmax(0,1.2fr)]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 lg:grid lg:grid-cols-[minmax(0,2fr)_120px_170px_130px_minmax(0,1fr)_auto]">
                 <button type="button" onClick={onOpen} className={cn('min-h-11 min-w-0 flex-1 rounded-md text-left lg:flex-none', FOCUS)}>
-                    <span className="block truncate font-serif text-title font-bold text-foreground">{orderTitle(order)}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{order.customerName} · {itemCount(order)} ürün</span>
+                    <span className="block truncate text-title font-bold text-foreground">{orderTitle(order)}</span>
+                    <span className="block truncate text-label text-muted-foreground">{order.customerName} · {itemCount(order)} ürün</span>
                 </button>
-                <span><span className={cn('inline-flex rounded-full px-2.5 py-1 text-xs font-semibold', pill.chip)}>{pill.label}</span></span>
-                <span className={cn('text-label tabular-nums', isNew ? cn('font-bold', urgent ? 'text-rb-red' : 'text-rb-amber') : 'text-muted-foreground')}>
-                    {isNew && order.autoRejectAt ? `ret ${countdownText(order.autoRejectAt, now)}` : formatElapsed(order.createdAt, now)}
+                <span><Badge variant={pill.badge} size="lg">{pill.label}</Badge></span>
+                {/* Süre: onay bekleyende otomatik rete kalan, sözü olanda gecikme rozeti, yoksa geçen süre. */}
+                <span className="min-w-0">
+                    {isNew && order.autoRejectAt ? (
+                        <span className={cn('text-label font-bold whitespace-nowrap tabular-nums', urgent ? 'text-rb-red' : 'text-rb-amber')}>
+                            ret {countdownText(order.autoRejectAt, now)}
+                        </span>
+                    ) : !isNew && deliveryLateness(order, now) ? (
+                        <LatenessBadge order={order} now={now} />
+                    ) : (
+                        <span className="text-label whitespace-nowrap tabular-nums text-muted-foreground">{formatElapsed(order.createdAt, now)}</span>
+                    )}
                 </span>
-                <span className="min-w-0">{isNew ? <span className="text-label text-muted-foreground">—</span> : <LatenessBadge order={order} now={now} />}</span>
-                <span className="ml-auto text-right font-serif text-title font-bold tabular-nums text-foreground lg:ml-0">
+                <span className="ml-auto text-right text-title font-bold tabular-nums text-foreground lg:ml-0">
                     {formatPrice(order.total)} ₺{' '}
                     {order.paymentPreference == null ? (
-                        <span className="font-sans text-xs font-semibold text-muted-foreground">kasada</span>
+                        <span className="font-sans text-label font-semibold text-muted-foreground">kasada</span>
                     ) : (
-                        <span className={cn('font-sans text-xs font-semibold', cash ? 'text-rb-green' : order.paymentPreference === DoorPayment.Iban ? 'text-rb-purple' : 'text-foreground')}>
+                        <span className={cn('font-sans text-label font-semibold', cash ? 'text-rb-green' : order.paymentPreference === DoorPayment.Iban ? 'text-rb-info' : 'text-foreground')}>
                             {cash ? 'nakit' : order.paymentPreference === DoorPayment.Iban ? 'IBAN' : 'kart'}
                         </span>
                     )}
