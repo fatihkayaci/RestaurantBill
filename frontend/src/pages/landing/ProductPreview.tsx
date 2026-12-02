@@ -1,24 +1,26 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Banknote, Check, CreditCard, QrCode, Timer } from "lucide-react";
 
 // Ürün ekranlarının sadeleştirilmiş, statik bir taklidi. Gerçek veriye bağlı değildir.
+// Önizleme her temada koyu çizilir; renkleri koyu temanın rb-* tonlarıyla aynıdır (C). İçerideki küçük yazılar bir ekran
+// görüntüsünün küçültülmüş hali olduğu için 12 px alt sınırının dışında tutuldu; sekme düğmeleri ölçekte.
 
 const C = {
     text: "rgba(242,237,228,0.92)",
     sub: "rgba(242,237,228,0.5)",
     faint: "rgba(242,237,228,0.08)",
     line: "rgba(255,255,255,0.08)",
-    accent: "#5C9FFF",
     green: "#45C87A",
     amber: "#E8B835",
     orange: "#F07840",
     gold: "#C8A96E",
+    bg: "#0E0B08",
 };
 
 type TabKey = "waiter" | "kitchen" | "cashier";
 
 const TABS: { key: TabKey; label: string; color: string }[] = [
-    { key: "waiter", label: "Garson", color: C.accent },
+    { key: "waiter", label: "Garson", color: C.gold },
     { key: "kitchen", label: "Mutfak", color: C.amber },
     { key: "cashier", label: "Kasa", color: C.green },
 ];
@@ -28,6 +30,18 @@ const CYCLE_MS = 4500;
 export default function ProductPreview() {
     const [active, setActive] = useState<TabKey>("waiter");
     const [paused, setPaused] = useState(false);
+    const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+    // Sekmeler ok tuşlarıyla gezilir; kullanıcı sekmeye dokununca otomatik geçiş durur.
+    const onTabKeyDown = (event: React.KeyboardEvent, index: number) => {
+        const forward = event.key === "ArrowRight";
+        const back = event.key === "ArrowLeft";
+        if (!forward && !back) return;
+        event.preventDefault();
+        const next = (index + (forward ? 1 : -1) + TABS.length) % TABS.length;
+        tabRefs.current[next]?.focus();
+        setActive(TABS[next].key);
+    };
 
     useEffect(() => {
         const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -40,10 +54,12 @@ export default function ProductPreview() {
 
     return (
         <div
-            className="rounded-2xl overflow-hidden border border-white/10 shadow-[0_32px_80px_rgba(0,0,0,0.55)]"
-            style={{ background: "#0E0B08" }}
+            className="rounded-2xl overflow-hidden border border-white/10 shadow-xl"
+            style={{ background: C.bg }}
             onMouseEnter={() => setPaused(true)}
             onMouseLeave={() => setPaused(false)}
+            onFocus={() => setPaused(true)}
+            onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false); }}
         >
             <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 border-b" style={{ borderColor: C.line }}>
                 <div className="flex gap-1.5" aria-hidden>
@@ -52,16 +68,21 @@ export default function ProductPreview() {
                     <span className="w-2.5 h-2.5 rounded-full bg-[#28C840]" />
                 </div>
                 <div className="flex gap-1" role="tablist" aria-label="Ekran önizlemesi">
-                    {TABS.map((tab) => {
+                    {TABS.map((tab, index) => {
                         const selected = tab.key === active;
                         return (
                             <button
                                 key={tab.key}
+                                ref={(el) => { tabRefs.current[index] = el; }}
+                                id={`preview-tab-${tab.key}`}
                                 type="button"
                                 role="tab"
                                 aria-selected={selected}
+                                aria-controls="preview-panel"
+                                tabIndex={selected ? 0 : -1}
                                 onClick={() => setActive(tab.key)}
-                                className="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors"
+                                onKeyDown={(e) => onTabKeyDown(e, index)}
+                                className="px-2.5 py-1 rounded-md text-xs font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50"
                                 style={{
                                     background: selected ? `${tab.color}26` : "transparent",
                                     color: selected ? tab.color : C.sub,
@@ -74,11 +95,11 @@ export default function ProductPreview() {
                 </div>
                 <div className="flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: C.green }} />
-                    <span className="text-[10px]" style={{ color: C.sub }}>Canlı</span>
+                    <span className="text-xs" style={{ color: C.sub }}>Canlı</span>
                 </div>
             </div>
 
-            <div className="h-80 sm:h-84 p-3 overflow-hidden" role="tabpanel">
+            <div id="preview-panel" className="h-80 sm:h-84 p-3 overflow-hidden" role="tabpanel" aria-labelledby={`preview-tab-${active}`}>
                 <div key={active} className="h-full animate-in fade-in duration-500">
                     {active === "waiter" && <WaiterMock />}
                     {active === "kitchen" && <KitchenMock />}
@@ -149,7 +170,7 @@ function KitchenMock() {
                     <span
                         key={f}
                         className="shrink-0 rounded-full px-2.5 py-1 text-[9px] font-semibold"
-                        style={{ background: i === 0 ? C.accent : C.faint, color: i === 0 ? "#0E0B08" : C.sub }}
+                        style={{ background: i === 0 ? C.text : C.faint, color: i === 0 ? C.bg : C.sub }}
                     >
                         {f}
                     </span>
@@ -250,7 +271,7 @@ function CashierMock() {
                         <Icon size={13} />{label}
                     </div>
                 ))}
-                <div className="mt-auto rounded-lg py-2.5 text-center text-[11px] font-bold" style={{ background: C.green, color: "#0E0B08" }}>
+                <div className="mt-auto rounded-lg py-2.5 text-center text-[11px] font-bold" style={{ background: C.gold, color: C.bg }}>
                     Ödemeyi Al
                 </div>
             </div>

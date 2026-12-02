@@ -16,10 +16,10 @@ export default function LegalPageLayout({ title, updatedAt, children }: LegalPag
             <main className="flex-1 px-6 md:px-15 py-16 md:py-20">
                 <div className="max-w-165 mx-auto flex flex-col gap-8">
                     <div className="flex flex-col gap-2 border-b border-border pb-6">
-                        <h1 className="font-serif text-3xl md:text-[42px] font-bold leading-tight">{title}</h1>
-                        <p className="text-xs text-rb-text-muted">Son güncelleme: {updatedAt}</p>
+                        <h1 className="font-serif text-display md:text-hero font-bold">{title}</h1>
+                        <p className="text-xs text-muted-foreground">Son güncelleme: {updatedAt}</p>
                     </div>
-                    <div className="flex flex-col gap-8 text-[14px] leading-relaxed text-[#4a3f33] dark:text-[#cfc4b4]">
+                    <div className="flex flex-col gap-8 text-body text-foreground/85">
                         {children}
                     </div>
                 </div>
@@ -33,7 +33,7 @@ export default function LegalPageLayout({ title, updatedAt, children }: LegalPag
 export function LegalSection({ heading, children }: { heading: string; children: ReactNode }) {
     return (
         <section className="flex flex-col gap-3">
-            <h2 className="font-serif text-xl font-bold text-foreground">{heading}</h2>
+            <h2 className="font-serif text-title font-bold text-foreground">{heading}</h2>
             <div className="flex flex-col gap-3">{children}</div>
         </section>
     );
