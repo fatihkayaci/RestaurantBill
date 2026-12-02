@@ -216,6 +216,13 @@ export interface PublicCategory {
     availableNow?: boolean;
     /** "12:00'ye kadar", "18:00'den itibaren", "Hafta içi 08:00–12:00"; pencere yoksa boş. */
     availabilityLabel?: string;
+    /**
+     * Kategorinin kendi kapak görseli (tam CDN adresi); boş ya da eski sunucuda yok: kapak olarak fotoğraflı ilk ürün
+     * kullanılır (site/siteMedia.ts categoryCover).
+     */
+    imageUrl?: string;
+    /** Kapak görseli hazır görsel kütüphanesinden: "Temsili görsel" etiketi. */
+    isStockImage?: boolean;
     products: PublicProduct[];
 }
 

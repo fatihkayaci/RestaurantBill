@@ -32,6 +32,7 @@ import { getApiErrorMessage } from '@/lib/apiError';
 import { SortModeButton } from '@/components/dnd/SortMode';
 import MenuOrderPanel from './components/MenuOrderPanel';
 import CategoryAvailabilityModal from './components/CategoryAvailabilityModal';
+import CategoryEditorModal from './components/CategoryEditorModal';
 import { ALLERGENS, DIET_TAGS, flagsToLabel, toggleFlag, type DietaryOption } from '@/features/products/dietaryTags';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import SetMenusPage from './SetMenusPage';
@@ -114,10 +115,8 @@ function ProductsTab({ tabs }: { tabs: ReactNode }) {
     const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
     const [productDeleteError, setProductDeleteError] = useState<string | null>(null);
 
-    const [isAddingCategory, setIsAddingCategory] = useState(false);
-    const [editCategory, setEditCategory] = useState<Category | null>(null);
-    const [newCategoryName, setNewCategoryName] = useState('');
-    const [savingCategory, setSavingCategory] = useState(false);
+    // Kategori ekle/düzenle penceresi (ad + kapak görseli); category null: yeni kategori.
+    const [categoryEditor, setCategoryEditor] = useState<{ category: Category | null } | null>(null);
     const [categoryDeleteTargetId, setCategoryDeleteTargetId] = useState<string | null>(null);
     const [categoryDeleteError, setCategoryDeleteError] = useState<string | null>(null);
 
@@ -326,17 +325,9 @@ function ProductsTab({ tabs }: { tabs: ReactNode }) {
 
     const branchTaxRate = categories.find(c => c.taxRate === null)?.effectiveTaxRate ?? null;
 
-    const startEditCategory = (category: Category) => {
-        setIsAddingCategory(false);
-        setEditCategory(category);
-        setNewCategoryName(category.name);
-    };
+    const startEditCategory = (category: Category) => setCategoryEditor({ category });
 
-    const startAddCategory = () => {
-        setEditCategory(null);
-        setNewCategoryName('');
-        setIsAddingCategory(true);
-    };
+    const startAddCategory = () => setCategoryEditor({ category: null });
 
     // Hazır kategori çipleri (boş durum ve "Önerilenler" satırı): tek tıkla kategori oluşturur.
     const quickAddCategory = async (name: string) => {
@@ -348,37 +339,6 @@ function ProductsTab({ tabs }: { tabs: ReactNode }) {
             if (axios.isAxiosError(err)) {
                 toast.error(err.response?.data?.error ?? err.response?.data?.message ?? 'Kategori eklenemedi.');
             }
-        }
-    };
-
-    const cancelCategoryEdit = () => {
-        setIsAddingCategory(false);
-        setEditCategory(null);
-        setNewCategoryName('');
-    };
-
-    const handleSaveCategory = async () => {
-        if (!newCategoryName.trim()) {
-            toast.error('Kategori adı boş olamaz.');
-            return;
-        }
-
-        setSavingCategory(true);
-        try {
-            if (editCategory) {
-                await categoryService.updateCategory({ ...editCategory, name: newCategoryName.trim() });
-            } else {
-                await categoryService.createCategory(newCategoryName.trim(), null);
-            }
-            const updated = await categoryService.getCategories();
-            setCategories(updated);
-            cancelCategoryEdit();
-        } catch (err: unknown) {
-            if (axios.isAxiosError(err)) {
-                toast.error(err.response?.data?.error ?? err.response?.data?.message ?? 'Kategori kaydedilemedi.');
-            }
-        } finally {
-            setSavingCategory(false);
         }
     };
 
@@ -644,73 +604,57 @@ function ProductsTab({ tabs }: { tabs: ReactNode }) {
                     Tümü
                 </Chip>
                 {categoryCounts.map(({ category: cat, count }) => (
-                    editCategory?.id === cat.id ? (
-                        <CategoryNameEditor
-                            key={cat.id}
-                            value={newCategoryName}
-                            onChange={setNewCategoryName}
-                            onSave={handleSaveCategory}
-                            onCancel={cancelCategoryEdit}
-                            saving={savingCategory}
-                            label={`${cat.name} kategorisinin yeni adı`}
-                        />
-                    ) : (
-                        // Çip + düzenle/sil: görünüm Chip ile aynı (chipVariants), içinde üç ayrı düğme.
-                        <div
-                            key={cat.id}
-                            className={cn(chipVariants({ selected: selectedCategory === cat.id }), "gap-0.5 pr-0.5 pl-0")}
+                    // Çip + düzenle/sil: görünüm Chip ile aynı (chipVariants), içinde üç ayrı düğme.
+                    <div
+                        key={cat.id}
+                        className={cn(chipVariants({ selected: selectedCategory === cat.id }), "gap-0.5 pr-0.5 pl-0")}
+                    >
+                        <button
+                            type="button"
+                            aria-pressed={selectedCategory === cat.id}
+                            onClick={() => setSelectedCategory(cat.id)}
+                            className="flex h-full items-center gap-1.5 rounded-full pl-3.5 pr-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                         >
-                            <button
-                                type="button"
-                                aria-pressed={selectedCategory === cat.id}
-                                onClick={() => setSelectedCategory(cat.id)}
-                                className="flex h-full items-center gap-1.5 rounded-full pl-3.5 pr-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-                            >
-                                {cat.name}
-                                <span className={cn("tabular-nums", selectedCategory === cat.id ? "opacity-75" : "text-muted-foreground")}>{count}</span>
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => startEditCategory(cat)}
-                                aria-label={`${cat.name} kategorisini düzenle`}
-                                className={cn(
-                                    "flex size-8 items-center justify-center rounded-full outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
-                                    selectedCategory === cat.id ? "hover:bg-background/20" : "hover:bg-muted"
-                                )}
-                            >
-                                <Pencil className="size-3.5" aria-hidden="true" />
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setCategoryDeleteTargetId(cat.id)}
-                                aria-label={`${cat.name} kategorisini sil`}
-                                className={cn(
-                                    "flex size-8 items-center justify-center rounded-full outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
-                                    selectedCategory === cat.id ? "hover:bg-background/20" : "hover:bg-muted"
-                                )}
-                            >
-                                <Trash2 className="size-3.5" aria-hidden="true" />
-                            </button>
-                        </div>
-                    )
+                            {cat.name}
+                            <span className={cn("tabular-nums", selectedCategory === cat.id ? "opacity-75" : "text-muted-foreground")}>{count}</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => startEditCategory(cat)}
+                            aria-label={`${cat.name} kategorisini düzenle`}
+                            className={cn(
+                                "flex size-8 items-center justify-center rounded-full outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+                                selectedCategory === cat.id ? "hover:bg-background/20" : "hover:bg-muted"
+                            )}
+                        >
+                            <Pencil className="size-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setCategoryDeleteTargetId(cat.id)}
+                            aria-label={`${cat.name} kategorisini sil`}
+                            className={cn(
+                                "flex size-8 items-center justify-center rounded-full outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+                                selectedCategory === cat.id ? "hover:bg-background/20" : "hover:bg-muted"
+                            )}
+                        >
+                            <Trash2 className="size-3.5" aria-hidden="true" />
+                        </button>
+                    </div>
                 ))}
-                {isAddingCategory ? (
-                    <CategoryNameEditor
-                        value={newCategoryName}
-                        onChange={setNewCategoryName}
-                        onSave={handleSaveCategory}
-                        onCancel={cancelCategoryEdit}
-                        saving={savingCategory}
-                        label="Yeni kategori adı"
-                        placeholder="Kategori adı..."
-                    />
-                ) : (
-                    <Chip onClick={startAddCategory} className="border-dashed">
-                        <Plus aria-hidden="true" />
-                        Kategori Ekle
-                    </Chip>
-                )}
+                <Chip onClick={startAddCategory} className="border-dashed">
+                    <Plus aria-hidden="true" />
+                    Kategori Ekle
+                </Chip>
             </div>}
+
+            {categoryEditor && (
+                <CategoryEditorModal
+                    category={categoryEditor.category}
+                    onClose={() => setCategoryEditor(null)}
+                    onSaved={setCategories}
+                />
+            )}
 
             {categories.length > 0 && (
                 <SuggestedChips
@@ -1168,47 +1112,5 @@ function DietaryChips({ legend, hint, options, value, onChange }: {
             </div>
             {selected && <p className="text-xs text-muted-foreground">Seçili: {selected}</p>}
         </FieldGroup>
-    );
-}
-
-// Kategori çip satırında ad düzenleme/ekleme: Enter kaydeder, Escape vazgeçer.
-function CategoryNameEditor({ value, onChange, onSave, onCancel, saving, label, placeholder }: {
-    value: string;
-    onChange: (value: string) => void;
-    onSave: () => void;
-    onCancel: () => void;
-    saving: boolean;
-    label: string;
-    placeholder?: string;
-}) {
-    return (
-        <div className="flex items-center gap-1">
-            <Input
-                size="sm"
-                autoFocus
-                aria-label={label}
-                placeholder={placeholder}
-                value={value}
-                onChange={e => onChange(e.target.value)}
-                onKeyDown={e => {
-                    if (e.key === 'Enter') onSave();
-                    if (e.key === 'Escape') onCancel();
-                }}
-                className="w-40 rounded-full px-4"
-            />
-            <Button
-                variant="ghost"
-                size="icon"
-                onClick={onSave}
-                loading={saving}
-                aria-label="Kategoriyi kaydet"
-                className="rounded-full text-rb-green hover:bg-rb-green-bg hover:text-rb-green"
-            >
-                {!saving && <Check aria-hidden="true" />}
-            </Button>
-            <Button variant="ghost" size="icon" onClick={onCancel} aria-label="Vazgeç" className="rounded-full text-muted-foreground">
-                <X aria-hidden="true" />
-            </Button>
-        </div>
     );
 }

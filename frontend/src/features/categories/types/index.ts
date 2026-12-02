@@ -15,6 +15,10 @@ export interface Category {
     availableNow?: boolean;
     /** "12:00'ye kadar", "Hafta içi 08:00–12:00"; pencere yoksa boş. */
     availabilityLabel?: string;
+    /** Kapak görselinin tam CDN adresi; yoksa boş. Eski sunucu: yok. */
+    imageUrl?: string;
+    /** Görsel hazır görsel kütüphanesinden. */
+    isStockImage?: boolean;
 }
 
 /** Kategori formundaki servis penceresi; üçü de boş: "Her zaman". */

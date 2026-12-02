@@ -11,6 +11,7 @@ import { fullAddress, restaurantName, weekSchedule } from '../../useSite';
 import { AddCard, EditableBlock, EditableText, EmptySlot, ListCard } from '../../siteEdit';
 import { SITE_LIMITS, editExternal, useSiteEdit } from '../../siteEditContext';
 import { featuredProducts, filledCategories } from '../../homeSections';
+import { categoryCover } from '../../siteMedia';
 import {
     ArrowGlyph, ClockGlyph, DirectionsGlyph, InstagramGlyph, LeafSprig, MinusGlyph, PhoneGlyph, PinGlyph, PlusGlyph, SpIcon, StarGlyph,
     WhatsAppGlyph, CalendarGlyph,
@@ -35,7 +36,7 @@ export function CategoriesSection({ site, overlap }: { site: PublicSite; overlap
     if (all.length === 0) return null;
     const more = all.length > CATEGORY_MAX;
     const cats = more ? all.slice(0, CATEGORY_MAX - 1) : all;
-    const photoOf = (id: string) => all.find(c => c.id === id)?.products.find(p => p.imageUrl)?.imageUrl ?? '';
+    const photoOf = (id: string) => categoryCover(all.find(c => c.id === id));
     const withPhotos = cats.some(c => photoOf(c.id));
     const cell = 'w-[148px] shrink-0 snap-start sm:w-[170px] lg:w-auto';
     const card = cn(spCard, 'group flex h-full flex-col overflow-hidden text-[var(--site-text)] no-underline transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--site-border-strong)] motion-reduce:hover:translate-y-0');
