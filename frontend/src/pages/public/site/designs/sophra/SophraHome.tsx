@@ -1,20 +1,18 @@
 import { Fragment, type ReactNode } from 'react';
-import { canReserveOnline, type PublicSite } from '@/features/customerSite/types';
+import type { PublicSite } from '@/features/customerSite/types';
 import { cn } from '@/lib/utils';
 import { MyReservations } from '../../SiteChrome';
 import { SitePage } from '../../SiteFrame';
-import type { MobileAction } from '../../siteActions';
 import { useSiteEdit } from '../../siteEditContext';
 import {
     HOME_SECTION_INFO, featuredProducts, filledCategories, homeSectionHasContent, resolveHomeSections, type HomeSectionKey,
 } from '../../homeSections';
 import type { DesignHomeProps } from '../registry';
 import { SophraHero } from './SophraHero';
-import { CalendarGlyph, MenuGlyph, PhoneGlyph } from './SophraIcons';
+import { mobileActions } from './sophraActions';
 import { AboutSection, CategoriesSection, ContactSection, FeaturedSection, FeaturesSection, GallerySection, ReviewsSection } from './SophraSections';
 import { SOPHRA_CSS, spWrap } from './sophraParts';
 import { TeamSection } from './SophraTeam';
-import { telHref } from '../../siteTheme';
 
 // Sophra ana sayfası (varsayılan tasarım). Kapak sabit en üstte; ardından restoranın sıraladığı ve açtığı bölümler
 // (homeSections: kategoriler, öne çıkanlar, hakkımızda, ekip (varsayılanı kapalı), değerler ve olanaklar, galeri + Instagram, puan ve yorumlar,
@@ -53,16 +51,6 @@ export default function SophraHome({ site, mine }: DesignHomeProps) {
             </main>
         </SitePage>
     );
-}
-
-/** Telefonun alt çubuğu: Ara, Menü; rezervasyon açıksa ana düğme "Rezervasyon" (değilse Menü ana düğme). */
-function mobileActions(site: PublicSite): MobileAction[] {
-    const actions: MobileAction[] = [];
-    const reserve = canReserveOnline(site);
-    if (site.phone) actions.push({ key: 'ara', label: 'Ara', icon: <PhoneGlyph className="h-[18px] w-[18px]" />, href: telHref(site.phone) });
-    actions.push({ key: 'menu', label: 'Menü', icon: <MenuGlyph className="h-[18px] w-[18px]" />, to: '/menu', primary: !reserve });
-    if (reserve) actions.push({ key: 'rez', label: 'Rezervasyon', icon: <CalendarGlyph className="h-[18px] w-[18px]" />, to: '/rezervasyon', primary: true });
-    return actions;
 }
 
 // ── Düzenleyicide bölümün yeri ──────────────────────────────────────────────────────────────────

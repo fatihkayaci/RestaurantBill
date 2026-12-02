@@ -30,6 +30,10 @@ import EsnafReservation from './esnaf/EsnafReservation';
 import { EsnafFooter, EsnafHeader } from './esnaf/EsnafFrame';
 import SophraHome from './sophra/SophraHome';
 import SophraMenu from './sophra/SophraMenu';
+import SophraAbout from './sophra/SophraAbout';
+import SophraContact from './sophra/SophraContact';
+import SophraVenue from './sophra/SophraVenue';
+import SophraReservation from './sophra/SophraReservation';
 import { SophraFooter, SophraHeader } from './sophra/SophraFrame';
 
 // Tasarım kaydı: bir tasarımın KENDİ düzeni (sayfa bileşenleri, üst menü, alt bilgi, akış giydirmesi) tek yerde.
@@ -63,14 +67,16 @@ export interface SiteDesignLayout extends SiteDesignTraits {
     flowCss?: string;
 }
 
-type LayoutParts = Omit<SiteDesignLayout, keyof SiteDesignTraits>;
+export type LayoutParts = Omit<SiteDesignLayout, keyof SiteDesignTraits>;
 
 // Değerler fonksiyonla döner: sayfa bileşenleri de bu dosyanın içe aktardıklarını (SiteFrame…) kullandığından modüller
 // döngülüdür; kayıt ilk çizimde okunur, yükleme sırasında değil.
 const LAYOUTS: Partial<Record<SiteDesignKey, () => LayoutParts>> = {
-    // Varsayılan tasarım: ana sayfa, menü (online sipariş dahil; /siparis buraya yönlenir) ve çerçeve kendine özgü;
-    // Hakkımızda, Mekân, İletişim, Rezervasyon ortak sayfalar (renkler Sophra paletinden).
-    sophra: () => ({ Home: SophraHome, Menu: SophraMenu, Header: SophraHeader, Footer: SophraFooter }),
+    // Varsayılan tasarım: bütün sayfalar kendine özgü (menü online siparişi de alır; /siparis buraya yönlenir).
+    sophra: () => ({
+        Home: SophraHome, Menu: SophraMenu, About: SophraAbout, Contact: SophraContact, Venue: SophraVenue, Reservation: SophraReservation,
+        Header: SophraHeader, Footer: SophraFooter,
+    }),
     elit: () => ({
         Home: EliteHome, Menu: EliteMenu, About: EliteAbout, Contact: EliteContact, Venue: EliteVenue,
         Header: EliteHeader, Footer: EliteFooter, flowCss: ELITE_CSS + ELITE_FLOW_CSS,
