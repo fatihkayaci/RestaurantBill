@@ -1,181 +1,383 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { QRCodeCanvas } from "qrcode.react";
-import { Link } from "react-router-dom";
-import { ArrowRight, Lock, MapPin, Phone, Settings, User } from "lucide-react";
-import { getSession } from "@/lib/auth";
 import { toast } from "sonner";
+import { AlertTriangle, ExternalLink, Lock } from "lucide-react";
+import { getSession } from "@/lib/auth";
 import { branchService } from "@/features/branches/api/branchService";
+import { branchSiteInfoService, type BranchSiteInfo } from "@/features/branches/api/branchSiteInfoService";
+import { companyService } from "@/features/companies/api/companyService";
 import type { Branch } from "@/features/branches/types";
+import { isSingleBranchOwner, useMyBranches } from "@/features/branches/useMyBranches";
 import { downloadCanvasPng, staffLoginHost, staffLoginUrl } from "@/lib/loginAddress";
-import { formatTL } from '@/lib/format';
+import { getApiErrorMessage } from "@/lib/apiError";
+import { inputClass } from "@/lib/formStyles";
+import { slugify } from "@/lib/slug";
+import { ROOT_DOMAIN } from "@/lib/tenant";
+import { isValidEmail, isValidPhone } from "@/lib/validators";
+import { cn } from "@/lib/utils";
+import { SettingsSkeleton } from "./SettingsFields";
+import { timeOptions } from "./hoursTime";
+import SettingsSaveBar from "./SettingsSaveBar";
+import { useSettingsDirty } from "./settingsTabs";
 
-const infoRowClass = "flex items-center justify-between text-sm py-2 border-b border-border last:border-0";
-const labelClass = "text-muted-foreground";
-const valueClass = "text-foreground font-medium text-right";
+// Ayarlar → Restoranım: restoranla ilgili temel bilgilerin hepsi tek formda, tek Kaydet'le.
+// Kaynaklar ayrı: şube bilgileri (Şubeler'deki aynı uç, yalnız sahip), gün sonu (sahip + yönetici), WhatsApp ve
+// "nasıl gelinir" (site-info), marka adı ve site adresi (şirket geneli, yalnız sahip). Kaydet yalnızca değişen parçaları
+// gönderir. Yönetici şube bilgilerini ve şirket alanlarını göremez/değiştiremez; görür ama kilitli.
 
-interface InfoRow {
-    label: string;
-    value?: string;
+interface Draft {
+    brandName: string;
+    slug: string;
+    branchName: string;
+    managerName: string;
+    phone: string;
+    email: string;
+    city: string;
+    district: string;
+    openAddress: string;
+    taxRate: string;
+    whatsapp: string;
+    directions: string;
+    dayEndTime: string;
+    timeZoneId: string;
 }
 
-function InfoCard({ icon: Icon, title, rows }: { icon: typeof User; title: string; rows: InfoRow[] }) {
+interface Loaded {
+    branch: Branch;
+    siteInfo: BranchSiteInfo;
+    companyId: string | null;
+    draft: Draft;
+}
+
+// Sınırlar SiteInfoTab ile aynı (backend Branch / SiteContent).
+const LIMITS = { whatsapp: 20, directions: 200 } as const;
+
+const toDraft = (branch: Branch, siteInfo: BranchSiteInfo, company: { name: string; slug: string } | null): Draft => ({
+    brandName: company?.name ?? '',
+    slug: company?.slug ?? branch.slug ?? '',
+    branchName: branch.branchName ?? '',
+    managerName: branch.managerName ?? '',
+    phone: branch.number ?? '',
+    email: branch.email ?? '',
+    city: branch.city ?? '',
+    district: branch.district ?? '',
+    openAddress: branch.openAddress ?? '',
+    taxRate: String(branch.taxRate ?? ''),
+    whatsapp: siteInfo.whatsappPhone ?? '',
+    directions: siteInfo.directionsNote ?? '',
+    dayEndTime: branch.dayEndTime?.slice(0, 5) || '00:00',
+    timeZoneId: branch.timeZoneId || 'Europe/Istanbul',
+});
+
+const BRANCH_KEYS = ['branchName', 'managerName', 'phone', 'email', 'city', 'district', 'openAddress', 'taxRate'] as const;
+const changed = (a: Draft, b: Draft, keys: readonly (keyof Draft)[]) => keys.some(k => a[k] !== b[k]);
+
+function Card({ title, description, children, className }: { title: string; description?: string; children: ReactNode; className?: string }) {
     return (
-        <div className="rounded-xl border border-border bg-card p-5">
-            <div className="flex items-center gap-1.5 mb-2">
-                <Icon className="w-3.5 h-3.5 text-muted-foreground" />
-                <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-widest">{title}</h2>
-            </div>
-            <div>
-                {rows.map(row => (
-                    <div key={row.label} className={infoRowClass}>
-                        <span className={labelClass}>{row.label}</span>
-                        <span className={valueClass}>{row.value || "—"}</span>
-                    </div>
-                ))}
-            </div>
+        <section className={cn("rounded-2xl border border-border bg-card p-4 sm:p-5", className)}>
+            <h3 className="text-base font-semibold text-foreground">{title}</h3>
+            {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
+            <div className="mt-4 grid gap-4">{children}</div>
+        </section>
+    );
+}
+
+function Field({ id, label, hint, error, children }: { id: string; label: string; hint?: string; error?: string; children: ReactNode }) {
+    return (
+        <div className="flex min-w-0 flex-col gap-1.5">
+            <label htmlFor={id} className="text-sm font-semibold text-foreground">{label}</label>
+            {children}
+            {error ? <span id={`${id}-hata`} className="text-xs text-destructive">{error}</span>
+                : hint && <span className="text-xs text-muted-foreground">{hint}</span>}
         </div>
     );
 }
 
-// Ayarlar → Restoran: şube bilgileri (salt okunur; Owner Şubeler sayfasından düzenler) ve personel giriş QR'ı.
 export default function RestaurantInfoTab() {
-    const [branch, setBranch] = useState<Branch | null>(null);
-    const [loading, setLoading] = useState(true);
     const isOwner = getSession()?.role === 'Owner';
+    const singleBranch = isSingleBranchOwner(getSession()?.role, useMyBranches());
+    const [loaded, setLoaded] = useState<Loaded | null>(null);
+    const [draft, setDraft] = useState<Draft | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [errors, setErrors] = useState<Partial<Record<keyof Draft, string>>>({});
+    const [saving, setSaving] = useState(false);
     const qrRef = useRef<HTMLCanvasElement>(null);
 
-    useEffect(() => {
-        branchService.getMyBranch()
-            .then(setBranch)
-            .catch(console.error)
-            .finally(() => setLoading(false));
-    }, []);
-
-    const branchLocation = branch ? [branch.district, branch.city].filter(Boolean).join(', ') : '';
-    const restaurantUrl = branch?.slug ? staffLoginUrl(branch.slug) : "";
-
-    const handleCopyLink = async () => {
+    const load = useCallback(async () => {
         try {
-            await navigator.clipboard.writeText(restaurantUrl);
+            const [branch, siteInfo, company] = await Promise.all([
+                branchService.getMyBranch(),
+                branchSiteInfoService.get(),
+                isOwner ? companyService.getMyCompany() : Promise.resolve(null),
+            ]);
+            const next = toDraft(branch, siteInfo, company);
+            setLoaded({ branch, siteInfo, companyId: company?.id ?? null, draft: next });
+            setDraft(next);
+            setErrors({});
+            setLoadError(null);
+        } catch (err) {
+            setLoadError(getApiErrorMessage(err, 'Restoran bilgileri yüklenemedi.'));
+        }
+    }, [isOwner]);
+
+    useEffect(() => { load(); }, [load]);
+
+    const dirty = !!loaded && !!draft && JSON.stringify(loaded.draft) !== JSON.stringify(draft);
+    useSettingsDirty('restoran', dirty);
+
+    const set = (patch: Partial<Draft>) => {
+        setDraft(d => (d ? { ...d, ...patch } : d));
+        setErrors(e => {
+            const next = { ...e };
+            (Object.keys(patch) as (keyof Draft)[]).forEach(k => delete next[k]);
+            return next;
+        });
+    };
+
+    const validate = (d: Draft): Partial<Record<keyof Draft, string>> => {
+        const e: Partial<Record<keyof Draft, string>> = {};
+        if (isOwner) {
+            if (!d.brandName.trim()) e.brandName = 'Marka adı boş bırakılamaz.';
+            if (!slugify(d.slug)) e.slug = 'Geçerli bir adres girin.';
+            if (!d.branchName.trim()) e.branchName = 'Şube adı boş bırakılamaz.';
+            if (!isValidPhone(d.phone)) e.phone = 'Geçerli bir telefon numarası girin.';
+            if (!isValidEmail(d.email)) e.email = 'Geçerli bir e-posta girin.';
+            const tax = Number(d.taxRate);
+            if (d.taxRate.trim() === '' || Number.isNaN(tax) || tax < 0 || tax > 100) e.taxRate = 'KDV oranı 0 ile 100 arasında olmalı.';
+        }
+        return e;
+    };
+
+    const save = async () => {
+        if (!loaded || !draft) return;
+        const found = validate(draft);
+        setErrors(found);
+        if (Object.keys(found).length > 0) {
+            toast.error('Bazı alanlar hatalı; kırmızı yazılara bakın.');
+            return;
+        }
+
+        const before = loaded.draft;
+        const failures: string[] = [];
+        const run = async (fallback: string, job: () => Promise<unknown>) => {
+            try { await job(); } catch (err) { failures.push(getApiErrorMessage(err, fallback)); }
+        };
+
+        setSaving(true);
+        if (isOwner && changed(before, draft, BRANCH_KEYS)) {
+            await run('Şube bilgileri kaydedilemedi.', () => branchService.updateBranch(loaded.branch.id, {
+                name: draft.branchName.trim(),
+                managerName: draft.managerName.trim(),
+                phoneNumber: draft.phone.trim(),
+                email: draft.email.trim(),
+                city: draft.city.trim(),
+                district: draft.district.trim(),
+                openAddress: draft.openAddress.trim(),
+                taxRate: draft.taxRate,
+            }));
+        }
+        if (changed(before, draft, ['dayEndTime', 'timeZoneId'])) {
+            await run('Gün sonu ayarları kaydedilemedi.', () =>
+                branchService.updateDayEndSettings(loaded.branch.id, `${draft.dayEndTime}:00`, draft.timeZoneId));
+        }
+        if (changed(before, draft, ['whatsapp', 'directions'])) {
+            await run('WhatsApp ve tarif bilgisi kaydedilemedi.', () => branchSiteInfoService.update({
+                ...loaded.siteInfo,
+                whatsappPhone: draft.whatsapp.trim(),
+                directionsNote: draft.directions.trim(),
+            }));
+        }
+        if (isOwner && draft.brandName !== before.brandName) {
+            await run('Marka adı kaydedilemedi.', () => companyService.updateCompany({ name: draft.brandName.trim() }));
+        }
+        if (isOwner && loaded.companyId && slugify(draft.slug) !== before.slug) {
+            await run('Site adresi kaydedilemedi.', () => companyService.setBranchSlug(loaded.companyId!, slugify(draft.slug)));
+        }
+        setSaving(false);
+
+        if (failures.length > 0) {
+            failures.forEach(msg => toast.error(msg));
+        } else {
+            toast.success('Restoran bilgileri kaydedildi.');
+        }
+        // Başarılı parçalar sunucudan taze gelsin; başarısız olanlarda taslak korunur.
+        if (failures.length === 0) await load();
+    };
+
+    if (loadError) {
+        return (
+            <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-rb-red/30 bg-rb-red-bg px-4 py-3">
+                <p className="text-sm text-foreground">{loadError}</p>
+                <button type="button" onClick={load} className="h-10 rounded-lg border border-border bg-card px-4 text-sm font-semibold">Tekrar dene</button>
+            </div>
+        );
+    }
+    if (!loaded || !draft) return <SettingsSkeleton />;
+
+    const cleanSlug = slugify(draft.slug);
+    const slugChanged = isOwner && cleanSlug !== loaded.draft.slug;
+    const savedSlug = loaded.draft.slug;
+    const staffUrl = savedSlug ? staffLoginUrl(savedSlug) : '';
+    const lockBranch = !isOwner;
+    const fieldInput = (key: keyof Draft, extra?: string) => cn(inputClass, errors[key] && 'border-destructive', lockBranch && BRANCH_KEYS.includes(key as typeof BRANCH_KEYS[number]) && 'opacity-70', extra);
+    const describedBy = (key: keyof Draft) => (errors[key] ? `${key}-hata` : undefined);
+
+    const copyLink = async () => {
+        try {
+            await navigator.clipboard.writeText(staffUrl);
             toast.success('Bağlantı kopyalandı.');
         } catch {
             toast.error('Bağlantı kopyalanamadı.');
         }
     };
 
-    const handleDownloadPng = () => downloadCanvasPng(qrRef.current, `${branch?.slug || 'restoran'}-qr.png`);
-
     return (
-        <div className="space-y-4">
-            {/* Restaurant Header Card */}
-            <div className="rounded-2xl bg-sidebar p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-full border-2 border-rb-amber flex items-center justify-center shrink-0">
-                        <div className="w-3.5 h-3.5 rounded-full border-2 border-rb-amber" />
-                    </div>
-                    <div>
-                        <div className="flex items-center gap-2">
-                            <p className="text-sidebar-foreground font-serif font-bold text-base leading-tight">
-                                {branch?.branchName || (loading ? "Yükleniyor..." : "—")}
-                            </p>
-                            {branch && (
-                                <span className="text-xs font-bold tracking-widest uppercase px-2 py-0.5 rounded bg-rb-green-bg text-rb-green">
-                                    Aktif
-                                </span>
-                            )}
-                        </div>
-                        <p className="text-sidebar-foreground/60 text-xs mt-0.5">{branchLocation || "—"}</p>
-                    </div>
-                </div>
-
-                <div className="flex items-center gap-6 sm:gap-8 sm:border-l sm:border-white/10 sm:pl-6">
-                    <div className="text-center">
-                        <p className="font-serif text-xl font-bold text-sidebar-foreground tabular-nums">{branch?.tableCount ?? "—"}</p>
-                        <p className="text-xs uppercase tracking-widest text-sidebar-foreground/60 mt-0.5">Masa</p>
-                    </div>
-                    <div className="text-center border-l border-white/10 pl-6 sm:pl-8">
-                        <p className="font-serif text-xl font-bold text-sidebar-foreground tabular-nums">{branch?.staffCount ?? "—"}</p>
-                        <p className="text-xs uppercase tracking-widest text-sidebar-foreground/60 mt-0.5">Çalışan</p>
-                    </div>
-                    <div className="text-center border-l border-white/10 pl-6 sm:pl-8">
-                        <p className="font-serif text-xl font-bold text-sidebar-foreground tabular-nums">{branch ? formatTL(branch.revenue) : "—"}</p>
-                        <p className="text-xs uppercase tracking-widest text-sidebar-foreground/60 mt-0.5">Toplam Ciro</p>
-                    </div>
-                </div>
-            </div>
-
-            {isOwner ? (
-                <div className="rounded-xl bg-rb-gold-bg border border-rb-gold/30 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-sm text-foreground">
-                    <span>Bu sekme özet; şube bilgilerini ve gün sonu ayarlarını Şubeler sayfasından düzenlersin.</span>
-                    <Link to="/admin/branches" className="inline-flex items-center gap-1 font-semibold text-rb-amber hover:underline">
-                        Şubeyi düzenle <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
-                </div>
-            ) : (
-                <div className="rounded-xl bg-rb-amber-bg border border-rb-amber/20 px-4 py-3 flex items-center gap-2 text-sm text-rb-amber">
-                    <Lock className="w-4 h-4 shrink-0" />
-                    <span>Bu bilgiler restoran sahibi tarafından yönetilir. Değişiklik için sahibe başvurun.</span>
+        <div className="grid gap-4">
+            {lockBranch && (
+                <div className="flex items-center gap-2 rounded-xl border border-rb-amber/20 bg-rb-amber-bg px-4 py-3 text-sm text-rb-amber">
+                    <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>Ad, adres ve telefonu restoran sahibi değiştirir. WhatsApp, tarif ve gün sonu saatini sen de değiştirebilirsin.</span>
                 </div>
             )}
 
-            <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] gap-4 items-start">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <InfoCard icon={User} title="Kimlik" rows={[
-                        { label: 'Şube Adı', value: branch?.branchName },
-                        { label: 'Yönetici', value: branch?.managerName },
-                    ]} />
-                    <InfoCard icon={Phone} title="İletişim" rows={[
-                        { label: 'Telefon', value: branch?.number },
-                        { label: 'E-posta', value: branch?.email },
-                    ]} />
-                    <InfoCard icon={MapPin} title="Konum" rows={[
-                        { label: 'Şehir', value: branch?.city },
-                        { label: 'İlçe', value: branch?.district },
-                        { label: 'Açık Adres', value: branch?.openAddress },
-                    ]} />
-                    <InfoCard icon={Settings} title="Operasyon" rows={[
-                        { label: 'Vergi Oranı', value: branch ? `%${branch.taxRate}` : undefined },
-                        { label: 'Gün Sonu Saati', value: branch?.dayEndTime },
-                        { label: 'Saat Dilimi', value: branch?.timeZoneId },
-                    ]} />
+            <Card title="Temel bilgiler">
+                <div className="grid gap-4 sm:grid-cols-2">
+                    {isOwner && (
+                        <Field id="brandName" label="Marka adı" hint={singleBranch ? 'Sitede ve müşteri ekranlarında görünen ad.' : 'Bütün şubeler için ortak.'} error={errors.brandName}>
+                            <input id="brandName" value={draft.brandName} onChange={e => set({ brandName: e.target.value })}
+                                aria-invalid={!!errors.brandName} aria-describedby={describedBy('brandName')} className={fieldInput('brandName')} />
+                        </Field>
+                    )}
+                    <Field id="branchName" label="Şube adı" hint="Panelde ve şube seçicide görünen ad." error={errors.branchName}>
+                        <input id="branchName" value={draft.branchName} disabled={lockBranch} onChange={e => set({ branchName: e.target.value })}
+                            aria-invalid={!!errors.branchName} aria-describedby={describedBy('branchName')} className={fieldInput('branchName')} />
+                    </Field>
+                    <Field id="phone" label="Telefon" error={errors.phone}>
+                        <input id="phone" type="tel" value={draft.phone} disabled={lockBranch} onChange={e => set({ phone: e.target.value })}
+                            aria-invalid={!!errors.phone} aria-describedby={describedBy('phone')} className={fieldInput('phone')} />
+                    </Field>
+                    <Field id="whatsapp" label="WhatsApp" hint="Sitede WhatsApp düğmesi olur; IBAN ödemesinde dekont buraya gelir.">
+                        <input id="whatsapp" type="tel" maxLength={LIMITS.whatsapp} value={draft.whatsapp} placeholder="0532 000 48 48"
+                            onChange={e => set({ whatsapp: e.target.value })} className={fieldInput('whatsapp')} />
+                    </Field>
+                    <Field id="email" label="E-posta" error={errors.email}>
+                        <input id="email" type="email" value={draft.email} disabled={lockBranch} onChange={e => set({ email: e.target.value })}
+                            aria-invalid={!!errors.email} aria-describedby={describedBy('email')} className={fieldInput('email')} />
+                    </Field>
+                    <Field id="managerName" label="Yönetici">
+                        <input id="managerName" value={draft.managerName} disabled={lockBranch} onChange={e => set({ managerName: e.target.value })}
+                            className={fieldInput('managerName')} />
+                    </Field>
                 </div>
+            </Card>
 
-                {/* Restoran QR Kodu */}
-                <div className="rounded-xl border border-border bg-card p-5 h-full flex flex-col">
-                    <h2 className="text-base font-semibold text-foreground">Restoran QR Kodu</h2>
-                    <p className="text-xs text-muted-foreground mt-0.5 mb-4">Çalışanlarınız bu adresten restoranınıza giriş yapar</p>
-                    <div className="flex flex-col items-center gap-3 py-2 flex-1 justify-center">
-                        {restaurantUrl ? (
-                            <div className="p-3 rounded-lg bg-white">
-                                <QRCodeCanvas ref={qrRef} value={restaurantUrl} size={176} />
-                            </div>
-                        ) : (
-                            <div className="w-44 h-44 rounded-lg border border-dashed border-border flex items-center justify-center text-xs text-muted-foreground text-center px-3">
-                                Adres henüz belirlenmedi
-                            </div>
-                        )}
-                        <p className="text-sm text-foreground font-medium break-all text-center">
-                            {branch?.slug ? staffLoginHost(branch.slug) : "—"}
+            <Card title="Adres" description="Sitede, haritada ve kurye yol tarifinde bu adres kullanılır.">
+                <div className="grid gap-4 sm:grid-cols-2">
+                    <Field id="city" label="İl">
+                        <input id="city" value={draft.city} disabled={lockBranch} onChange={e => set({ city: e.target.value })} className={fieldInput('city')} />
+                    </Field>
+                    <Field id="district" label="İlçe">
+                        <input id="district" value={draft.district} disabled={lockBranch} onChange={e => set({ district: e.target.value })} className={fieldInput('district')} />
+                    </Field>
+                </div>
+                <Field id="openAddress" label="Açık adres">
+                    <input id="openAddress" value={draft.openAddress} disabled={lockBranch} onChange={e => set({ openAddress: e.target.value })}
+                        placeholder="Mahalle, sokak, numara" className={fieldInput('openAddress')} />
+                </Field>
+                <Field id="directions" label="Nasıl gelinir (isteğe bağlı)" hint="Metro, otobüs, otopark: kısa bir tarif. Sitede adresin altında görünür.">
+                    <textarea id="directions" rows={2} maxLength={LIMITS.directions} value={draft.directions} placeholder="Kağıthane metrosundan 5 dk yürüme."
+                        onChange={e => set({ directions: e.target.value })} className={cn(inputClass, 'resize-y')} />
+                </Field>
+            </Card>
+
+            <section className="grid gap-5 rounded-2xl border border-border bg-card p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_auto]">
+                <div className="flex min-w-0 flex-col gap-3">
+                    <div>
+                        <h3 className="text-base font-semibold text-foreground">Site adresi</h3>
+                        <p className="mt-0.5 text-sm text-muted-foreground">
+                            Müşterilerin siteye, personelin girişe geldiği adres.{!singleBranch && ' Bütün şubeler için ortak.'}
                         </p>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 mt-2">
-                        <button
-                            onClick={handleCopyLink}
-                            disabled={!restaurantUrl}
-                            className="rounded-lg bg-rb-gold text-rb-gold-foreground text-sm font-semibold py-2.5 hover:opacity-90 disabled:opacity-50 transition-opacity"
-                        >
-                            Bağlantıyı Kopyala
+                    {isOwner ? (
+                        <Field id="slug" label="Adres" error={errors.slug}>
+                            <div className={cn("flex items-stretch overflow-hidden rounded-lg border border-border bg-field focus-within:ring-1 focus-within:ring-ring", errors.slug && 'border-destructive')}>
+                                <input id="slug" value={draft.slug} onChange={e => set({ slug: e.target.value })} placeholder="restoran-adiniz"
+                                    aria-invalid={!!errors.slug} aria-describedby={describedBy('slug')}
+                                    className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none" />
+                                <span className="flex items-center border-l border-border bg-muted px-3 text-sm text-muted-foreground">.{ROOT_DOMAIN}</span>
+                            </div>
+                        </Field>
+                    ) : (
+                        <p className="text-sm font-medium text-foreground">{savedSlug ? staffLoginHost(savedSlug) : '—'}</p>
+                    )}
+                    {slugChanged && cleanSlug && (
+                        <div className="flex items-start gap-2 rounded-xl border border-rb-amber/30 bg-rb-amber-bg px-3 py-2.5 text-sm text-foreground">
+                            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rb-amber" aria-hidden="true" />
+                            <span>
+                                Kaydedince adres <strong>{cleanSlug}.{ROOT_DOMAIN}</strong> olur. Eski adres
+                                ({savedSlug}.{ROOT_DOMAIN}) çalışmaz; basılı QR'ları yeniden basman gerekir.
+                            </span>
+                        </div>
+                    )}
+                    {savedSlug && (
+                        <a href={`https://${savedSlug}.${ROOT_DOMAIN}`} target="_blank" rel="noreferrer"
+                            className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-rb-amber hover:underline">
+                            Siteyi aç <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        </a>
+                    )}
+                </div>
+
+                <div className="flex flex-col items-center gap-2 lg:w-56">
+                    <span className="text-sm font-semibold text-foreground">Personel giriş QR'ı</span>
+                    {staffUrl ? (
+                        <div className="rounded-lg bg-white p-2.5">
+                            <QRCodeCanvas ref={qrRef} value={staffUrl} size={136} />
+                        </div>
+                    ) : (
+                        <div className="flex h-36 w-36 items-center justify-center rounded-lg border border-dashed border-border px-3 text-center text-xs text-muted-foreground">
+                            Adres henüz belirlenmedi
+                        </div>
+                    )}
+                    <p className="text-center text-xs text-muted-foreground">Çalışanlar bu QR'ı okutup giriş yapar.</p>
+                    <div className="grid w-full grid-cols-2 gap-2">
+                        <button type="button" onClick={copyLink} disabled={!staffUrl}
+                            className="h-10 rounded-lg border border-border text-sm font-semibold text-foreground transition-colors hover:bg-muted disabled:opacity-50">
+                            Kopyala
                         </button>
-                        <button
-                            onClick={handleDownloadPng}
-                            disabled={!restaurantUrl}
-                            className="rounded-lg border border-border text-sm font-semibold py-2.5 text-foreground hover:bg-muted disabled:opacity-50 transition-colors"
-                        >
-                            PNG İndir
+                        <button type="button" onClick={() => downloadCanvasPng(qrRef.current, `${savedSlug || 'restoran'}-qr.png`)} disabled={!staffUrl}
+                            className="h-10 rounded-lg border border-border text-sm font-semibold text-foreground transition-colors hover:bg-muted disabled:opacity-50">
+                            İndir
                         </button>
                     </div>
                 </div>
-            </div>
+            </section>
+
+            <details className="group rounded-2xl border border-border bg-card p-4 sm:p-5">
+                <summary className="cursor-pointer list-none text-base font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+                    <span className="mr-2 inline-block transition-transform group-open:rotate-90" aria-hidden="true">›</span>
+                    Gelişmiş: KDV oranı, gün sonu saati, saat dilimi
+                </summary>
+                <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                    <Field id="taxRate" label="KDV oranı (%)" error={errors.taxRate}>
+                        <input id="taxRate" type="number" inputMode="decimal" min={0} max={100} value={draft.taxRate} disabled={lockBranch}
+                            onChange={e => set({ taxRate: e.target.value })} aria-invalid={!!errors.taxRate} aria-describedby={describedBy('taxRate')}
+                            className={fieldInput('taxRate', 'tabular-nums')} />
+                    </Field>
+                    <Field id="dayEndTime" label="Gün sonu saati" hint="Açık kalan vardiyalar bu saatte kapanır.">
+                        <select id="dayEndTime" value={draft.dayEndTime} onChange={e => set({ dayEndTime: e.target.value })} className={cn(inputClass, 'tabular-nums')}>
+                            {timeOptions(30, draft.dayEndTime).map(t => <option key={t} value={t}>{t}</option>)}
+                        </select>
+                    </Field>
+                    <Field id="timeZoneId" label="Saat dilimi">
+                        <select id="timeZoneId" value={draft.timeZoneId} onChange={e => set({ timeZoneId: e.target.value })} className={inputClass}>
+                            <option value="Europe/Istanbul">İstanbul (UTC+3)</option>
+                            <option value="UTC">UTC</option>
+                        </select>
+                    </Field>
+                </div>
+            </details>
+
+            <SettingsSaveBar dirty={dirty} saving={saving} onSave={save} onDiscard={() => { setDraft(loaded.draft); setErrors({}); }} />
         </div>
     );
 }

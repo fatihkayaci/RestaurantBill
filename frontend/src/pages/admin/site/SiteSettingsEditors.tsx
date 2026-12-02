@@ -10,6 +10,7 @@ import {
     designFontKey, designThemes, resolveDesign, resolveSiteColors, resolveTheme, type SiteDesignKey, type SiteFontPair,
 } from '@/pages/public/site/siteTheme';
 import { HOME_SECTION_INFO, homeSectionHasContent, resolveHomeSections } from '@/pages/public/site/homeSections';
+import { timeOptions } from '../settings/hoursTime';
 
 // "Restoran sitesi" ayar sayfasının düzenleyicileri: tasarım, tema, haftalık saat, mekân galerisi ve kısa liste alanları.
 
@@ -547,6 +548,19 @@ function weekFrom(opens: string | null, closes: string | null): SiteDayHours[] {
     return DAYS.map(d => ({ day: d.day, isOpen: true, opens: opens || '09:00', closes: closes || '22:00' }));
 }
 
+/** 24 saatlik saat listesi (tarayıcının ÖÖ/ÖS'li saat kutusu yerine). required değilse başta boş seçenek ("—") var. */
+function HourSelect({ id, ariaLabel, value, onChange, disabled, required }: {
+    id?: string; ariaLabel?: string; value: string | null; onChange: (value: string | null) => void; disabled?: boolean; required?: boolean;
+}) {
+    return (
+        <select id={id} aria-label={ariaLabel} disabled={disabled} value={value ?? ''}
+            onChange={e => onChange(e.target.value || null)} className={cn(inputClass, 'tabular-nums disabled:opacity-50')}>
+            {!required && <option value="">—</option>}
+            {timeOptions(15, value ?? '').map(t => <option key={t} value={t}>{t}</option>)}
+        </select>
+    );
+}
+
 /**
  * "Her gün aynı" kısayolu (tek aralık: opensAt/closesAt) ya da gün gün 7 satır. Çoğu restoran kısayolu seçer;
  * kapatınca 7 satır tek aralıkla dolar.
@@ -584,10 +598,10 @@ export function WeeklyHoursEditor({ opensAt, closesAt, week, onSingle, onWeek }:
                 <>
                     <div className="grid gap-4 sm:grid-cols-2">
                         <Field id="site-opens" label="Açılış">
-                            <input id="site-opens" type="time" className={inputClass} value={opensAt ?? ''} onChange={e => onSingle(e.target.value || null, closesAt)} />
+                            <HourSelect id="site-opens" value={opensAt} onChange={v => onSingle(v, closesAt)} />
                         </Field>
                         <Field id="site-closes" label="Kapanış">
-                            <input id="site-closes" type="time" className={inputClass} value={closesAt ?? ''} onChange={e => onSingle(opensAt, e.target.value || null)} />
+                            <HourSelect id="site-closes" value={closesAt} onChange={v => onSingle(opensAt, v)} />
                         </Field>
                     </div>
                     {half && <p className="text-xs text-destructive">Açılış ve kapanış saatini birlikte girin.</p>}
@@ -604,10 +618,10 @@ export function WeeklyHoursEditor({ opensAt, closesAt, week, onSingle, onWeek }:
                                     <input type="checkbox" checked={d.isOpen} onChange={e => setDay(day, { isOpen: e.target.checked })} className="h-4 w-4" />
                                     Açık
                                 </label>
-                                <input type="time" aria-label={`${label} açılış`} className={inputClass} disabled={!d.isOpen} value={d.opens}
-                                    onChange={e => setDay(day, { opens: e.target.value || '09:00' })} />
-                                <input type="time" aria-label={`${label} kapanış`} className={inputClass} disabled={!d.isOpen} value={d.closes}
-                                    onChange={e => setDay(day, { closes: e.target.value || '22:00' })} />
+                                <HourSelect ariaLabel={`${label} açılış`} disabled={!d.isOpen} value={d.opens} required
+                                    onChange={v => setDay(day, { opens: v ?? '09:00' })} />
+                                <HourSelect ariaLabel={`${label} kapanış`} disabled={!d.isOpen} value={d.closes} required
+                                    onChange={v => setDay(day, { closes: v ?? '22:00' })} />
                             </div>
                         );
                     })}
