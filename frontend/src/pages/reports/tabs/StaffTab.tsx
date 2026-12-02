@@ -1,7 +1,7 @@
 import type { StaffReport } from '@/features/reports/types';
 import { formatCurrency } from '@/lib/format';
-import { cn } from '@/lib/utils';
-import { EmptyRow, ReportSection, tdClass, thClass, trClass } from '../components/ReportSection';
+import { ReportSection } from '../components/ReportSection';
+import { DataTable, DataTableCell, DataTableEmptyRow, DataTableHead, DataTableHeader, DataTableRow } from '@/components/ui/data-table';
 
 interface Props {
     data: StaffReport;
@@ -13,59 +13,51 @@ export default function StaffTab({ data }: Props) {
     return (
         <div className="space-y-4">
             <ReportSection title="Garson bazlı" flush>
-                <div className="overflow-x-auto">
-                    <table className="w-full text-body tabular-nums">
-                        <thead>
-                            <tr className="border-b border-border">
-                                <th className={thClass}>Garson</th>
-                                <th className={cn(thClass, 'text-right')}>Sipariş</th>
-                                <th className={cn(thClass, 'text-right')}>Ciro</th>
-                                <th className={cn(thClass, 'text-right')}>Ort. sepet</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {data.waiters.length === 0 ? (
-                                <EmptyRow colSpan={4}>Bu aralıkta garson siparişi yok.</EmptyRow>
-                            ) : data.waiters.map(w => (
-                                <tr key={w.userId} className={trClass}>
-                                    <td className={cn(tdClass, 'font-medium whitespace-nowrap text-foreground')}>{w.userName}</td>
-                                    <td className={cn(tdClass, 'text-right text-foreground')}>{w.orderCount}</td>
-                                    <td className={cn(tdClass, 'text-right whitespace-nowrap text-foreground')}>{formatCurrency(w.revenue)}</td>
-                                    <td className={cn(tdClass, 'text-right whitespace-nowrap text-muted-foreground')}>{formatCurrency(w.avgBasket, 2)}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                <DataTable>
+                    <DataTableHeader>
+                        <DataTableHead>Garson</DataTableHead>
+                        <DataTableHead className="text-right">Sipariş</DataTableHead>
+                        <DataTableHead className="text-right">Ciro</DataTableHead>
+                        <DataTableHead className="text-right">Ort. sepet</DataTableHead>
+                    </DataTableHeader>
+                    <tbody>
+                        {data.waiters.length === 0 ? (
+                            <DataTableEmptyRow colSpan={4}>Bu aralıkta garson siparişi yok.</DataTableEmptyRow>
+                        ) : data.waiters.map(w => (
+                            <DataTableRow key={w.userId}>
+                                <DataTableCell className="font-medium whitespace-nowrap text-foreground">{w.userName}</DataTableCell>
+                                <DataTableCell className="text-right text-foreground">{w.orderCount}</DataTableCell>
+                                <DataTableCell className="text-right whitespace-nowrap text-foreground">{formatCurrency(w.revenue)}</DataTableCell>
+                                <DataTableCell className="text-right whitespace-nowrap text-muted-foreground">{formatCurrency(w.avgBasket, 2)}</DataTableCell>
+                            </DataTableRow>
+                        ))}
+                    </tbody>
+                </DataTable>
             </ReportSection>
 
             <ReportSection title="Kasiyer bazlı" flush>
-                <div className="overflow-x-auto">
-                    <table className="w-full text-body tabular-nums">
-                        <thead>
-                            <tr className="border-b border-border">
-                                <th className={thClass}>Kasiyer</th>
-                                <th className={cn(thClass, 'text-right')}>İşlem</th>
-                                <th className={cn(thClass, 'text-right')}>Tahsilat</th>
-                                <th className={thClass}>Yöntem kırılımı</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {data.cashiers.length === 0 ? (
-                                <EmptyRow colSpan={4}>Bu aralıkta tahsilat yok.</EmptyRow>
-                            ) : data.cashiers.map(c => (
-                                <tr key={c.userId} className={trClass}>
-                                    <td className={cn(tdClass, 'font-medium whitespace-nowrap text-foreground')}>{c.userName}</td>
-                                    <td className={cn(tdClass, 'text-right text-foreground')}>{c.transactionCount}</td>
-                                    <td className={cn(tdClass, 'text-right whitespace-nowrap text-foreground')}>{formatCurrency(c.revenue)}</td>
-                                    <td className={cn(tdClass, 'text-muted-foreground')}>
-                                        {c.paymentMethods.map(m => `${METHOD_LABELS[m.method]} %${m.percent}`).join(' · ')}
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                <DataTable>
+                    <DataTableHeader>
+                        <DataTableHead>Kasiyer</DataTableHead>
+                        <DataTableHead className="text-right">İşlem</DataTableHead>
+                        <DataTableHead className="text-right">Tahsilat</DataTableHead>
+                        <DataTableHead>Yöntem kırılımı</DataTableHead>
+                    </DataTableHeader>
+                    <tbody>
+                        {data.cashiers.length === 0 ? (
+                            <DataTableEmptyRow colSpan={4}>Bu aralıkta tahsilat yok.</DataTableEmptyRow>
+                        ) : data.cashiers.map(c => (
+                            <DataTableRow key={c.userId}>
+                                <DataTableCell className="font-medium whitespace-nowrap text-foreground">{c.userName}</DataTableCell>
+                                <DataTableCell className="text-right text-foreground">{c.transactionCount}</DataTableCell>
+                                <DataTableCell className="text-right whitespace-nowrap text-foreground">{formatCurrency(c.revenue)}</DataTableCell>
+                                <DataTableCell className="text-muted-foreground">
+                                    {c.paymentMethods.map(m => `${METHOD_LABELS[m.method]} %${m.percent}`).join(' · ')}
+                                </DataTableCell>
+                            </DataTableRow>
+                        ))}
+                    </tbody>
+                </DataTable>
             </ReportSection>
         </div>
     );

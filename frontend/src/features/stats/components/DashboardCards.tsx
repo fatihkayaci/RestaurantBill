@@ -6,7 +6,7 @@ import type { DashboardCardId, DashboardStats } from '../types';
 import { CARD_META } from '../dashboardCards';
 import { revenueParts } from '../revenueBreakdown';
 import DashboardTables from './tables/DashboardTables';
-import { formatCurrency, formatElapsed, formatPercentChange } from '@/lib/format';
+import { formatCurrency, formatElapsed, formatPercentChange, formatWeekday } from '@/lib/format';
 import { chartTooltipProps } from '@/lib/chartTheme';
 import { cn } from '@/lib/utils';
 import { Card as UiCard } from '@/components/ui/card';
@@ -14,9 +14,6 @@ import { Badge } from '@/components/ui/badge';
 import { SegmentedControl } from '@/components/ui/chip';
 
 type Stats = DashboardStats;
-
-// "Geçen Salı" için gün adı; lib/format'ta yalnız gün adı veren biçim yok.
-const WEEKDAY = new Intl.DateTimeFormat('tr-TR', { weekday: 'long' });
 
 const sectionTitle = 'text-body font-semibold text-foreground';
 const linkClass = 'rounded-sm text-label font-semibold text-rb-gold outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50';
@@ -131,7 +128,7 @@ function HourlyCard({ stats }: { stats: Stats }) {
     const data = stats.hourly
         .filter(h => h.hour >= from && h.hour <= to)
         .map(h => ({ saat: `${String(h.hour).padStart(2, '0')}`, bugun: h.today, gecen: h.lastWeek }));
-    const weekday = WEEKDAY.format(new Date());
+    const weekday = formatWeekday(new Date());
 
     return (
         <Card

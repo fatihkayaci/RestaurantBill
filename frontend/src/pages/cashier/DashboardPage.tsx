@@ -242,7 +242,7 @@ export default function CashierDashboardPage() {
                         )}
                     </div>
 
-                    <QueryState
+                    <QueryState size="touch"
                         state={ordersLoad}
                         errorTitle="Masalar yüklenemedi"
                         isEmpty={servedOrders.length === 0}
@@ -325,7 +325,7 @@ export default function CashierDashboardPage() {
                     <h2 id="cashier-txn-title" className="mb-4 text-title font-semibold text-foreground">Vardiya işlemleri</h2>
 
                     {shiftLoad.error != null && (
-                        <InlineError
+                        <InlineError size="touch"
                             message="Vardiya özeti yüklenemedi."
                             onRetry={() => void shiftLoad.reload()}
                             retrying={shiftLoad.refreshing || shiftLoad.status === 'loading'}

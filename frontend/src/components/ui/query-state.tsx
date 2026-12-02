@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { getApiErrorMessage } from '@/lib/apiError';
 import type { LoaderState } from '@/lib/useLoader';
-import { InlineError, PageError } from '@/components/ui/page-state';
+import { InlineError, PageError, type PageStateSize } from '@/components/ui/page-state';
 import { SkeletonCards } from '@/components/ui/skeleton';
 
 interface QueryStateProps {
@@ -15,6 +15,8 @@ interface QueryStateProps {
     loading?: ReactNode;
     /** Hata kutusunun başlığı: "Menü yüklenemedi". */
     errorTitle?: string;
+    /** Garson / kasa / kurye ekranında "touch": Tekrar dene düğmeleri en az 44 px. */
+    size?: PageStateSize;
     /** Veri: fonksiyon verilirse yalnız hazır olduğunda çalışır (henüz gelmemiş veriye dokunmaz). */
     children: ReactNode | (() => ReactNode);
 }
@@ -24,7 +26,7 @@ interface QueryStateProps {
  * Hata ASLA boş durum gibi görünmez: istek başarısızsa "Henüz ürün yok" değil, kırmızı kutu + "Tekrar dene" çıkar.
  * Veri ekrandayken yenileme başarısız olursa veri kalır, üstüne ince hata şeridi gelir.
  */
-export function QueryState({ state, isEmpty = false, empty, loading, errorTitle, children }: QueryStateProps) {
+export function QueryState({ state, isEmpty = false, empty, loading, errorTitle, size, children }: QueryStateProps) {
     const { status, error, reload, refreshing } = state;
     const render = () => (typeof children === 'function' ? (children as () => ReactNode)() : children);
 
@@ -37,13 +39,14 @@ export function QueryState({ state, isEmpty = false, empty, loading, errorTitle,
                 message={getApiErrorMessage(error, 'Bağlantınızı kontrol edip tekrar deneyin.')}
                 onRetry={() => void reload()}
                 retrying={refreshing}
+                size={size}
             />
         );
     }
 
     return (
         <>
-            {error != null && <InlineError onRetry={() => void reload()} retrying={refreshing} />}
+            {error != null && <InlineError onRetry={() => void reload()} retrying={refreshing} size={size} />}
             {isEmpty && empty !== undefined ? empty : render()}
         </>
     );

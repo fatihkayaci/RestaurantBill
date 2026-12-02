@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { shiftService } from '@/features/cashier/api/shiftService';
 import type { Shift } from '@/features/cashier/types';
 import { getApiErrorMessage } from '@/lib/apiError';
-import { formatTL } from '@/lib/format';
+import { formatTL, parseAmount } from '@/lib/format';
 import { Modal, ModalBody, ModalFooter, ModalHeader, ModalPanel } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -15,16 +15,13 @@ interface Props {
     onCounted: () => void;
 }
 
-// Sayım alanı metin (Türkçe virgül çalışsın): "1250,50" → 1250.5. Boşsa NaN.
-const parseCount = (text: string) => (text.trim() === '' ? NaN : Number(text.replace(/\s/g, '').replace(',', '.')));
-
 export default function LateCountModal({ shift, onClose, onCounted }: Props) {
     const [countedAmount, setCountedAmount] = useState('');
     const [countError, setCountError] = useState<string | null>(null);
     const [note, setNote] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
-    const countedNum = parseCount(countedAmount);
+    const countedNum = parseAmount(countedAmount) ?? NaN;
     const hasValidCounted = !Number.isNaN(countedNum);
     const diff = hasValidCounted ? countedNum - shift.expectedClosingBalance : 0;
 

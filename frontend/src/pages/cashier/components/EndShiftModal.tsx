@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { shiftService } from '@/features/cashier/api/shiftService';
-import { parseCountedCash } from '@/features/cashier/paymentMath';
 import type { PaymentMethod, Shift, ShiftSummary } from '@/features/cashier/types';
 import { useActiveShift } from '@/features/cashier/context/activeShiftStore';
 import { getApiErrorMessage } from '@/lib/apiError';
-import { formatTL, formatTime } from '@/lib/format';
+import { formatTL, formatTime, parseAmount } from '@/lib/format';
 import { useLoader } from '@/lib/useLoader';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -53,7 +52,7 @@ export default function EndShiftModal({ onClose, onShiftClosed }: Props) {
 
     const handleCloseShift = async (showReport: boolean) => {
         if (!summary) return;
-        const amount = parseCountedCash(countedAmount);
+        const amount = parseAmount(countedAmount);
         if (amount === null) {
             setCountError('Kasadaki nakdi sayıp geçerli bir tutar yazın (ör. 1250,50).');
             return;
@@ -102,7 +101,7 @@ export default function EndShiftModal({ onClose, onShiftClosed }: Props) {
                     {!shift ? (
                         <p className="text-center text-body text-rb-red">Açık bir vardiyanız bulunamadı.</p>
                     ) : load.status === 'error' ? (
-                        <PageError
+                        <PageError size="touch"
                             title="Vardiya özeti yüklenemedi"
                             onRetry={() => void load.reload()}
                             retrying={load.refreshing}

@@ -6,6 +6,7 @@ import { RESERVATION_PENDING, type StaffReservation } from '@/features/customerS
 import { PreOrderBadge, PreOrderPanel, ReservationArrivalActions } from '@/features/customerSite/components/ReservationArrival';
 import { ReservationCodeBadge, ReservationShareActions } from '@/features/customerSite/components/ReservationShare';
 import { getApiErrorMessage } from '@/lib/apiError';
+import { formatDateWeekday } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -21,12 +22,6 @@ interface Props {
     /** Rezervasyon onay/iptal: "Masa taşı ve rezervasyon" yetkisi. */
     canDecide: boolean;
     onChanged: () => void;
-}
-
-// "2026-11-14" → "14 Kasım Cumartesi"
-function formatDay(date: string): string {
-    const [year, month, day] = date.split('-').map(Number);
-    return new Date(year, month - 1, day).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
 }
 
 // Garson · Rezervasyon sekmesi: sitenin ve personelin aldığı yaklaşan rezervasyonlar (garsonun bölgeleri).
@@ -58,7 +53,7 @@ export default function WaiterReservations({ reservations, loading, error, onRet
     }
     if (error != null && reservations.length === 0) {
         return (
-            <PageError
+            <PageError size="touch"
                 title="Rezervasyonlar yüklenemedi"
                 message={getApiErrorMessage(error, 'Bağlantınızı kontrol edip tekrar deneyin.')}
                 onRetry={onRetry}
@@ -81,7 +76,7 @@ export default function WaiterReservations({ reservations, loading, error, onRet
         <div className="flex flex-col gap-5">
             {days.map(day => (
                 <section key={day} className="flex flex-col gap-2">
-                    <h2 className="px-1 text-label font-semibold text-muted-foreground">{formatDay(day)}</h2>
+                    <h2 className="px-1 text-label font-semibold text-muted-foreground">{formatDateWeekday(day)}</h2>
                     <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
                         {reservations.filter(r => r.date === day).map(r => {
                             const pending = r.status === RESERVATION_PENDING;

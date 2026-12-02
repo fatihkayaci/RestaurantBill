@@ -4,9 +4,10 @@ import { TrendingUp, ShoppingCart, ShoppingBag, ArrowUpRight, ArrowDownRight } f
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { cn } from '@/lib/utils';
 import type { SalesReport } from '@/features/reports/types';
-import { formatPercentChange, formatCurrency } from '@/lib/format';
+import { formatPercentChange, formatCurrency, formatDayShort } from '@/lib/format';
 import { StatCard } from '@/components/ui/card';
-import { EmptyNote, ReportSection, tdClass, thClass, trClass } from '../components/ReportSection';
+import { EmptyNote, ReportSection } from '../components/ReportSection';
+import { DataTable, DataTableCell, DataTableHead, DataTableHeader, DataTableRow } from '@/components/ui/data-table';
 
 interface Props {
     data: SalesReport;
@@ -38,14 +39,11 @@ function ChangeCaption({ value, caption }: { value: number | null; caption?: str
     );
 }
 
-const TREND_DAY = new Intl.DateTimeFormat('tr-TR', { day: '2-digit', month: 'short' });
-
 function formatTrendLabel(label: string, isSingleDay: boolean): string {
     if (isSingleDay) return `${label}:00`;
     const date = new Date(`${label}T00:00:00`);
     if (Number.isNaN(date.getTime())) return label;
-    // Grafik ekseni için kısa biçim ("02 Ara"); lib/format'ta karşılığı yok.
-    return TREND_DAY.format(date);
+    return formatDayShort(date);
 }
 
 export default function SalesTab({ data, isSingleDay, showBranchComparison }: Props) {
@@ -239,31 +237,27 @@ export default function SalesTab({ data, isSingleDay, showBranchComparison }: Pr
 
             {showBranchComparison && (
                 <ReportSection title="Şube karşılaştırması" flush>
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-body">
-                            <thead>
-                                <tr className="border-b border-border">
-                                    <th className={thClass}>Şube</th>
-                                    <th className={thClass}>Ciro</th>
-                                    <th className={thClass}>İşlem</th>
-                                    <th className={thClass}>Ort. sepet</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {data.branchComparison.map(row => (
-                                    <tr key={row.branchId} className={trClass}>
-                                        <td className={cn(tdClass, 'font-medium whitespace-nowrap text-foreground')}>{row.branchName}</td>
-                                        <td className={tdClass}>
-                                            <p className="font-medium whitespace-nowrap text-foreground tabular-nums">{formatCurrency(row.revenue)}</p>
-                                            <ChangeCaption value={row.revenueChangePercent} />
-                                        </td>
-                                        <td className={cn(tdClass, 'text-foreground tabular-nums')}>{row.transactionCount}</td>
-                                        <td className={cn(tdClass, 'whitespace-nowrap text-foreground tabular-nums')}>{formatCurrency(row.avgBasket, 2)}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                    <DataTable>
+                        <DataTableHeader>
+                            <DataTableHead>Şube</DataTableHead>
+                            <DataTableHead>Ciro</DataTableHead>
+                            <DataTableHead>İşlem</DataTableHead>
+                            <DataTableHead>Ort. sepet</DataTableHead>
+                        </DataTableHeader>
+                        <tbody>
+                            {data.branchComparison.map(row => (
+                                <DataTableRow key={row.branchId}>
+                                    <DataTableCell className="font-medium whitespace-nowrap text-foreground">{row.branchName}</DataTableCell>
+                                    <DataTableCell>
+                                        <p className="font-medium whitespace-nowrap text-foreground tabular-nums">{formatCurrency(row.revenue)}</p>
+                                        <ChangeCaption value={row.revenueChangePercent} />
+                                    </DataTableCell>
+                                    <DataTableCell className="text-foreground tabular-nums">{row.transactionCount}</DataTableCell>
+                                    <DataTableCell className="whitespace-nowrap text-foreground tabular-nums">{formatCurrency(row.avgBasket, 2)}</DataTableCell>
+                                </DataTableRow>
+                            ))}
+                        </tbody>
+                    </DataTable>
                 </ReportSection>
             )}
         </div>

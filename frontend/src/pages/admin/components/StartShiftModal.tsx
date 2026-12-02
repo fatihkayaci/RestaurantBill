@@ -6,13 +6,13 @@ import { userService } from '@/features/users/api/userService';
 import type { ShiftStartCandidate } from '@/features/cashier/types';
 import type { User } from '@/features/users/types';
 import { getApiErrorMessage } from '@/lib/apiError';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, parseAmount } from '@/lib/format';
 import { useLoader } from '@/lib/useLoader';
 import { cn } from '@/lib/utils';
 import { Modal, ModalBody, ModalFooter, ModalHeader, ModalPanel } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import { cardVariants } from '@/components/ui/card';
-import { Field } from '@/components/ui/field';
+import { Field, FieldGroup } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { InlineError } from '@/components/ui/page-state';
 
@@ -24,9 +24,6 @@ interface Props {
 
 const CASHIER_ROLE = 3;
 const ADMIN_ROLE = 1;
-
-// Sayım alanı metin (Türkçe virgül çalışsın): "1250,50" → 1250.5. Boşsa NaN.
-const parseCount = (text: string) => (text.trim() === '' ? NaN : Number(text.replace(/\s/g, '').replace(',', '.')));
 
 // Günü yalnızca yönetici başlatır: kasayı bir kasiyere atar (varsayılan) ya da kendi adına başlatır
 // (butik yer: sahip = kasiyer). Kasiyer atanmadan kasiyer ekranı kilitli kalır. Tasarım: canvas "Vardiyalar".
@@ -48,7 +45,7 @@ export default function StartShiftModal({ candidate, onClose, onStarted }: Props
         const nextErrors: { user?: string; count?: string } = {};
         let countedAmount: number | undefined;
         if (candidate.requiresCount) {
-            countedAmount = parseCount(counted);
+            countedAmount = parseAmount(counted) ?? NaN;
             if (Number.isNaN(countedAmount) || countedAmount < 0) nextErrors.count = 'Geçerli bir sayım tutarı girin.';
         }
         if (mode === 'for' && !forUserId) nextErrors.user = 'Günü atayacağınız kasiyeri seçin.';
@@ -89,9 +86,7 @@ export default function StartShiftModal({ candidate, onClose, onStarted }: Props
                 />
 
                 <ModalBody>
-                    <fieldset className="space-y-2.5">
-                        <legend className="mb-2 text-xs font-semibold tracking-widest text-muted-foreground uppercase">Kasa kime atanacak?</legend>
-
+                    <FieldGroup legend="Kasa kime atanacak?" className="space-y-2.5">
                         <label className={optionClass(mode === 'for')}>
                             <input type="radio" name="who" checked={mode === 'for'} onChange={() => setMode('for')} className="mt-1 size-4 accent-foreground" />
                             <span className="flex flex-1 flex-col gap-2">
@@ -132,7 +127,7 @@ export default function StartShiftModal({ candidate, onClose, onStarted }: Props
                                 <span className="text-label text-muted-foreground">Gün senin adına başlar. Masalar'dan ödeme alırken bu kasa kullanılır; kapanış sayımı da sana düşer.</span>
                             </span>
                         </label>
-                    </fieldset>
+                    </FieldGroup>
 
                     {candidate.requiresCount ? (
                         <div className="space-y-2 rounded-xl border border-rb-amber/40 bg-rb-amber-bg p-3.5">

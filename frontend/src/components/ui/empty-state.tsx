@@ -95,7 +95,7 @@ export function EmptyState({ icon: Icon, title, description, action, link, hint,
 
             <h2 className="mt-5 font-serif text-heading font-bold text-foreground">{title}</h2>
             {description && (
-                <p className="mt-2 max-w-[420px] text-sm leading-relaxed text-muted-foreground">{description}</p>
+                <p className="mt-2 max-w-[420px] text-body text-muted-foreground">{description}</p>
             )}
 
             {quickAdds && (
@@ -111,7 +111,7 @@ export function EmptyState({ icon: Icon, title, description, action, link, hint,
                         </Button>
                     )}
                     {link && (
-                        <Link to={link.to} className="text-sm font-medium text-rb-gold hover:underline">
+                        <Link to={link.to} className="rounded-sm text-body font-medium text-rb-gold outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
                             {link.label}
                         </Link>
                     )}

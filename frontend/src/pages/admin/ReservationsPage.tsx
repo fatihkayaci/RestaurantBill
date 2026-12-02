@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { QueryState } from '@/components/ui/query-state';
 import { SkeletonCards } from '@/components/ui/skeleton';
+import { formatDateWeekday } from '@/lib/format';
 import { useLoader } from '@/lib/useLoader';
 import { customerRequestService } from '@/features/customerSite/api/customerRequestService';
 import { reservationSettingsService } from '@/features/customerSite/api/reservationSettingsService';
@@ -24,13 +25,6 @@ import { normalizeReservationCodeQuery } from '@/features/customerSite/reservati
 import { settingsPath } from './settings/settingsTabs';
 
 type Decision = 'confirm' | 'reject' | 'cancel';
-
-// "2026-11-14" → "14 Kasım Cumartesi" (gün adı rezervasyonda önemli; lib/format'ta bu biçim yok).
-const DAY_FORMAT = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
-function formatDay(date: string): string {
-    const [year, month, day] = date.split('-').map(Number);
-    return DAY_FORMAT.format(new Date(year, month - 1, day));
-}
 
 // Arama: kod (büyük/küçük harf, boşluk ve tire fark etmez), misafir adı ya da telefonun rakamları.
 function matches(reservation: StaffReservation, query: string): boolean {
@@ -108,7 +102,7 @@ export default function ReservationsPage() {
                             <p className="font-serif text-title font-bold text-foreground tabular-nums">
                                 {reservation.time}–{reservation.endTime}
                             </p>
-                            <p className="text-label text-muted-foreground">{formatDay(reservation.date)}</p>
+                            <p className="text-label text-muted-foreground">{formatDateWeekday(reservation.date)}</p>
                         </div>
                         <div className="flex shrink-0 flex-col items-end gap-1.5">
                             <Badge size="lg" variant="brand" className="text-foreground">{reservation.tableName}</Badge>

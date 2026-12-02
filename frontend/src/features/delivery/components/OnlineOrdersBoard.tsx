@@ -357,7 +357,7 @@ export default function OnlineOrdersBoard({ canBlockPhone, className, title, set
 
             {orders === null ? (
                 loadFailed ? (
-                    <PageError title="Online siparişler yüklenemedi" onRetry={load} />
+                    <PageError size="touch" title="Online siparişler yüklenemedi" onRetry={load} />
                 ) : (
                     <div role="status" aria-label="Yükleniyor" className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(340px,420px)_minmax(0,1fr)]">
                         <Skeleton className="h-96 rounded-2xl" />

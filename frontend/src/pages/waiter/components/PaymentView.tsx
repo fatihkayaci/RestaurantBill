@@ -120,7 +120,7 @@ export default function PaymentView({ table, order, canDiscount, openDiscount = 
                 {header}
                 {registersError != null ? (
                     <main className="flex flex-1 flex-col justify-center gap-3 px-4">
-                        <PageError
+                        <PageError size="touch"
                             title="Kasalar alınamadı"
                             message={getApiErrorMessage(registersError, 'Bağlantınızı kontrol edip tekrar deneyin.')}
                             onRetry={() => { setRegistersError(null); loadRegisters(); }}

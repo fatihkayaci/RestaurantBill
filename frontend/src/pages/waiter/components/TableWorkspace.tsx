@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { PageError } from '@/components/ui/page-state';
+import { InlineError, PageError } from '@/components/ui/page-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -34,7 +34,6 @@ import CustomerOrderRequests from './CustomerOrderRequests';
 import QrOrderingToggle from '@/features/tables/components/QrOrderingToggle';
 import { STATE_STYLE, clockTime, minutesSince, tableState } from '../waiterUi';
 import BillHintBadge from '@/features/tables/components/BillHintBadge';
-import TouchInlineError from './TouchInlineError';
 
 export type WorkspaceView = 'detail' | 'add' | 'pay' | 'move' | 'reserve';
 
@@ -286,7 +285,7 @@ export default function TableWorkspace({
                 {/* Dolu masada üstte: masa detayı ve hesap tek dokunuş uzakta. Sipariş yüklenirken de
                     yeri ayrılır ki şerit sonradan çıkıp listeyi kaydırmasın. Yüklenemediyse söylenir. */}
                 {orderFailed ? (
-                    <TouchInlineError
+                    <InlineError size="touch"
                         message="Masadaki sipariş yüklenemedi."
                         onRetry={() => void retryLoad()}
                         retrying={retrying}
@@ -416,7 +415,7 @@ export default function TableWorkspace({
                 )}
                 {/* Sipariş ekrandayken yenileme başarısız: sipariş kalır, üstte şerit. */}
                 {view === 'detail' && !loading && loadError != null && order && (
-                    <TouchInlineError
+                    <InlineError size="touch"
                         message="Sipariş yenilenemedi; gördüğünüz bilgi eski olabilir."
                         onRetry={() => void retryLoad()}
                         retrying={retrying}
@@ -443,7 +442,7 @@ export default function TableWorkspace({
                         </Field>
                     </div>
                 ) : orderFailed ? (
-                    <PageError
+                    <PageError size="touch"
                         title="Sipariş yüklenemedi"
                         message={getApiErrorMessage(loadError, 'Bağlantınızı kontrol edip tekrar deneyin.')}
                         onRetry={() => void retryLoad()}
@@ -467,7 +466,7 @@ export default function TableWorkspace({
                                     {reservation.note && <p className="mt-1 text-body text-foreground">Not: {reservation.note}</p>}
                                 </>
                             ) : reservationFailed ? (
-                                <TouchInlineError
+                                <InlineError size="touch"
                                     message="Rezervasyon bilgisi alınamadı."
                                     onRetry={() => setReservationKey(k => k + 1)}
                                     className="mt-2 bg-card"

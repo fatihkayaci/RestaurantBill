@@ -10,10 +10,10 @@ export const TONE: Record<PaymentTone, {
     on: string;
     /** Ana onay düğmesi (Uygula, Seçilenleri al). */
     primary: string;
-    /** Segment, küçük giriş ve adım düğmelerinin yüksekliği. */
+    /** Segment, küçük giriş ve adım düğmelerinin yüksekliği: iki ekranda da en az 44 px (kasa da dokunmatik). */
     control: string;
     step: string;
 }> = {
-    admin: { on: 'bg-selected text-selected-foreground', primary: 'bg-primary text-primary-foreground', control: 'h-10', step: 'h-9 w-9' },
+    admin: { on: 'bg-selected text-selected-foreground', primary: 'bg-primary text-primary-foreground', control: 'h-11', step: 'h-11 w-11' },
     waiter: { on: 'bg-selected text-selected-foreground', primary: 'bg-primary text-primary-foreground', control: 'h-11', step: 'h-11 w-11' },
 };

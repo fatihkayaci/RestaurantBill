@@ -17,8 +17,8 @@ import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { PageError } from '@/components/ui/page-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import { DateInput } from '@/pages/reports/components/DateInput';
-import { tdClass, thClass, trClass } from '@/pages/reports/components/ReportSection';
+import { DateInput } from '@/components/ui/date-input';
+import { DataTable, DataTableCell, DataTableHead, DataTableHeader, DataTableRow } from '@/components/ui/data-table';
 
 const getToday = () => {
     const now = new Date();
@@ -209,11 +209,11 @@ export default function AuditLogPage() {
             {filtersOpen && (
                 <Card id="audit-filters" className="flex-row flex-wrap items-end gap-3">
                     <Field label="Başlangıç">
-                        <DateInput value={draftDateFrom} max={draftDateTo || getToday()} onChange={setDraftDateFrom} />
+                        <DateInput size="sm" value={draftDateFrom} max={draftDateTo || getToday()} onChange={setDraftDateFrom} />
                     </Field>
 
                     <Field label="Bitiş">
-                        <DateInput value={draftDateTo} min={draftDateFrom || undefined} max={getToday()} onChange={setDraftDateTo} />
+                        <DateInput size="sm" value={draftDateTo} min={draftDateFrom || undefined} max={getToday()} onChange={setDraftDateTo} />
                     </Field>
 
                     <Field label="Şube">
@@ -276,26 +276,23 @@ export default function AuditLogPage() {
                 />
             ) : (
             <Card padding="none" className="gap-0 overflow-hidden">
-                <div className="overflow-x-auto">
-                <table className="w-full min-w-[720px] text-body">
-                    <thead>
-                        <tr className="border-b border-border">
-                            <th className={thClass}>Zaman</th>
-                            <th className={thClass}>Şube</th>
-                            <th className={thClass}>Kategori</th>
-                            <th className={thClass}>Önem</th>
-                            <th className={thClass}>Kullanıcı</th>
-                            <th className={thClass}>Detay</th>
-                        </tr>
-                    </thead>
+                <DataTable className="min-w-[720px]">
+                    <DataTableHeader>
+                        <DataTableHead>Zaman</DataTableHead>
+                        <DataTableHead>Şube</DataTableHead>
+                        <DataTableHead>Kategori</DataTableHead>
+                        <DataTableHead>Önem</DataTableHead>
+                        <DataTableHead>Kullanıcı</DataTableHead>
+                        <DataTableHead>Detay</DataTableHead>
+                    </DataTableHeader>
                     <tbody aria-busy={loading || undefined}>
                         {loading ? (
                             Array.from({ length: Math.min(pageSize, 6) }, (_, i) => (
-                                <tr key={i} className="border-b border-border last:border-0">
-                                    <td colSpan={6} className="px-5 py-3.5">
+                                <DataTableRow key={i} variant="static">
+                                    <DataTableCell colSpan={6} className="px-5 py-3.5">
                                         <Skeleton className="h-5 w-full" />
-                                    </td>
-                                </tr>
+                                    </DataTableCell>
+                                </DataTableRow>
                             ))
                         ) : logs.length === 0 ? (
                             <EmptyStateRow colSpan={6}>
@@ -318,32 +315,31 @@ export default function AuditLogPage() {
                             </EmptyStateRow>
                         ) : (
                             logs.map(log => (
-                                <tr key={log.id} className={cn(trClass, 'align-top')}>
-                                    <td className={cn(tdClass, 'whitespace-nowrap text-muted-foreground tabular-nums')}>
+                                <DataTableRow key={log.id} className="align-top">
+                                    <DataTableCell className="whitespace-nowrap text-muted-foreground tabular-nums">
                                         {formatDateTime(log.createdAt)}
-                                    </td>
-                                    <td className={cn(tdClass, 'text-muted-foreground')}>{log.branchName ?? '—'}</td>
-                                    <td className={tdClass}>
+                                    </DataTableCell>
+                                    <DataTableCell className="text-muted-foreground">{log.branchName ?? '—'}</DataTableCell>
+                                    <DataTableCell>
                                         <span className={cn('inline-block rounded-full px-2 py-0.5 text-xs font-medium', CATEGORY_STYLE[log.category] ?? CATEGORY_STYLE[6])}>
                                             {CATEGORY_LABELS[log.category] ?? 'Bilinmiyor'}
                                         </span>
-                                    </td>
-                                    <td className={tdClass}>
+                                    </DataTableCell>
+                                    <DataTableCell>
                                         <span className={cn('inline-block rounded-full px-2 py-0.5 text-xs font-medium', SEVERITY_STYLE[log.severity] ?? SEVERITY_STYLE[1])}>
                                             {SEVERITY_LABELS[log.severity] ?? 'Bilgi'}
                                         </span>
-                                    </td>
-                                    <td className={cn(tdClass, 'font-medium whitespace-nowrap text-foreground')}>{log.actorName || '—'}</td>
-                                    <td className={tdClass}>
+                                    </DataTableCell>
+                                    <DataTableCell className="font-medium whitespace-nowrap text-foreground">{log.actorName || '—'}</DataTableCell>
+                                    <DataTableCell>
                                         <p className="text-foreground">{detailWithoutActor(log.message, log.actorName)}</p>
                                         <p className="mt-0.5 text-xs text-muted-foreground">{log.action}</p>
-                                    </td>
-                                </tr>
+                                    </DataTableCell>
+                                </DataTableRow>
                             ))
                         )}
                     </tbody>
-                </table>
-                </div>
+                </DataTable>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
                     <div className="flex items-center gap-3 text-label text-muted-foreground tabular-nums">

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { getApiErrorMessage } from '@/lib/apiError';
-import { DateInput } from '@/pages/reports/components/DateInput';
+import { DateInput } from '@/components/ui/date-input';
 import { Field } from '@/components/ui/field';
 import { dataManagementService } from '@/features/dataManagement/api/dataManagementService';
 import { HISTORY_GROUPS, type DataOverview, type DataSelection, type DeletionPreview } from '@/features/dataManagement/types';
@@ -79,7 +79,7 @@ export default function SelectiveDeleteFlow({ overview, onClose }: { overview: D
                         </div>
                         {olderOnly && (
                             <Field label="Bu tarihten eski kayıtlar" className="max-w-xs">
-                                <DateInput value={olderThan} onChange={setOlderThan} />
+                                <DateInput size="sm" value={olderThan} onChange={setOlderThan} />
                             </Field>
                         )}
                     </div>

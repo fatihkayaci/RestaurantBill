@@ -3,9 +3,9 @@ import { chartTooltipProps } from '@/lib/chartTheme';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
 import type { ProductReport } from '@/features/reports/types';
 import { formatCurrency } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import { SegmentedControl } from '@/components/ui/chip';
-import { EmptyNote, EmptyRow, ReportSection, tdClass, thClass, trClass } from '../components/ReportSection';
+import { EmptyNote, ReportSection } from '../components/ReportSection';
+import { DataTable, DataTableCell, DataTableEmptyRow, DataTableHead, DataTableHeader, DataTableRow } from '@/components/ui/data-table';
 
 interface Props {
     data: ProductReport;
@@ -37,32 +37,28 @@ export default function ProductsTab({ data }: Props) {
                     flush
                     actions={<SegmentedControl label="Sıralama" size="sm" value={sortBy} onChange={setSortBy} options={SORT_OPTIONS} />}
                 >
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-body tabular-nums">
-                            <thead>
-                                <tr className="border-b border-border">
-                                    <th className={thClass}>Ürün</th>
-                                    <th className={thClass}>Kategori</th>
-                                    <th className={cn(thClass, 'text-right')}>Adet</th>
-                                    <th className={cn(thClass, 'text-right')}>Ciro</th>
-                                    <th className={cn(thClass, 'text-right')}>Ort. birim</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {sortedProducts.length === 0 ? (
-                                    <EmptyRow colSpan={5}>Bu aralıkta satış yok.</EmptyRow>
-                                ) : sortedProducts.map(p => (
-                                    <tr key={p.productId} className={trClass}>
-                                        <td className={cn(tdClass, 'font-medium whitespace-nowrap text-foreground')}>{p.productName}</td>
-                                        <td className={cn(tdClass, 'whitespace-nowrap text-muted-foreground')}>{p.categoryName}</td>
-                                        <td className={cn(tdClass, 'text-right text-foreground')}>{p.sold}</td>
-                                        <td className={cn(tdClass, 'text-right whitespace-nowrap text-foreground')}>{formatCurrency(p.revenue)}</td>
-                                        <td className={cn(tdClass, 'text-right whitespace-nowrap text-muted-foreground')}>{formatCurrency(p.avgUnitPrice, 2)}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                    <DataTable>
+                        <DataTableHeader>
+                            <DataTableHead>Ürün</DataTableHead>
+                            <DataTableHead>Kategori</DataTableHead>
+                            <DataTableHead className="text-right">Adet</DataTableHead>
+                            <DataTableHead className="text-right">Ciro</DataTableHead>
+                            <DataTableHead className="text-right">Ort. birim</DataTableHead>
+                        </DataTableHeader>
+                        <tbody>
+                            {sortedProducts.length === 0 ? (
+                                <DataTableEmptyRow colSpan={5}>Bu aralıkta satış yok.</DataTableEmptyRow>
+                            ) : sortedProducts.map(p => (
+                                <DataTableRow key={p.productId}>
+                                    <DataTableCell className="font-medium whitespace-nowrap text-foreground">{p.productName}</DataTableCell>
+                                    <DataTableCell className="whitespace-nowrap text-muted-foreground">{p.categoryName}</DataTableCell>
+                                    <DataTableCell className="text-right text-foreground">{p.sold}</DataTableCell>
+                                    <DataTableCell className="text-right whitespace-nowrap text-foreground">{formatCurrency(p.revenue)}</DataTableCell>
+                                    <DataTableCell className="text-right whitespace-nowrap text-muted-foreground">{formatCurrency(p.avgUnitPrice, 2)}</DataTableCell>
+                                </DataTableRow>
+                            ))}
+                        </tbody>
+                    </DataTable>
                 </ReportSection>
 
                 <ReportSection title="Kategori kırılımı">
@@ -101,26 +97,22 @@ export default function ProductsTab({ data }: Props) {
                 {data.neverSoldProducts.length === 0 ? (
                     <p className="px-5 py-8 text-center text-body text-muted-foreground">Bu aralıkta satmayan aktif ürün yok.</p>
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-body tabular-nums">
-                            <thead>
-                                <tr className="border-b border-border">
-                                    <th className={thClass}>Ürün</th>
-                                    <th className={thClass}>Kategori</th>
-                                    <th className={cn(thClass, 'text-right')}>Fiyat</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {data.neverSoldProducts.map(p => (
-                                    <tr key={p.productId} className={trClass}>
-                                        <td className={cn(tdClass, 'font-medium whitespace-nowrap text-foreground')}>{p.productName}</td>
-                                        <td className={cn(tdClass, 'whitespace-nowrap text-muted-foreground')}>{p.categoryName}</td>
-                                        <td className={cn(tdClass, 'text-right whitespace-nowrap text-foreground')}>{formatCurrency(p.price, 2)}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                    <DataTable>
+                        <DataTableHeader>
+                            <DataTableHead>Ürün</DataTableHead>
+                            <DataTableHead>Kategori</DataTableHead>
+                            <DataTableHead className="text-right">Fiyat</DataTableHead>
+                        </DataTableHeader>
+                        <tbody>
+                            {data.neverSoldProducts.map(p => (
+                                <DataTableRow key={p.productId}>
+                                    <DataTableCell className="font-medium whitespace-nowrap text-foreground">{p.productName}</DataTableCell>
+                                    <DataTableCell className="whitespace-nowrap text-muted-foreground">{p.categoryName}</DataTableCell>
+                                    <DataTableCell className="text-right whitespace-nowrap text-foreground">{formatCurrency(p.price, 2)}</DataTableCell>
+                                </DataTableRow>
+                            ))}
+                        </tbody>
+                    </DataTable>
                 )}
             </ReportSection>
         </div>

@@ -1,9 +1,9 @@
 import { Percent, TrendingDown, FileText } from 'lucide-react';
 import type { DiscountReport } from '@/features/reports/types';
 import { formatCurrency, formatDateTime } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import { StatCard } from '@/components/ui/card';
-import { EmptyRow, ReportSection, tdClass, thClass, trClass } from '../components/ReportSection';
+import { ReportSection } from '../components/ReportSection';
+import { DataTable, DataTableCell, DataTableEmptyRow, DataTableHead, DataTableHeader, DataTableRow } from '@/components/ui/data-table';
 
 interface Props {
     data: DiscountReport;
@@ -39,28 +39,24 @@ export default function DiscountsTab({ data }: Props) {
 
             <div className="grid gap-4 lg:grid-cols-2">
                 <ReportSection title="Çalışan bazlı indirim" flush>
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-body tabular-nums">
-                            <thead>
-                                <tr className="border-b border-border">
-                                    <th className={thClass}>Çalışan</th>
-                                    <th className={cn(thClass, 'text-right')}>Adet</th>
-                                    <th className={cn(thClass, 'text-right')}>Toplam</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {data.userBreakdown.length === 0 ? (
-                                    <EmptyRow colSpan={3}>Bu aralıkta indirim yok.</EmptyRow>
-                                ) : data.userBreakdown.map(u => (
-                                    <tr key={u.userId} className={trClass}>
-                                        <td className={cn(tdClass, 'font-medium whitespace-nowrap text-foreground')}>{u.userName}</td>
-                                        <td className={cn(tdClass, 'text-right text-foreground')}>{u.count}</td>
-                                        <td className={cn(tdClass, 'text-right whitespace-nowrap text-foreground')}>{formatCurrency(u.totalAmount, 2)}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                    <DataTable>
+                        <DataTableHeader>
+                            <DataTableHead>Çalışan</DataTableHead>
+                            <DataTableHead className="text-right">Adet</DataTableHead>
+                            <DataTableHead className="text-right">Toplam</DataTableHead>
+                        </DataTableHeader>
+                        <tbody>
+                            {data.userBreakdown.length === 0 ? (
+                                <DataTableEmptyRow colSpan={3}>Bu aralıkta indirim yok.</DataTableEmptyRow>
+                            ) : data.userBreakdown.map(u => (
+                                <DataTableRow key={u.userId}>
+                                    <DataTableCell className="font-medium whitespace-nowrap text-foreground">{u.userName}</DataTableCell>
+                                    <DataTableCell className="text-right text-foreground">{u.count}</DataTableCell>
+                                    <DataTableCell className="text-right whitespace-nowrap text-foreground">{formatCurrency(u.totalAmount, 2)}</DataTableCell>
+                                </DataTableRow>
+                            ))}
+                        </tbody>
+                    </DataTable>
                 </ReportSection>
 
                 <ReportSection title="İndirim oranı dağılımı">
@@ -83,30 +79,26 @@ export default function DiscountsTab({ data }: Props) {
             </div>
 
             <ReportSection title={`İptal edilen siparişler (${data.cancelledOrders.length})`} flush>
-                <div className="overflow-x-auto">
-                    <table className="w-full text-body tabular-nums">
-                        <thead>
-                            <tr className="border-b border-border">
-                                <th className={thClass}>Masa</th>
-                                <th className={thClass}>İptal eden</th>
-                                <th className={thClass}>Ne zaman</th>
-                                <th className={cn(thClass, 'text-right')}>Tutar</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {data.cancelledOrders.length === 0 ? (
-                                <EmptyRow colSpan={4}>Bu aralıkta iptal edilen sipariş yok.</EmptyRow>
-                            ) : data.cancelledOrders.map(o => (
-                                <tr key={o.orderId} className={trClass}>
-                                    <td className={cn(tdClass, 'font-medium whitespace-nowrap text-foreground')}>{o.tableName}</td>
-                                    <td className={cn(tdClass, 'whitespace-nowrap text-muted-foreground')}>{o.actorName}</td>
-                                    <td className={cn(tdClass, 'whitespace-nowrap text-muted-foreground')}>{formatDateTime(o.cancelledAt)}</td>
-                                    <td className={cn(tdClass, 'text-right whitespace-nowrap text-foreground')}>{formatCurrency(o.amount, 2)}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                <DataTable>
+                    <DataTableHeader>
+                        <DataTableHead>Masa</DataTableHead>
+                        <DataTableHead>İptal eden</DataTableHead>
+                        <DataTableHead>Ne zaman</DataTableHead>
+                        <DataTableHead className="text-right">Tutar</DataTableHead>
+                    </DataTableHeader>
+                    <tbody>
+                        {data.cancelledOrders.length === 0 ? (
+                            <DataTableEmptyRow colSpan={4}>Bu aralıkta iptal edilen sipariş yok.</DataTableEmptyRow>
+                        ) : data.cancelledOrders.map(o => (
+                            <DataTableRow key={o.orderId}>
+                                <DataTableCell className="font-medium whitespace-nowrap text-foreground">{o.tableName}</DataTableCell>
+                                <DataTableCell className="whitespace-nowrap text-muted-foreground">{o.actorName}</DataTableCell>
+                                <DataTableCell className="whitespace-nowrap text-muted-foreground">{formatDateTime(o.cancelledAt)}</DataTableCell>
+                                <DataTableCell className="text-right whitespace-nowrap text-foreground">{formatCurrency(o.amount, 2)}</DataTableCell>
+                            </DataTableRow>
+                        ))}
+                    </tbody>
+                </DataTable>
             </ReportSection>
         </div>
     );

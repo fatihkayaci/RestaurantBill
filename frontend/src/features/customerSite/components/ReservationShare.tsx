@@ -1,6 +1,7 @@
 import { Copy, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { formatDateWeekday } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { reservationLinkUrl, reservationShareText, whatsAppShareUrl } from '../reservationCode';
 import type { StaffReservation } from '../types';
@@ -18,12 +19,9 @@ export function ReservationCodeBadge({ code, className }: { code: string; classN
     );
 }
 
-// "2026-11-14" + "19:30" → "14 Kasım Cumartesi 19:30" (paylaşım metni; gün adı lib/format'ta yok).
-const DAY_FORMAT = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
+// "2026-11-14" + "19:30" → "14 Kasım Cumartesi 19:30" (paylaşım metni).
 function when(reservation: StaffReservation): string {
-    const [year, month, day] = reservation.date.split('-').map(Number);
-    const date = DAY_FORMAT.format(new Date(year, month - 1, day));
-    return `${date} ${reservation.time} · ${reservation.tableName}`;
+    return `${formatDateWeekday(reservation.date)} ${reservation.time} · ${reservation.tableName}`;
 }
 
 export function ReservationShareActions({ reservation, className }: { reservation: StaffReservation; className?: string }) {

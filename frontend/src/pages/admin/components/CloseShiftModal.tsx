@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { shiftService } from '@/features/cashier/api/shiftService';
 import type { PaymentMethod, ShiftSummary } from '@/features/cashier/types';
 import { getApiErrorMessage } from '@/lib/apiError';
-import { formatTime, formatTL } from '@/lib/format';
+import { formatTime, formatTL, parseAmount } from '@/lib/format';
 import { useLoader } from '@/lib/useLoader';
 import { Modal, ModalFooter, ModalHeader, ModalPanel } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
@@ -21,9 +21,6 @@ interface Props {
 
 const METHOD_ORDER: PaymentMethod[] = [2, 1, 3, 4];
 const METHOD_LABELS: Record<PaymentMethod, string> = { 1: 'Kart', 2: 'Nakit', 3: 'QR', 4: 'IBAN' };
-
-// Sayım alanı metin (Türkçe virgül çalışsın): "1250,50" → 1250.5. Boşsa NaN.
-const parseCount = (text: string) => (text.trim() === '' ? NaN : Number(text.replace(/\s/g, '').replace(',', '.')));
 
 // Sayım farkı: renk + metin birlikte ("Fark yok", "50 ₺ eksik").
 function CountDiff({ diff }: { diff: number }) {
@@ -49,7 +46,7 @@ export default function CloseShiftModal({ shift, onClose, onClosed }: Props) {
             .filter((b): b is NonNullable<typeof b> => !!b)
         : [];
 
-    const countedNum = parseCount(countedAmount);
+    const countedNum = parseAmount(countedAmount) ?? NaN;
     const hasValidCounted = !Number.isNaN(countedNum);
     const diff = summary && hasValidCounted ? countedNum - (summary.expectedCashInRegister ?? 0) : 0;
 

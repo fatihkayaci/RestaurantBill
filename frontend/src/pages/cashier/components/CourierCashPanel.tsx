@@ -7,9 +7,8 @@ import { useActiveShift } from '@/features/cashier/context/activeShiftStore';
 import { shiftService } from '@/features/cashier/api/shiftService';
 import type { OpenRegister } from '@/features/cashier/types';
 import { subscribeOnlineOrders } from '@/features/delivery/onlineOrdersHub';
-import { parseCountedCash } from '@/features/cashier/paymentMath';
 import { getApiErrorMessage } from '@/lib/apiError';
-import { formatAmount, formatDateTime, formatElapsed, formatTime } from '@/lib/format';
+import { formatAmount, formatDateTime, formatElapsed, formatTime, parseAmount } from '@/lib/format';
 import { useLoader } from '@/lib/useLoader';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -124,7 +123,7 @@ export default function CourierCashPanel({ initialCourierId }: { initialCourierI
 
     if (loader.status === 'error') {
         return (
-            <PageError
+            <PageError size="touch"
                 title="Kurye kasası yüklenemedi"
                 message={getApiErrorMessage(loader.error, 'Bağlantınızı kontrol edip tekrar deneyin.')}
                 onRetry={() => void reload()}
@@ -144,7 +143,7 @@ export default function CourierCashPanel({ initialCourierId }: { initialCourierI
         <section aria-labelledby="courier-cash-title" className="mb-6 flex max-w-3xl flex-col gap-3">
             <h2 id="courier-cash-title" className="sr-only">Kurye kasası</h2>
 
-            {loader.error != null && <InlineError onRetry={() => void reload()} retrying={loader.refreshing} />}
+            {loader.error != null && <InlineError size="touch" onRetry={() => void reload()} retrying={loader.refreshing} />}
 
             {/* Kuryelerde toplam */}
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-sidebar px-4 py-3 text-sidebar-foreground">
@@ -342,7 +341,7 @@ function HandoverForm({ courier, cashRegisterId: ownRegisterId, cashRegisterName
 
     const allSelected = selectedIds.length === orders.length;
     const hasCash = totals.cash > 0;
-    const countedValue = parseCountedCash(counted);
+    const countedValue = parseAmount(counted);
     const countedValid = countedValue !== null;
     const difference = countedValid ? Math.round((countedValue - totals.cash) * 100) / 100 : null;
 

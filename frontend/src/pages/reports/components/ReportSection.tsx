@@ -12,7 +12,7 @@ interface ReportSectionProps {
     children: ReactNode;
 }
 
-// Rapor kartı: başlık satırı + gövde. Tablo kapları (flush) ve grafik kartları aynı başlık dilini kullanır.
+// Rapor kartı: başlık satırı + gövde. Tablo kapları (flush, içinde ui/data-table) ve grafik kartları aynı başlık dilini kullanır.
 export function ReportSection({ title, actions, flush, className, children }: ReportSectionProps) {
     return (
         <Card padding="none" className={cn('gap-0 overflow-hidden', className)}>
@@ -22,21 +22,6 @@ export function ReportSection({ title, actions, flush, className, children }: Re
             </div>
             <div className={flush ? undefined : 'p-5'}>{children}</div>
         </Card>
-    );
-}
-
-/** Tablo başlık hücresi (13 px, ikincil renk; büyük harf yok). */
-export const thClass = 'px-4 py-3 text-left text-label font-medium text-muted-foreground first:pl-5 last:pr-5';
-/** Tablo gövde hücresi. */
-export const tdClass = 'px-4 py-3 first:pl-5 last:pr-5';
-/** Tablo satırı. */
-export const trClass = 'border-b border-border last:border-0 transition-colors hover:bg-muted/30';
-
-export function EmptyRow({ colSpan, children }: { colSpan: number; children: ReactNode }) {
-    return (
-        <tr>
-            <td colSpan={colSpan} className="px-5 py-10 text-center text-body text-muted-foreground">{children}</td>
-        </tr>
     );
 }
 

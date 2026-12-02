@@ -15,9 +15,8 @@ import { formatPrice } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { getApiErrorMessage } from '@/lib/apiError';
 import { Chip, SegmentedControl } from '@/components/ui/chip';
-import { PageError } from '@/components/ui/page-state';
+import { InlineError, PageError } from '@/components/ui/page-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import TouchInlineError from './components/TouchInlineError';
 import CustomerOrderRequests from './components/CustomerOrderRequests';
 import TableWorkspace, { type WorkspaceView } from './components/TableWorkspace';
 import WaiterTableCard from './components/WaiterTableCard';
@@ -334,7 +333,7 @@ export default function WaiterTablesPage() {
     );
 
     const emptyMessage = tablesFailed ? (
-        <PageError
+        <PageError size="touch"
             title="Masalar yüklenemedi"
             message={getApiErrorMessage(tablesError, 'Bağlantınızı kontrol edip tekrar deneyin.')}
             onRetry={retryTables}
@@ -390,7 +389,7 @@ export default function WaiterTablesPage() {
         <TableDragTransferProvider tables={tables} enabled={canDragTransfer} onDone={loadTables}>
             {/* Liste ekrandayken yenileme başarısız: masalar kalır, üstte şerit. */}
             {!loading && loadFailed && tables.length > 0 && (
-                <TouchInlineError message="Masalar yenilenemedi; gördüğünüz bilgi eski olabilir." onRetry={loadTables} className="mb-3" />
+                <InlineError size="touch" message="Masalar yenilenemedi; gördüğünüz bilgi eski olabilir." onRetry={loadTables} className="mb-3" />
             )}
             {tablesGrid}
             {canDragTransfer && !loading && visible.length > 0 && (
@@ -405,7 +404,7 @@ export default function WaiterTablesPage() {
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] lg:px-8">
             {tab === 'qr' && (
                 requestsError != null && orderRequests.length === 0 ? (
-                    <PageError
+                    <PageError size="touch"
                         title="QR talepleri yüklenemedi"
                         message={getApiErrorMessage(requestsError, 'Bağlantınızı kontrol edip tekrar deneyin.')}
                         onRetry={loadRequests}

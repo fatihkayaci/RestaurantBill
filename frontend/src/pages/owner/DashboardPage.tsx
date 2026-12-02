@@ -13,7 +13,7 @@ import type { BranchOperationalStatus, OwnerDashboardStats } from '@/features/st
 import { auditLogService } from '@/features/auditLogs/api/auditLogService';
 import type { AuditLog } from '@/features/auditLogs/types';
 import { SEVERITY_LABELS, SEVERITY_STYLE } from '@/features/auditLogs/constants';
-import { formatPercentChange, formatCurrency, formatDateLong, formatTime } from '@/lib/format';
+import { formatPercentChange, formatCurrency, formatDateLong, formatDayShort, formatTime } from '@/lib/format';
 import { InlineError, PageError } from '@/components/ui/page-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
@@ -22,12 +22,13 @@ import { Card, StatCard } from '@/components/ui/card';
 import { SegmentedControl } from '@/components/ui/chip';
 import { Field } from '@/components/ui/field';
 import { Skeleton, SkeletonCards } from '@/components/ui/skeleton';
-import { DateInput } from '@/pages/reports/components/DateInput';
-import { EmptyNote, EmptyRow, ReportSection, tdClass, thClass, trClass } from '@/pages/reports/components/ReportSection';
+import { DateInput } from '@/components/ui/date-input';
+import { EmptyNote, ReportSection } from '@/pages/reports/components/ReportSection';
 import { SiteBeautifyCard } from '@/pages/admin/site/SiteBeautifyPanel';
 import SortableGrid from '@/components/dashboard/SortableGrid';
 import DashboardEditBar from '@/components/dashboard/DashboardEditBar';
 import { mergeOrder, sameOrder } from '@/components/dashboard/layoutOrder';
+import { DataTable, DataTableCell, DataTableEmptyRow, DataTableHead, DataTableHeader, DataTableRow } from '@/components/ui/data-table';
 
 // Şirket Genel Bakış kart kataloğu. Kimlikler backend'deki OwnerDashboardWidgets.All ile aynı olmalı; sıra varsayılandır.
 // span: mobilde 2, masaüstünde (lg) 12 sütunlu ızgarada kartın kapladığı alan.
@@ -79,8 +80,6 @@ const getTodayIso = () => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
-
-const TREND_DAY = new Intl.DateTimeFormat('tr-TR', { day: '2-digit', month: 'short' });
 
 // Değişim satırı: span (StatCard'ın alt notunun ve tablo hücresinin içinde).
 function ChangeCaption({ value, caption }: { value: number | null; caption?: string }) {
@@ -186,7 +185,7 @@ export default function DashboardPage() {
     const chartData = useMemo(() => {
         const trend = dashboard?.trend ?? [];
         return trend.slice(-range).map(point => ({
-            date: TREND_DAY.format(new Date(point.date)),
+            date: formatDayShort(point.date),
             total: point.total,
             ...point.byBranch,
         }));
@@ -364,69 +363,65 @@ export default function DashboardPage() {
         ),
         branchPerformance: (
             <ReportSection title={`Şube performansı (${selectedDayLabel})`} flush className="h-full">
-                <div className="overflow-x-auto">
-                    <table className="w-full text-body tabular-nums">
-                        <thead>
-                            <tr className="border-b border-border">
-                                <th className={thClass}>Şube</th>
-                                <th className={thClass}>Durum</th>
-                                <th className={thClass}>Ciro</th>
-                                <th className={thClass}>Sipariş</th>
-                                <th className={thClass}>Ort. sepet</th>
-                                <th className={thClass}>Çalışan</th>
-                                <th className={thClass}>Masa</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {branchPerformance.length === 0 ? (
-                                <EmptyRow colSpan={7}>Henüz şube bulunmuyor.</EmptyRow>
-                            ) : branchPerformance.map(row => (
-                                <tr key={row.branchId} className={trClass}>
-                                    <td className={tdClass}>
-                                        <p className="font-medium whitespace-nowrap text-foreground">{row.branchName}</p>
-                                        <p className="text-xs text-muted-foreground">{[row.district, row.city].filter(Boolean).join(', ') || '—'}</p>
-                                    </td>
-                                    <td className={tdClass}>
-                                        <Badge variant={STATUS_BADGE[row.status]}>{STATUS_LABEL[row.status]}</Badge>
-                                    </td>
-                                    <td className={tdClass}>
-                                        {row.status === 'expired' ? (
-                                            <span className="text-muted-foreground">—</span>
-                                        ) : (
-                                            <>
-                                                <p className="font-medium whitespace-nowrap text-foreground">{formatCurrency(row.todayRevenue)}</p>
-                                                <ChangeCaption value={row.todayRevenueChangePercent} />
-                                            </>
-                                        )}
-                                    </td>
-                                    <td className={tdClass}>
-                                        {row.status === 'expired' ? (
-                                            <span className="text-muted-foreground">—</span>
-                                        ) : (
-                                            <>
-                                                <p className="font-medium text-foreground">{row.todayOrders}</p>
-                                                <ChangeCaption value={row.todayOrdersChangePercent} />
-                                            </>
-                                        )}
-                                    </td>
-                                    <td className={cn(tdClass, 'whitespace-nowrap text-foreground')}>
-                                        {row.status === 'expired' ? '—' : formatCurrency(row.avgBasket, 2)}
-                                    </td>
-                                    <td className={cn(tdClass, 'text-foreground')}>{row.status === 'expired' ? '—' : row.staffCount}</td>
-                                    <td className={tdClass}>
-                                        <p className="whitespace-nowrap text-foreground">{row.openTables} / {row.totalTables}</p>
-                                        <div className="mt-1 h-1 w-16 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-                                            <div
-                                                className="h-full bg-rb-green"
-                                                style={{ width: `${row.totalTables > 0 ? (row.openTables / row.totalTables) * 100 : 0}%` }}
-                                            />
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                <DataTable>
+                    <DataTableHeader>
+                        <DataTableHead>Şube</DataTableHead>
+                        <DataTableHead>Durum</DataTableHead>
+                        <DataTableHead>Ciro</DataTableHead>
+                        <DataTableHead>Sipariş</DataTableHead>
+                        <DataTableHead>Ort. sepet</DataTableHead>
+                        <DataTableHead>Çalışan</DataTableHead>
+                        <DataTableHead>Masa</DataTableHead>
+                    </DataTableHeader>
+                    <tbody>
+                        {branchPerformance.length === 0 ? (
+                            <DataTableEmptyRow colSpan={7}>Henüz şube bulunmuyor.</DataTableEmptyRow>
+                        ) : branchPerformance.map(row => (
+                            <DataTableRow key={row.branchId}>
+                                <DataTableCell>
+                                    <p className="font-medium whitespace-nowrap text-foreground">{row.branchName}</p>
+                                    <p className="text-xs text-muted-foreground">{[row.district, row.city].filter(Boolean).join(', ') || '—'}</p>
+                                </DataTableCell>
+                                <DataTableCell>
+                                    <Badge variant={STATUS_BADGE[row.status]}>{STATUS_LABEL[row.status]}</Badge>
+                                </DataTableCell>
+                                <DataTableCell>
+                                    {row.status === 'expired' ? (
+                                        <span className="text-muted-foreground">—</span>
+                                    ) : (
+                                        <>
+                                            <p className="font-medium whitespace-nowrap text-foreground">{formatCurrency(row.todayRevenue)}</p>
+                                            <ChangeCaption value={row.todayRevenueChangePercent} />
+                                        </>
+                                    )}
+                                </DataTableCell>
+                                <DataTableCell>
+                                    {row.status === 'expired' ? (
+                                        <span className="text-muted-foreground">—</span>
+                                    ) : (
+                                        <>
+                                            <p className="font-medium text-foreground">{row.todayOrders}</p>
+                                            <ChangeCaption value={row.todayOrdersChangePercent} />
+                                        </>
+                                    )}
+                                </DataTableCell>
+                                <DataTableCell className="whitespace-nowrap text-foreground">
+                                    {row.status === 'expired' ? '—' : formatCurrency(row.avgBasket, 2)}
+                                </DataTableCell>
+                                <DataTableCell className="text-foreground">{row.status === 'expired' ? '—' : row.staffCount}</DataTableCell>
+                                <DataTableCell>
+                                    <p className="whitespace-nowrap text-foreground">{row.openTables} / {row.totalTables}</p>
+                                    <div className="mt-1 h-1 w-16 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                                        <div
+                                            className="h-full bg-rb-green"
+                                            style={{ width: `${row.totalTables > 0 ? (row.openTables / row.totalTables) * 100 : 0}%` }}
+                                        />
+                                    </div>
+                                </DataTableCell>
+                            </DataTableRow>
+                        ))}
+                    </tbody>
+                </DataTable>
                 <button type="button" onClick={() => navigate('/owner/branches')} className={footerLink}>
                     Tüm şubeleri görüntüle <ArrowRight className="size-4" aria-hidden="true" />
                 </button>
@@ -508,7 +503,7 @@ export default function DashboardPage() {
 
             <div className="flex flex-wrap items-end gap-3">
                 <Field label="Gün">
-                    <DateInput value={selectedDate} max={getTodayIso()} onChange={value => setSelectedDate(value || getTodayIso())} />
+                    <DateInput size="sm" value={selectedDate} max={getTodayIso()} onChange={value => setSelectedDate(value || getTodayIso())} />
                 </Field>
                 <Button variant="secondary" size="icon" onClick={handleRefresh} disabled={refreshing} aria-label="Yenile">
                     <RefreshCw className={refreshing ? 'animate-spin' : undefined} aria-hidden="true" />

@@ -440,7 +440,7 @@ html.theme-transition *::after {
 }
 .table-alert-glow[data-glow="call"] { --glow: var(--rb-red); }
 .table-alert-glow[data-glow="ready"] { --glow: var(--rb-green); }
-.table-alert-glow[data-glow="bill"] { --glow: var(--rb-accent); }
+.table-alert-glow[data-glow="bill"] { --glow: var(--color-rb-info); }
 @media (prefers-reduced-motion: reduce) {
   /* Hareket yok; halka ve parıltı sabit kalır, vurgu kaybolmaz. */
   .table-alert-glow {

@@ -276,7 +276,7 @@ function AddItemsScreen({ table, order, onBack, backLabel, onReserve, onSent, on
                     </div>
                 ) : menuError != null ? (
                     // Menü hiç alınamadı: "ürün yok" değil, hata + Tekrar dene (sepet ve taslak korunur).
-                    <PageError
+                    <PageError size="touch"
                         title="Menü yüklenemedi"
                         message={getApiErrorMessage(menuError, 'Bağlantınızı kontrol edip tekrar deneyin.')}
                         onRetry={reloadMenu}

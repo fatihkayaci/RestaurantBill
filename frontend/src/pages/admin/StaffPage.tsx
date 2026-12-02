@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Chip, SegmentedControl } from '@/components/ui/chip';
-import { Field } from '@/components/ui/field';
+import { Field, FieldGroup } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { QueryState } from '@/components/ui/query-state';
@@ -635,8 +635,7 @@ export default function StaffPage() {
                                 )}
 
                                 {activeTab === 'access' && usesCategories(form.role) && (
-                                    <fieldset className="space-y-2">
-                                        <legend className="mb-1.5 text-xs font-semibold tracking-widest text-muted-foreground uppercase">Kategoriler</legend>
+                                    <FieldGroup legend="Kategoriler" className="space-y-2">
                                         {categories.length === 0 ? (
                                             <p className="text-label text-muted-foreground">Bu şubede henüz menü kategorisi yok.</p>
                                         ) : (
@@ -656,12 +655,11 @@ export default function StaffPage() {
                                             Boş bırakılırsa tüm kategoriler. Mutfak ekranında yalnızca seçili kategorilerdeki ürünler görünür
                                             (ör. ızgara ustası aynı masanın tatlılarını görmez).
                                         </p>
-                                    </fieldset>
+                                    </FieldGroup>
                                 )}
 
                                 {activeTab === 'access' && form.role === CASHIER && (
-                                    <fieldset className="space-y-3">
-                                        <legend className="mb-1.5 text-xs font-semibold tracking-widest text-muted-foreground uppercase">Kasiyer yetkileri</legend>
+                                    <FieldGroup legend="Kasiyer yetkileri" className="space-y-3">
                                         {CASHIER_PERMISSIONS.map(p => (
                                             <div key={p.key}>
                                                 <Switch
@@ -692,13 +690,12 @@ export default function StaffPage() {
                                                 />
                                             </Field>
                                         )}
-                                    </fieldset>
+                                    </FieldGroup>
                                 )}
 
                                 {activeTab === 'access' && usesRegions(form.role) && (
                                     <>
-                                        <fieldset className="space-y-2">
-                                            <legend className="mb-1.5 text-xs font-semibold tracking-widest text-muted-foreground uppercase">Bölgeler</legend>
+                                        <FieldGroup legend="Bölgeler" className="space-y-2">
                                             {regions.length === 0 ? (
                                                 <p className="text-label text-muted-foreground">Bu şubede henüz bölge yok.</p>
                                             ) : (
@@ -718,10 +715,9 @@ export default function StaffPage() {
                                                 Boş bırakılırsa tüm bölgeler. {scopedRoleNoun(form.role)} yalnızca seçili bölgelerin masalarını görür
                                                 {form.role === CASHIER && '; paket siparişler "Paket siparişler" yetkisine bağlıdır'}.
                                             </p>
-                                        </fieldset>
+                                        </FieldGroup>
 
-                                        <fieldset className="space-y-2">
-                                            <legend className="mb-1.5 text-xs font-semibold tracking-widest text-muted-foreground uppercase">Masalar</legend>
+                                        <FieldGroup legend="Masalar" className="space-y-2">
                                             {(form.regionIds?.length ?? 0) === 0 ? (
                                                 <p className="text-label text-muted-foreground">Masa seçmek için önce bölge seçin.</p>
                                             ) : (
@@ -772,11 +768,10 @@ export default function StaffPage() {
                                                 "Seçili masalar" denen bölgede {scopedRoleNoun(form.role).toLocaleLowerCase('tr')} yalnızca işaretli masalara bakar; seçili masa silinir ya da
                                                 taşınırsa o bölgede yetkisi daralır, genişlemez.
                                             </p>
-                                        </fieldset>
+                                        </FieldGroup>
 
                                         {form.role === WAITER && (
-                                            <fieldset className="space-y-3">
-                                                <legend className="mb-1.5 text-xs font-semibold tracking-widest text-muted-foreground uppercase">Yetkiler</legend>
+                                            <FieldGroup legend="Yetkiler" className="space-y-3">
                                                 {WAITER_PERMISSIONS.map(p => (
                                                     <div key={p.key}>
                                                         <Switch
@@ -787,7 +782,7 @@ export default function StaffPage() {
                                                         <p className="mt-0.5 pl-11 text-label text-muted-foreground">{p.hint}</p>
                                                     </div>
                                                 ))}
-                                            </fieldset>
+                                            </FieldGroup>
                                         )}
                                     </>
                                 )}

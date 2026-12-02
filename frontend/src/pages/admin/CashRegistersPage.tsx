@@ -21,12 +21,9 @@ import CloseShiftModal from './components/CloseShiftModal';
 import LateCountModal from './components/LateCountModal';
 import StartShiftModal from './components/StartShiftModal';
 import { getApiErrorMessage } from '@/lib/apiError';
-import { formatAmount, formatPrice, formatTime } from '@/lib/format';
+import { formatAmount, formatPrice, formatTime, parseAmount } from '@/lib/format';
 import { useLoader } from '@/lib/useLoader';
 import { Modal, ModalFooter, ModalHeader, ModalPanel } from '@/components/ui/modal';
-
-// Tutar alanı metin olarak tutulur (Türkçe virgül çalışsın): "1250,50" → 1250.5. Boşsa NaN.
-const parseAmount = (text: string) => (text.trim() === '' ? NaN : Number(text.replace(/\s/g, '').replace(',', '.')));
 
 const REGISTER_FORM_ID = 'cash-register-form';
 const TX_FORM_ID = 'cash-register-tx-form';
@@ -108,7 +105,7 @@ export default function CashRegisters() {
         const errors: Record<string, string> = {};
         if (!name.trim()) errors.name = 'Kasa adı boş olamaz.';
         else if (name.length > 50) errors.name = 'En fazla 50 karakter.';
-        const balanceNum = balanceInput.trim() === '' ? 0 : parseAmount(balanceInput);
+        const balanceNum = balanceInput.trim() === '' ? 0 : (parseAmount(balanceInput) ?? NaN);
         if (isNaN(balanceNum) || balanceNum < 0) errors.balance = 'Geçerli bir bakiye giriniz.';
         if (Object.keys(errors).length > 0) { setFieldErrors(errors); return; }
         setFieldErrors({});
@@ -169,7 +166,7 @@ export default function CashRegisters() {
     const handleTxSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!txTarget) return;
-        const amount = parseAmount(txAmount);
+        const amount = parseAmount(txAmount) ?? NaN;
         if (isNaN(amount) || amount <= 0) { setTxError('Geçerli bir tutar giriniz.'); return; }
         setTxError(null);
         setSaving(true);
@@ -203,7 +200,7 @@ export default function CashRegisters() {
     const handleTransferSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!transferSource || transferDestinationId === '') return;
-        const amount = parseAmount(transferAmount);
+        const amount = parseAmount(transferAmount) ?? NaN;
         if (isNaN(amount) || amount <= 0) { setTransferError('Geçerli bir tutar giriniz.'); return; }
         setTransferError(null);
         setSaving(true);

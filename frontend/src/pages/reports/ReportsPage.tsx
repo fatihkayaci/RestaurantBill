@@ -14,7 +14,7 @@ import { useReportTabData } from '@/features/reports/hooks/useReportTabData';
 import { branchService } from '@/features/branches/api/branchService';
 import type { Branch } from '@/features/branches/types';
 import { formatTime } from '@/lib/format';
-import { DateInput } from './components/DateInput';
+import { DateInput } from '@/components/ui/date-input';
 import SalesTab from './tabs/SalesTab';
 import ShiftsTab from './tabs/ShiftsTab';
 import ProductsTab from './tabs/ProductsTab';
@@ -103,10 +103,10 @@ export default function ReportsPage({ role }: Props) {
 
                 <div className="flex items-end gap-2">
                     <Field label="Başlangıç">
-                        <DateInput value={from} max={to} onChange={value => setCustomRange(value || from, to)} />
+                        <DateInput size="sm" value={from} max={to} onChange={value => setCustomRange(value || from, to)} />
                     </Field>
                     <Field label="Bitiş">
-                        <DateInput value={to} min={from} onChange={value => setCustomRange(from, value || to)} />
+                        <DateInput size="sm" value={to} min={from} onChange={value => setCustomRange(from, value || to)} />
                     </Field>
                 </div>
 

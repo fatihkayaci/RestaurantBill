@@ -60,11 +60,20 @@ export function prepCountdown(createdAt: string, prepMinutes: number | null | un
 // ---- Tarih ve saat: uygulamanın tek Türkçe biçimi (DESIGN.md "Biçimler"). Elle toLocaleDateString yazmayın.
 // Saat dilimi tarayıcınınki (restoran cihazları Türkiye saatinde). Girdi ISO metni, Date ya da zaman damgası olabilir.
 type DateInput = string | number | Date;
-const toDate = (value: DateInput) => (value instanceof Date ? value : new Date(value));
+// "2026-11-14" gibi yalnız tarih: yerel gece yarısı sayılır (new Date("2026-11-14") UTC okur, batı saat dilimlerinde bir gün kayar).
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+const toDate = (value: DateInput) => {
+    if (value instanceof Date) return value;
+    const m = typeof value === 'string' ? DATE_ONLY.exec(value) : null;
+    return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(value);
+};
 
 const DATE = new Intl.DateTimeFormat('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const DATE_LONG = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
 const DATE_SHORT = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', weekday: 'short' });
+const DATE_WEEKDAY = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
+const DAY_SHORT = new Intl.DateTimeFormat('tr-TR', { day: '2-digit', month: 'short' });
+const WEEKDAY = new Intl.DateTimeFormat('tr-TR', { weekday: 'long' });
 const TIME = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit' });
 
 /** Tablo ve formlarda: "02.12.2026". */
@@ -82,6 +91,21 @@ export function formatDateShort(value: DateInput): string {
     return DATE_SHORT.format(toDate(value));
 }
 
+/** Gün adıyla uzun tarih (rezervasyon günleri, paylaşım metni): "14 Kasım Cumartesi". */
+export function formatDateWeekday(value: DateInput): string {
+    return DATE_WEEKDAY.format(toDate(value));
+}
+
+/** Grafik ekseni, dar sütun: "02 Ara". */
+export function formatDayShort(value: DateInput): string {
+    return DAY_SHORT.format(toDate(value));
+}
+
+/** Yalnız gün adı: "Salı". */
+export function formatWeekday(value: DateInput): string {
+    return WEEKDAY.format(toDate(value));
+}
+
 /** Saat: "14:05". */
 export function formatTime(value: DateInput): string {
     return TIME.format(toDate(value));
@@ -90,4 +114,24 @@ export function formatTime(value: DateInput): string {
 /** Tarih + saat: "02.12.2026 14:05". */
 export function formatDateTime(value: DateInput): string {
     return `${formatDate(value)} ${formatTime(value)}`;
+}
+
+// ---- Tutar ayrıştırma: kullanıcının yazdığı Türkçe tutarı sayıya çevirir (sayım, bakiye, kasa hareketi).
+// Kabul: "1250", "1250,50", "1.250,50", "1.250" (binlik nokta), "1250.5" (nokta ondalık), "1 250,50", ",5".
+// Kural: virgül varsa ondalık odur, noktalar binlik ayırıcıdır. Virgül yoksa nokta yalnız "1.250", "12.500.000"
+// gibi üçlü gruplarda binlik sayılır (baştaki hane 0 değilse; "0.500" = 0,5); aksi halde ondalıktır ("1250.5", "1.25").
+// Negatif, birden çok virgül, harf ya da boş metin → null. Sonuç kuruşa yuvarlanır.
+export function parseAmount(text: string): number | null {
+    const raw = text.replace(/\s/g, '');
+    if (raw === '') return null;
+    let normalized: string;
+    if (raw.includes(',')) {
+        if (raw.indexOf(',') !== raw.lastIndexOf(',')) return null;
+        normalized = raw.replace(/\./g, '').replace(',', '.');
+    } else {
+        normalized = /^[1-9]\d{0,2}(\.\d{3})+$/.test(raw) ? raw.replace(/\./g, '') : raw;
+    }
+    if (!/^(\d+(\.\d*)?|\.\d+)$/.test(normalized)) return null;
+    const value = Number(normalized);
+    return Number.isFinite(value) ? Math.round(value * 100) / 100 : null;
 }
