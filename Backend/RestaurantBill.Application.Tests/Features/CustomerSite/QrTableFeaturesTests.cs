@@ -436,7 +436,7 @@ public class QrTableFeaturesTests : ApplicationTestBase
         }, CancellationToken.None);
         Assert.True(update.IsSuccess, update.Error);
 
-        var list = await new GetAllCategoryQueryHandler(Db, CurrentUser).Handle(new GetAllCategoryQuery(), CancellationToken.None);
+        var list = await new GetAllCategoryQueryHandler(Db, CurrentUser, Options.Create(new BunnyStorageOptions())).Handle(new GetAllCategoryQuery(), CancellationToken.None);
         CategoryDto dto = list.Value!.Single(c => c.Id == _category.Id);
         Assert.Equal(Category.WeekdaysMask, dto.AvailableDays);
         Assert.Equal("08:00", dto.AvailableFrom);
@@ -474,6 +474,22 @@ public class QrTableFeaturesTests : ApplicationTestBase
         Assert.Equal("18:00'den itibaren", dto.AvailabilityLabel);
         DateTime local = CategoryAvailability.LocalNow(_branch.TimeZoneId, DateTime.UtcNow);
         Assert.Equal(local.Hour >= 18, dto.AvailableNow);
+    }
+
+    [Fact]
+    public async Task PublicSite_ReturnsCategoryCoverImage_AsFullCdnUrl()
+    {
+        await SeedAsync();
+        var site = await SiteHandler().Handle(new GetPublicSiteQuery(), CancellationToken.None);
+        Assert.Equal(string.Empty, site.Value!.Categories.Single(c => c.Id == _category.Id).ImageUrl);
+
+        _category.UpdateImage("shared/stock/adana.webp");
+        await DbContext.SaveChangesAsync();
+
+        site = await SiteHandler().Handle(new GetPublicSiteQuery(), CancellationToken.None);
+        PublicCategoryDto dto = site.Value!.Categories.Single(c => c.Id == _category.Id);
+        Assert.Equal("https://cdn.test/shared/stock/adana.webp", dto.ImageUrl);
+        Assert.True(dto.IsStockImage);
     }
 
     // ── 6. Masadaki diğer bekleyen siparişler ───────────────────────────────────────────────────

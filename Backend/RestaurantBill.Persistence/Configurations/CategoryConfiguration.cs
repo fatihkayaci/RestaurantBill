@@ -10,5 +10,7 @@ public class CategoryConfiguration : IEntityTypeConfiguration<Category>
     {
         builder.Property(c => c.TaxRate)
             .HasPrecision(5, 2);
+        // Var olan kategoriler görselsiz başlar.
+        builder.Property(c => c.ImageUrl).HasDefaultValue(string.Empty);
     }
 }

@@ -7,6 +7,10 @@ public class CategoryDto
     public decimal EffectiveTaxRate { get; set; }
     /// <summary>Müşteri menüsündeki görünüm: 0 otomatik, 1 kart, 2 liste.</summary>
     public RestaurantBill.Domain.Enums.CategoryMenuDisplay MenuDisplay { get; set; }
+    /// <summary>Kapak görselinin tam CDN adresi; görsel yoksa boş.</summary>
+    public string ImageUrl { get; set; } = string.Empty;
+    /// <summary>Görsel hazır görsel kütüphanesinden (paylaşılan anahtar).</summary>
+    public bool IsStockImage { get; set; }
     /// <summary>Servis penceresi: gün maskesi (bit 0 = Pazar); null: her gün.</summary>
     public int? AvailableDays { get; set; }
     /// <summary>"HH:mm" ya da null.</summary>

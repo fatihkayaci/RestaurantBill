@@ -358,6 +358,12 @@ namespace RestaurantBill.Persistence.Migrations
                     b.Property<Guid>("CreatedUser")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("ImageUrl")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 

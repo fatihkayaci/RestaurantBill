@@ -104,6 +104,8 @@ public class GetOnlineOrderingQueryHandler(
             Id = c.Id,
             Name = c.Name,
             MenuDisplay = c.MenuDisplay == CategoryMenuDisplay.Cards ? "cards" : c.MenuDisplay == CategoryMenuDisplay.List ? "list" : "auto",
+            ImageUrl = ImageUrl(cdnBaseUrl, c.ImageUrl),
+            IsStockImage = StorageKeys.IsShared(c.ImageUrl),
             AvailableNow = c.IsAvailableAt(localNow),
             AvailabilityLabel = c.AvailabilityLabel(),
         }).ToList();

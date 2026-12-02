@@ -13,6 +13,9 @@ public class Category : BaseEntity
     public int SortOrder { get; private set; }
     // Müşteri menüsünde ürünlerin görünümü (kart / liste); varsayılan otomatik (fotoğraf oranına göre).
     public CategoryMenuDisplay MenuDisplay { get; private set; } = CategoryMenuDisplay.Auto;
+    // Kategorinin kapak görseli (depo anahtarı, ürün görseliyle aynı: restoranın yüklediği dosya ya da paylaşılan hazır
+    // görsel). Boş: görsel yok; site ve menüler kapak olarak kategorinin fotoğraflı ilk ürününe düşer.
+    public string ImageUrl { get; private set; } = string.Empty;
     // Servis penceresi (şubenin yerel saatiyle): pide fırını kapanınca "Pide" kategorisi o saatten sonra sipariş
     // edilemez. Üçü de null: her zaman. AvailableDays bit maskesi (bit 0 = Pazar … bit 6 = Cumartesi, DayOfWeek sırası)
     // pencerenin başladığı günleri seçer; null: her gün. Yalnız From: o saatten gün sonuna; yalnız Until: gün
@@ -61,6 +64,20 @@ public class Category : BaseEntity
         if (!Enum.IsDefined(display))
             throw new DomainException("Geçersiz menü görünümü.");
         MenuDisplay = display;
+    }
+
+    public void UpdateImage(string imageUrl)
+    {
+        if (string.IsNullOrWhiteSpace(imageUrl))
+            throw new DomainException("Geçersiz görsel anahtarı.");
+
+        ImageUrl = imageUrl;
+    }
+
+    /// <summary>Kapak görselini kaldırır; eski dosyayı silmek çağıranın işidir (paylaşılan görsel silinmez).</summary>
+    public void RemoveImage()
+    {
+        ImageUrl = string.Empty;
     }
 
     public bool HasAvailabilityWindow => AvailableDays is not null || AvailableFrom is not null || AvailableUntil is not null;
