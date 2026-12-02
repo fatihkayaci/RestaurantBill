@@ -12,6 +12,9 @@ import { MeyhaneCategoryHeader } from '../site/designs/meyhane/MeyhaneMenuParts'
 import { isMezeCategory, meyhaneTabClass } from '../site/designs/meyhane/meyhaneParts';
 import { BahceCategoryHeader, BahceItems } from '../site/designs/bahce/BahceMenuParts';
 import { bahceTabClass } from '../site/designs/bahce/bahceParts';
+import { RenkliCategoryHeader, RenkliItems } from '../site/designs/renkli/RenkliMenuParts';
+import { renkliTabClass } from '../site/designs/renkli/renkliParts';
+import SadeMenuList from '../site/designs/sade/SadeMenuList';
 import { EsnafCategoryHeader } from '../site/designs/esnaf/EsnafMenuParts';
 import { ESNAF_BOARD_WALL, esnafPanelClass, esnafTabClass } from '../site/designs/esnaf/esnafParts';
 
@@ -47,7 +50,7 @@ interface Props<P extends MenuCardProduct> {
      *  ayrıca ortalı basılı bölüm başlığı, yazı sekmeli kategori şeridi ve meze kategorilerinde tepsi (designs/meyhane).
      *  Esnaf'ta her kategori çini kenarlı bir fiyat panosu, panolar duvar gibi sütunlara dizilir (designs/esnaf).
      *  "bahce": tabak simgeli bölüm başlığı, yuvarlak çip şeridi, yuvarlak tabak fotoğraflı kartlar (designs/bahce). */
-    variant?: 'default' | 'sicak' | 'meyhane' | 'esnaf' | 'bahce';
+    variant?: 'default' | 'sicak' | 'meyhane' | 'esnaf' | 'bahce' | 'renkli' | 'sade';
 }
 
 const SET_MENU_SECTION = 'menuler';
@@ -71,7 +74,17 @@ function menuContents(menu: OnlineSetMenu): string {
 // üstte "Menüler" bölümünde büyük kartlarla durur (kategorisi olsa da).
 // Masa menüsü (TableOrderPage) de aynı kartları kullanır: `featuredSection` en üste "Şefin önerileri"ni ekler, `readOnly`
 // eklemesiz göz atmadır; ürünün hazırlanma süresi (prepMinutes) varsa kartta görünür.
-export default function DeliveryMenu<P extends MenuCardProduct>({
+// Sade: tipografik liste kendi bileşeninde (designs/sade/SadeMenuList); diğer sunumlar aşağıdaki ortak gövdede.
+export default function DeliveryMenu<P extends MenuCardProduct>(props: Props<P>) {
+    if (props.variant === 'sade') {
+        const { variant: _variant, ...rest } = props;
+        void _variant;
+        return <SadeMenuList {...rest} />;
+    }
+    return <CardMenu {...props} />;
+}
+
+function CardMenu<P extends MenuCardProduct>({
     categories, setMenus = [], restaurant, productQuantity, setMenuQuantity = noQuantity, onAddProduct, onRemoveProduct,
     onOpenSetMenu = noop, onRemoveSetMenu, stickyTopClass = 'top-0', featuredSection = false, readOnly = false, empty,
     canAddProduct = always, canAddSetMenu = always, variant = 'default',
@@ -141,6 +154,9 @@ export default function DeliveryMenu<P extends MenuCardProduct>({
     const lines = variant === 'meyhane' || variant === 'esnaf';
     const meyhane = variant === 'meyhane';
     const bahce = variant === 'bahce';
+    const renkli = variant === 'renkli';
+    // Bahçe ve Renkli aynı ürün alanlarını alır; yalnız kart görünümü farklı.
+    const ItemsList = renkli ? RenkliItems : BahceItems;
     const esnaf = variant === 'esnaf';
 
     return (
@@ -156,7 +172,7 @@ export default function DeliveryMenu<P extends MenuCardProduct>({
                                 <a key={section.id} href={`#${sectionDomId(section.id)}`} data-section={section.id}
                                     onClick={e => goTo(e, section.id)}
                                     aria-current={selected ? 'true' : undefined}
-                                    className={meyhane ? meyhaneTabClass(selected) : esnaf ? esnafTabClass(selected) : bahce ? bahceTabClass(selected) : cn(
+                                    className={meyhane ? meyhaneTabClass(selected) : esnaf ? esnafTabClass(selected) : bahce ? bahceTabClass(selected) : renkli ? renkliTabClass(selected) : cn(
                                         sicak
                                             ? 'flex h-10 shrink-0 items-center rounded-lg px-3.5 text-sm font-semibold no-underline transition-colors'
                                             : 'flex h-11 shrink-0 items-center rounded-full border px-4 text-[15px] font-semibold no-underline transition-colors',
@@ -190,6 +206,9 @@ export default function DeliveryMenu<P extends MenuCardProduct>({
                             ) : bahce ? (
                                 <BahceCategoryHeader id={`${sectionDomId(section.id)}-baslik`} name={section.name} total={total}
                                     note={featured ? 'Birkaç lezzet bir arada, seçimi size kalsın.' : chefPicks ? 'Mutfağın bugün önerdikleri.' : undefined} />
+                            ) : renkli ? (
+                                <RenkliCategoryHeader id={`${sectionDomId(section.id)}-baslik`} name={section.name} total={total}
+                                    note={featured ? 'Birkaç lezzet bir arada, seçimi size kalsın.' : chefPicks ? 'Mutfağın bugün önerdikleri.' : undefined} />
                             ) : (
                                 <>
                                     {/* rb-menu-cat: tasarıma özgü kategori başlığı (Esnaf'ta tabela şeridi; siteThemes.css). */}
@@ -213,7 +232,7 @@ export default function DeliveryMenu<P extends MenuCardProduct>({
                                         onAdd: () => onAddProduct(product), onRemove: () => onRemoveProduct(product),
                                     };
                                 })} />
-                            ) : bahce && !featured ? (
+                            ) : (bahce || renkli) && !featured ? (
                                 // Bahçe: yuvarlak tabak fotoğraflı kartlar; kategorisi olan menüler yine menü kartı.
                                 <>
                                     {section.menus.length > 0 && (
@@ -227,7 +246,7 @@ export default function DeliveryMenu<P extends MenuCardProduct>({
                                         </ul>
                                     )}
                                     {section.products.length > 0 && (
-                                        <BahceItems className="mt-4" restaurant={restaurant} items={section.products.map(product => {
+                                        <ItemsList className="mt-4" restaurant={restaurant} items={section.products.map(product => {
                                             const qty = productQuantity(product.id);
                                             return {
                                                 id: product.id, name: product.name, price: product.price, imageUrl: product.imageUrl, isStockImage: product.isStockImage,
