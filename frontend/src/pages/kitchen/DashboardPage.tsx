@@ -11,6 +11,9 @@ import { createHubConnection, getHubStatus, subscribeHubStatus } from '@/lib/sig
 import { getApiErrorMessage } from '@/lib/apiError';
 import { buildTickets, isWaiting, ItemStatus, NEW_BAND_MS, type Ticket } from './kitchenTickets';
 import { playKitchenChime } from './kitchenSound';
+import { PageError } from '@/components/ui/page-state';
+import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 import TicketCard from './components/TicketCard';
 import PassStrip from './components/PassStrip';
 
@@ -23,6 +26,9 @@ const HUB_TEXT: Record<string, { text: string; cls: string }> = {
     reconnecting: { text: 'yeniden bağlanıyor', cls: 'text-(--kitchen-warn)' },
     disconnected: { text: 'kopuk', cls: 'text-(--kitchen-late)' },
 };
+
+// Bilet rayı (asılı biletlerin çubuğu): ikincil yazı tonunun soluğu, iki temada da zeminden koyu/açık ayrışır.
+const RAIL_CLASS = 'rounded-full border-t-2 border-muted-foreground/45 bg-muted-foreground/25';
 
 const prefersReducedMotion = () =>
     typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -226,14 +232,14 @@ export default function KitchenDashboardPage() {
             {statsSlot && createPortal(
                 <>
                     {newTickets.length > 0 && (
-                        <span className="mr-2 flex max-w-72 items-center gap-2 self-center rounded-lg bg-rb-gold px-3 py-1.5 text-sm font-bold text-rb-gold-foreground">
-                            <Bell className="h-4 w-4 shrink-0" strokeWidth={2.4} aria-hidden="true" />
+                        <span className="mr-2 flex max-w-72 items-center gap-2 self-center rounded-lg bg-rb-gold px-3 py-1.5 text-body font-bold text-rb-gold-foreground">
+                            <Bell className="size-4 shrink-0" strokeWidth={2.4} aria-hidden="true" />
                             <span className="truncate">Yeni: {newTickets.map(t => t.order.tableName).join(', ')}</span>
                         </span>
                     )}
                     {assignedCategoryNames.length > 0 && (
                         <span
-                            className="mr-1 max-w-64 truncate self-center rounded-full bg-white/5 px-3 py-1 text-xs font-semibold text-sidebar-foreground/70"
+                            className="mr-1 max-w-64 truncate self-center rounded-full bg-sidebar-foreground/10 px-3 py-1 text-xs font-semibold text-sidebar-foreground/70"
                             title="Size atanan kategoriler"
                         >
                             {assignedCategoryNames.join(' · ')}
@@ -245,41 +251,46 @@ export default function KitchenDashboardPage() {
                 statsSlot
             )}
 
-            <div className="flex min-h-0 flex-1 flex-col bg-[#E9E1D3] text-foreground dark:bg-sidebar dark:text-sidebar-foreground">
+            {/* Zemin: açık temada çukur bej (kâğıt biletler öne çıksın), koyu temada kabuğun koyu tonu. */}
+            <div className="flex min-h-0 flex-1 flex-col bg-muted text-foreground dark:bg-sidebar dark:text-sidebar-foreground">
                 <section aria-label="Bilet rayı, yeniden eskiye" className="flex min-h-0 flex-1 flex-col pt-3 sm:pt-4">
-                    <div className="hidden items-center justify-between px-6 pb-2 text-xs font-bold tracking-[0.12em] text-rb-text-sub sm:flex">
-                        <span>EN YENİ — yeni bilet soldan girer</span>
+                    <div className="hidden items-center justify-between px-6 pb-2 text-label font-semibold text-muted-foreground sm:flex">
+                        <span>En yeni · yeni bilet soldan girer</span>
                         {assignedCategoryNames.length > 0 && (
-                            <span className="truncate px-4 lg:hidden">{assignedCategoryNames.join(' · ').toLocaleUpperCase('tr')}</span>
+                            <span className="truncate px-4 lg:hidden">{assignedCategoryNames.join(' · ')}</span>
                         )}
-                        <span>EN ESKİ</span>
+                        <span>En eski</span>
                     </div>
                     {/* Ray */}
-                    <div aria-hidden="true" className="mx-2 h-3.5 shrink-0 rounded-full border-t-2 border-[#B8AC98] bg-[#CFC4B1] sm:mx-3 dark:border-[#5A4E3C] dark:bg-[#2A2318]" />
+                    <div aria-hidden="true" className={cn('mx-2 h-3.5 shrink-0 sm:mx-3', RAIL_CLASS)} />
 
                     {loadState === 'loading' ? (
-                        <p className="py-16 text-center text-lg font-semibold text-rb-text-sub">Yükleniyor...</p>
+                        <div role="status" aria-label="Biletler yükleniyor" className="flex min-h-0 flex-1 gap-3 overflow-hidden px-3 pb-4 sm:gap-4 sm:px-6">
+                            {Array.from({ length: 4 }, (_, i) => (
+                                <div key={i} className="flex h-full w-[min(82vw,300px)] shrink-0 flex-col items-center sm:w-[272px]">
+                                    <div className="h-5 w-14 shrink-0 rounded-b-md bg-muted-foreground/25 dark:bg-muted-foreground/30" />
+                                    <Skeleton className="min-h-80 w-full flex-1 rounded-b-xl rounded-t-sm bg-muted-foreground/15 dark:bg-muted" />
+                                </div>
+                            ))}
+                        </div>
                     ) : loadState === 'error' ? (
-                        <div role="alert" className="flex flex-col items-center gap-3 py-16 text-center">
-                            <p className="text-xl font-bold">Siparişler yüklenemedi.</p>
-                            <p className="text-base text-rb-text-sub">Bağlantınızı kontrol edip tekrar deneyin.</p>
-                            <button
-                                type="button"
-                                onClick={retryLoad}
-                                className="h-12 rounded-xl border-2 border-rb-text-muted px-5 text-base font-semibold transition-colors hover:bg-white/5"
-                            >
-                                Tekrar dene
-                            </button>
+                        <div className="px-3 py-8 sm:px-6">
+                            <PageError
+                                size="touch"
+                                title="Siparişler yüklenemedi"
+                                onRetry={retryLoad}
+                                className="mx-auto max-w-lg"
+                            />
                         </div>
                     ) : rail.length === 0 ? (
                         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 pb-8 text-center">
-                            <div aria-hidden="true" className="h-3.5 w-64 max-w-full rounded-full border-t-2 border-[#B8AC98] bg-[#CFC4B1] dark:border-[#5A4E3C] dark:bg-[#2A2318]" />
-                            <p className="text-5xl font-bold tracking-[0.06em] sm:text-6xl">RAY BOŞ</p>
-                            <p className="text-lg font-semibold text-rb-text-sub">
+                            <div aria-hidden="true" className={cn('h-3.5 w-64 max-w-full', RAIL_CLASS)} />
+                            <p className="font-serif text-hero font-bold">Ray boş</p>
+                            <p className="text-title font-semibold text-muted-foreground">
                                 Yeni bilet soldan girer. Bağlantı: <span className={hub.cls}>{hub.text}</span>
                             </p>
                             {assignedCategoryNames.length > 0 && (
-                                <p className="text-base font-semibold text-rb-text-sub">İstasyon: {assignedCategoryNames.join(' · ')}</p>
+                                <p className="text-body font-semibold text-muted-foreground">İstasyon: {assignedCategoryNames.join(' · ')}</p>
                             )}
                         </div>
                     ) : (

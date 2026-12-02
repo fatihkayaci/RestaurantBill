@@ -4,6 +4,7 @@ import { useTheme } from 'next-themes';
 import { Volume2, VolumeX } from 'lucide-react';
 import RoleShell from '@/components/layout/RoleShell';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 import { getKitchenSoundState, subscribeKitchenSound, toggleKitchenSound } from './kitchenSound';
 
 // Başlıktaki ses düğmesi. "locked": tercih açık ama tarayıcı henüz dokunuş görmedi; dokununca ses açılır.
@@ -13,22 +14,24 @@ function KitchenSoundToggle() {
     const label = on ? 'Sesi kapat' : 'Sesi aç';
 
     return (
-        <button
-            type="button"
+        <Button
+            variant="ghost"
             data-kitchen-sound-toggle
             onClick={toggleKitchenSound}
             aria-pressed={on}
+            aria-label={label}
             title={state === 'locked' ? 'Tarayıcı sesi bekletiyor; açmak için dokunun' : label}
+            // Üst çubuk her temada koyu: ghost'un açık hover zemini yerine çubuğun kendi tonları.
             className={cn(
-                'flex min-h-10 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors sm:px-3',
+                'h-11 min-w-11 gap-1.5 rounded-lg border px-2.5 text-label font-semibold sm:px-3',
                 on
-                    ? 'border-white/10 bg-white/[0.03] text-sidebar-foreground/75 hover:bg-white/[0.06]'
-                    : 'border-rb-gold/45 bg-rb-gold/15 text-rb-gold hover:bg-rb-gold/25'
+                    ? 'border-sidebar-foreground/10 bg-sidebar-foreground/5 text-sidebar-foreground/75 hover:bg-sidebar-foreground/10 hover:text-sidebar-foreground dark:hover:bg-sidebar-foreground/10'
+                    : 'border-rb-gold/45 bg-rb-gold/15 text-rb-gold hover:bg-rb-gold/25 hover:text-rb-gold dark:hover:bg-rb-gold/25'
             )}
         >
-            {on ? <Volume2 className="h-4 w-4" aria-hidden="true" /> : <VolumeX className="h-4 w-4" aria-hidden="true" />}
-            <span className="hidden sm:inline whitespace-nowrap">{label}</span>
-        </button>
+            {on ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
+            <span className="hidden whitespace-nowrap sm:inline">{label}</span>
+        </Button>
     );
 }
 
