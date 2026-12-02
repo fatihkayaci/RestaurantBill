@@ -8,6 +8,7 @@ import {
 } from '@/features/customerSite/types';
 import { RESERVATION_LOOKUP_PATH } from '@/features/customerSite/reservationCode';
 import { getApiErrorMessage } from '@/lib/apiError';
+import { formatDateShort, formatWeekday } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { MyReservations } from './SiteChrome';
 import { oliveBg, terracottaBg } from './renkliTones';
@@ -71,13 +72,15 @@ const tableOff = 'border-transparent bg-[var(--site-bg)] text-[var(--site-text)]
 const tableOn = 'border-[var(--site-terracotta-text)] bg-[var(--site-card)] text-[var(--site-text)] shadow-[inset_0_0_0_1px_var(--site-terracotta-text)]';
 const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-text)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-card)]';
 const inputClass = 'h-14 w-full rounded-2xl border border-[rgba(36,24,15,0.15)] bg-[var(--site-bg)] px-[18px] text-base font-medium text-[var(--site-text)] transition-colors placeholder:font-normal placeholder:text-[var(--site-muted)] hover:border-[var(--site-border-strong)] focus:border-[var(--site-text)] focus:bg-[var(--site-card)] focus:outline-none focus:ring-2 focus:ring-[var(--site-text)]/15';
-const labelClass = 'mb-2 block text-[13px] font-extrabold text-[var(--site-text)]';
-const primaryButton = 'flex h-[60px] w-full items-center justify-center gap-2 rounded-full bg-[var(--site-accent)] text-base font-extrabold text-[var(--site-on-accent)] no-underline transition-[opacity,transform] hover:-translate-y-px hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 motion-reduce:transition-none';
-const secondaryButton = 'flex h-12 items-center justify-center gap-2 rounded-full border border-[rgba(36,24,15,0.25)] bg-transparent px-5 text-[15px] font-bold text-[var(--site-text)] no-underline transition-colors hover:border-[var(--site-text)]';
-const alertClass = 'rounded-2xl border border-[var(--site-error-line)] bg-[var(--site-error-bg)] p-3.5 text-sm font-semibold text-[var(--site-error)]';
+const labelClass = 'mb-2 block text-label font-extrabold text-[var(--site-text)]';
+const primaryButton = 'flex h-[60px] w-full items-center justify-center gap-2 rounded-full bg-[var(--site-accent)] text-body font-extrabold text-[var(--site-on-accent)] no-underline transition-[opacity,transform] hover:-translate-y-px hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 motion-reduce:transition-none';
+const secondaryButton = 'flex h-12 items-center justify-center gap-2 rounded-full border border-[rgba(36,24,15,0.25)] bg-transparent px-5 text-body font-bold text-[var(--site-text)] no-underline transition-colors hover:border-[var(--site-text)]';
+/** Alanın altındaki doğrulama hatası. */
+const fieldErrorClass = 'm-0 mt-1.5 text-label font-semibold text-[var(--site-error)]';
+const alertClass = 'rounded-2xl border border-[var(--site-error-line)] bg-[var(--site-error-bg)] p-3.5 text-body font-semibold text-[var(--site-error)]';
 const eyebrowClass = 'text-xs font-extrabold uppercase tracking-[0.2em] text-[var(--site-muted)]';
 /** Saat grubu ve bölüm adı: italik Fraunces, zeytin (krem üstünde ~9:1). */
-const groupLabel = cn(serif, 'text-xl font-semibold italic text-[var(--site-olive)]');
+const groupLabel = cn(serif, 'text-title font-semibold italic text-[var(--site-olive)]');
 /** Hızlı kişi seçimi. */
 const QUICK_PARTY = [2, 4, 6, 8];
 
@@ -142,6 +145,8 @@ export default function ReservationFlow({ site, restaurantName, mine, onSent, on
     // Son gönderilen talep (sunucunun döndürdüğü hâliyle): onay ekranında kısa kod, özet ve rezervasyon sayfasının bağlantısı.
     const [created, setCreated] = useState<ReservationStatusInfo | null>(null);
     const [formError, setFormError] = useState<string | null>(null);
+    // Alan altı doğrulama hataları (ad, telefon); alan değişince o alanın hatası kalkar.
+    const [fieldErrors, setFieldErrors] = useState<{ name?: string; contact?: string }>({});
     // Gönderimden sonra artar: seçilen aralığın doluluğu yeniden çekilir.
     const [refreshTick, setRefreshTick] = useState(0);
 
@@ -226,6 +231,14 @@ export default function ReservationFlow({ site, restaurantName, mine, onSent, on
     const submit = async (event: FormEvent) => {
         event.preventDefault();
         if (!selected || sending) return;
+        const errors: { name?: string; contact?: string } = {};
+        if (!guestName.trim()) errors.name = 'Adınızı ve soyadınızı yazın.';
+        if (!contact.trim()) errors.contact = 'Telefon numaranızı yazın.';
+        setFieldErrors(errors);
+        if (errors.name || errors.contact) {
+            document.getElementById(errors.name ? 'rez-ad' : 'rez-telefon')?.focus();
+            return;
+        }
         setSending(true);
         setFormError(null);
         try {
@@ -287,7 +300,7 @@ export default function ReservationFlow({ site, restaurantName, mine, onSent, on
                                         : state === 'past' ? 'border-[var(--site-paper)] bg-[var(--site-paper)] text-[var(--site-on-paper)]' : 'border-[var(--site-border-mid)] bg-[var(--site-card)] text-[var(--site-muted)]')}>
                                     {state === 'past' ? <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" /> : i + 1}
                                 </span>
-                                <span className={cn('whitespace-nowrap text-[13px] font-medium',
+                                <span className={cn('whitespace-nowrap text-label font-medium',
                                     state === 'current' ? 'font-bold text-[var(--site-text)]' : 'text-[var(--site-muted)]',
                                     state !== 'current' && 'hidden sm:inline')}>
                                     {item.label}
@@ -313,7 +326,7 @@ export default function ReservationFlow({ site, restaurantName, mine, onSent, on
                     </span>
                     {created?.code && <span className="relative text-xs font-extrabold uppercase tracking-[0.24em] text-[var(--site-mustard-text)]">Rezervasyon kodu · {created.code}</span>}
                     <p className={cn(serif, 'relative m-0 text-[48px] font-extrabold leading-[0.92] md:text-[clamp(52px,6vw,92px)]')}>Talebiniz <span className="font-semibold italic text-[var(--site-mustard-text)]">alındı.</span></p>
-                    <p className="relative m-0 max-w-[520px] text-base leading-relaxed text-[rgba(251,244,232,0.88)] md:text-[17px]">
+                    <p className="relative m-0 max-w-[520px] text-body leading-relaxed text-[rgba(251,244,232,0.88)] md:text-title">
                         Restoran onaylayınca kesinleşir. Durumu rezervasyon sayfanızdan izleyin.
                     </p>
                 </div>
@@ -371,7 +384,7 @@ export default function ReservationFlow({ site, restaurantName, mine, onSent, on
                     })}
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[var(--site-line)] pt-4">
-                    <label htmlFor="rez-tarih" className="shrink-0 text-sm text-[var(--site-muted)]">Başka bir tarih</label>
+                    <label htmlFor="rez-tarih" className="shrink-0 text-label text-[var(--site-muted)]">Başka bir tarih</label>
                     <input
                         id="rez-tarih"
                         type="date"
@@ -379,7 +392,7 @@ export default function ReservationFlow({ site, restaurantName, mine, onSent, on
                         min={today}
                         max={maxDate}
                         onChange={e => { if (e.target.value) changeSlot(e.target.value, time); }}
-                        className={cn(inputClass, 'h-11 max-w-[200px] text-[15px]', !dateInChips && 'border-[var(--site-accent)] ring-2 ring-[var(--site-accent)]/20')}
+                        className={cn(inputClass, 'h-11 max-w-[200px] text-body', !dateInChips && 'border-[var(--site-accent)] ring-2 ring-[var(--site-accent)]/20')}
                     />
                 </div>
             </FlowSection>
@@ -397,7 +410,7 @@ export default function ReservationFlow({ site, restaurantName, mine, onSent, on
                             <Minus className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
                         </button>
                         <output id="rez-kisi" aria-live="polite" aria-label={`${partySize} kişi`} className={cn(serif, 'min-w-[100px] whitespace-nowrap text-center text-[34px] font-extrabold leading-none tabular-nums')}>
-                            {partySize} <span className="font-[family-name:var(--site-sans,Manrope,system-ui,sans-serif)] text-[15px] font-bold tracking-normal">kişi</span>
+                            {partySize} <span className="font-[family-name:var(--site-sans,Manrope,system-ui,sans-serif)] text-body font-bold tracking-normal">kişi</span>
                         </output>
                         <button
                             type="button"
@@ -413,14 +426,14 @@ export default function ReservationFlow({ site, restaurantName, mine, onSent, on
                         <div role="group" aria-label="Hızlı kişi seçimi" className="flex flex-wrap gap-2">
                             {QUICK_PARTY.filter(n => n <= maxParty).map(n => (
                                 <button key={n} type="button" aria-pressed={partySize === n} onClick={() => changeParty(n)}
-                                    className={cn('h-11 rounded-full border px-4 text-sm font-bold transition-colors', focusRing,
+                                    className={cn('h-11 rounded-full border px-4 text-body font-bold transition-colors', focusRing,
                                         partySize === n ? cn('border-[var(--site-olive)] text-[var(--site-on-paper)]', oliveBg) : 'border-[rgba(36,24,15,0.2)] text-[var(--site-text)] hover:border-[var(--site-text)]')}>
                                     {n} kişi
                                 </button>
                             ))}
                         </div>
                     )}
-                    <p className="m-0 text-[13px] text-[var(--site-muted)]">Online en fazla {maxParty} kişi</p>
+                    <p className="m-0 text-label text-[var(--site-muted)]">Online en fazla {maxParty} kişi</p>
                 </div>
             </FlowSection>
 
@@ -457,7 +470,7 @@ export default function ReservationFlow({ site, restaurantName, mine, onSent, on
                                                 onClick={() => changeSlot(date, option.time)}
                                                 className={cn('flex h-16 flex-col items-center justify-center gap-0.5 rounded-2xl border-[1.5px] transition-colors', focusRing, option.full ? chipDisabled : on ? slotOn : chipOff)}
                                             >
-                                                <span className={cn('text-base font-extrabold leading-none tabular-nums', option.full && 'line-through decoration-1')}>{option.time}</span>
+                                                <span className={cn('text-body font-extrabold leading-none tabular-nums', option.full && 'line-through decoration-1')}>{option.time}</span>
                                                 <span className="text-xs font-bold opacity-80">{option.full ? 'dolu' : on ? 'seçili' : 'müsait'}</span>
                                             </button>
                                         );
@@ -471,10 +484,10 @@ export default function ReservationFlow({ site, restaurantName, mine, onSent, on
 
             {/* Dar ekranda seçim özeti masaların hemen üstünde; hızlı seçiciden gelindiyse ikisi en üste çıkar. */}
             <div className={cn(card, 'flex items-center justify-between gap-3 px-4 py-3 lg:hidden', tablesFirst && 'order-first')}>
-                <p className="m-0 min-w-0 truncate text-[15px] font-bold">
+                <p className="m-0 min-w-0 truncate text-body font-bold">
                     {shortDay(date)} · {timeReady ? time : 'saat seçin'} · {partySize} kişi
                 </p>
-                <button type="button" onClick={() => scrollToSection('rez-gun')} className={cn('flex h-11 shrink-0 items-center rounded-full px-4 text-sm font-bold text-[var(--site-accent-text)] underline-offset-4 hover:underline', focusRing)}>
+                <button type="button" onClick={() => scrollToSection('rez-gun')} className={cn('flex h-11 shrink-0 items-center rounded-full px-4 text-body font-bold text-[var(--site-accent-text)] underline-offset-4 hover:underline', focusRing)}>
                     Değiştir
                 </button>
             </div>
@@ -520,10 +533,10 @@ export default function ReservationFlow({ site, restaurantName, mine, onSent, on
                                                     onClick={() => { setSelected(on ? null : table); setFormError(null); }}
                                                     className={cn('relative flex min-h-[84px] flex-col items-start justify-center gap-1 rounded-[20px] border-2 px-4 py-3 text-left transition-colors', focusRing, busy || tooSmall ? chipDisabled : on ? tableOn : tableOff)}
                                                 >
-                                                    <span className={cn(serif, 'text-[20px] leading-tight')}>{table.name}</span>
+                                                    <span className={cn(serif, 'text-title leading-tight')}>{table.name}</span>
                                                     {capacityText && <span className="text-xs opacity-80">{capacityText}</span>}
                                                     <span className="flex items-center gap-1.5 text-xs font-medium opacity-80">
-                                                        <span aria-hidden="true" className={cn('h-1.5 w-1.5 rounded-full', busy || tooSmall ? 'bg-[var(--site-border-strong)]' : on ? 'bg-[var(--site-terracotta-text)]' : 'bg-[#2E9E57]')} />
+                                                        <span aria-hidden="true" className={cn('h-1.5 w-1.5 rounded-full', busy || tooSmall ? 'bg-[var(--site-border-strong)]' : on ? 'bg-[var(--site-terracotta-text)]' : 'bg-[var(--site-dot-ok)]')} />
                                                         {busy ? 'Bu saatte dolu' : tooSmall ? 'Size dar' : on ? 'Seçili' : 'Boş'}
                                                     </span>
                                                     {on && <Check className="absolute right-3 top-3 h-4 w-4 text-[var(--site-terracotta-text)]" strokeWidth={2.75} aria-hidden="true" />}
@@ -546,9 +559,9 @@ export default function ReservationFlow({ site, restaurantName, mine, onSent, on
             <div className={cn(card, 'flex items-center justify-between gap-3 p-4 lg:hidden')}>
                 <div className="min-w-0">
                     <p className={cn(serif, 'm-0 text-[26px] leading-tight')}>{selected?.name}</p>
-                    <p className="m-0 text-sm text-[var(--site-muted)]">{formatDay(date)} · {time} · {partySize} kişi</p>
+                    <p className="m-0 text-label text-[var(--site-muted)]">{formatDay(date)} · {time} · {partySize} kişi</p>
                 </div>
-                <button type="button" onClick={toSlot} className={cn('flex h-11 shrink-0 items-center rounded-full px-4 text-sm font-bold text-[var(--site-accent-text)] underline-offset-4 hover:underline', focusRing)}>
+                <button type="button" onClick={toSlot} className={cn('flex h-11 shrink-0 items-center rounded-full px-4 text-body font-bold text-[var(--site-accent-text)] underline-offset-4 hover:underline', focusRing)}>
                     Değiştir
                 </button>
             </div>
@@ -558,7 +571,10 @@ export default function ReservationFlow({ site, restaurantName, mine, onSent, on
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
                             <label htmlFor="rez-ad" className={labelClass}>Ad soyad</label>
-                            <input id="rez-ad" value={guestName} onChange={e => setGuestName(e.target.value)} required maxLength={100} autoComplete="name" placeholder="Adınız ve soyadınız" className={inputClass} />
+                            <input id="rez-ad" value={guestName} onChange={e => { setGuestName(e.target.value); setFieldErrors(f => ({ ...f, name: undefined })); }} required aria-required="true" maxLength={100} autoComplete="name" placeholder="Adınız ve soyadınız"
+                                aria-invalid={fieldErrors.name ? true : undefined} aria-describedby={fieldErrors.name ? 'rez-ad-hata' : undefined}
+                                className={cn(inputClass, fieldErrors.name && 'border-[var(--site-error)]')} />
+                            {fieldErrors.name && <p id="rez-ad-hata" role="alert" className={fieldErrorClass}>{fieldErrors.name}</p>}
                         </div>
                         <div>
                             <label htmlFor="rez-telefon" className={labelClass}>Telefon</label>
@@ -567,13 +583,17 @@ export default function ReservationFlow({ site, restaurantName, mine, onSent, on
                                 type="tel"
                                 inputMode="tel"
                                 value={contact}
-                                onChange={e => setContact(e.target.value)}
+                                onChange={e => { setContact(e.target.value); setFieldErrors(f => ({ ...f, contact: undefined })); }}
                                 required
+                                aria-required="true"
                                 maxLength={30}
                                 autoComplete="tel"
                                 placeholder="05xx xxx xx xx"
-                                className={cn(inputClass, 'tabular-nums')}
+                                aria-invalid={fieldErrors.contact ? true : undefined}
+                                aria-describedby={fieldErrors.contact ? 'rez-telefon-hata' : undefined}
+                                className={cn(inputClass, 'tabular-nums', fieldErrors.contact && 'border-[var(--site-error)]')}
                             />
+                            {fieldErrors.contact && <p id="rez-telefon-hata" role="alert" className={fieldErrorClass}>{fieldErrors.contact}</p>}
                         </div>
                     </div>
                     <div>
@@ -588,7 +608,7 @@ export default function ReservationFlow({ site, restaurantName, mine, onSent, on
                             className={cn(inputClass, 'h-auto resize-y py-3 leading-relaxed')}
                         />
                     </div>
-                    <p className="m-0 text-[13px] leading-relaxed text-[var(--site-muted)]">
+                    <p className="m-0 text-label leading-relaxed text-[var(--site-muted)]">
                         Talebi gönderince size bir rezervasyon kodu verilir; bu kod ve telefon numaranızla rezervasyonunuzu sonradan sorgulayabilirsiniz.
                     </p>
                     {formError && <p role="alert" className={alertClass}>{formError}</p>}
@@ -609,7 +629,7 @@ export default function ReservationFlow({ site, restaurantName, mine, onSent, on
                     <span aria-hidden="true" className="h-0.5 w-6 shrink-0 bg-[var(--site-mustard)]" />Rezervasyon kartınız
                 </span>
                 <span className={cn(serif, 'text-[46px] font-extrabold leading-none')}>{dayMonth(date)}</span>
-                <span className={cn(serif, 'text-[22px] font-semibold italic text-[var(--site-on-terracotta-soft)]')}>{weekday(date)}</span>
+                <span className={cn(serif, 'text-heading font-semibold italic text-[var(--site-on-terracotta-soft)]')}>{weekday(date)}</span>
             </div>
             <div aria-hidden="true" className="relative z-[1] mx-6 -my-px h-0 border-t-[3px] border-dashed border-[var(--site-bg)]" />
             <div className="flex flex-col gap-4 rounded-b-[32px] bg-[var(--site-card)] px-8 pb-8 pt-6">
@@ -621,7 +641,7 @@ export default function ReservationFlow({ site, restaurantName, mine, onSent, on
             <div className="flex flex-col gap-2.5">
                 {cta()}
                 {step === 'details' ? (
-                    <button type="button" onClick={toSlot} className="inline-flex min-h-11 items-center self-center text-sm font-semibold text-[var(--site-muted)] underline-offset-4 hover:text-[var(--site-text)] hover:underline">
+                    <button type="button" onClick={toSlot} className={cn('inline-flex min-h-11 items-center self-center rounded-full px-2 text-label font-semibold text-[var(--site-muted)] underline-offset-4 hover:text-[var(--site-text)] hover:underline', focusRing)}>
                         Tarih ya da masayı değiştir
                     </button>
                 ) : (
@@ -635,22 +655,22 @@ export default function ReservationFlow({ site, restaurantName, mine, onSent, on
     const infoCard = (
         <div className={cn(card, 'flex flex-col gap-4 p-5 sm:p-6')}>
             <span className={eyebrowClass}>Bilmeniz gerekenler</span>
-            <ul className="m-0 flex list-none flex-col gap-3.5 p-0 text-sm leading-relaxed text-[var(--site-sub)]">
+            <ul className="m-0 flex list-none flex-col gap-3.5 p-0 text-label leading-relaxed text-[var(--site-sub)]">
                 <InfoItem icon={<Check className="h-4 w-4" aria-hidden="true" />}>Talebiniz restorana iletilir; restoran onaylayınca kesinleşir.</InfoItem>
                 <InfoItem icon={<Clock className="h-4 w-4" aria-hidden="true" />}>Masa {formatDuration(rules.durationMinutes)} süreyle sizin için ayrılır.</InfoItem>
                 <InfoItem icon={<Users className="h-4 w-4" aria-hidden="true" />}>Online en fazla {maxParty} kişilik rezervasyon yapılabilir.</InfoItem>
             </ul>
             {(address || site.phone || hours) && (
-                <div className="flex flex-col gap-3 border-t border-[var(--site-line)] pt-4 text-sm">
+                <div className="flex flex-col gap-3 border-t border-[var(--site-line)] pt-4 text-body">
                     {address && (
                         <InfoItem icon={<MapPin className="h-4 w-4" aria-hidden="true" />}>
                             <span className="block text-[var(--site-text)]">{address}</span>
-                            <a href={directionsUrl(address)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-[var(--site-text)] underline decoration-[var(--site-border-mid)] underline-offset-4 hover:decoration-[var(--site-text)]">Yol tarifi al</a>
+                            <a href={directionsUrl(address)} target="_blank" rel="noopener noreferrer" className={cn('inline-flex min-h-11 items-center font-semibold text-[var(--site-text)] underline decoration-[var(--site-border-mid)] underline-offset-4 hover:decoration-[var(--site-text)]', focusRing)}>Yol tarifi al</a>
                         </InfoItem>
                     )}
                     {site.phone && (
                         <InfoItem icon={<Phone className="h-4 w-4" aria-hidden="true" />}>
-                            <a href={telHref(site.phone)} className="inline-flex min-h-11 items-center font-semibold tabular-nums text-[var(--site-text)] no-underline hover:underline">{site.phone}</a>
+                            <a href={telHref(site.phone)} className={cn('inline-flex min-h-11 items-center font-semibold tabular-nums text-[var(--site-text)] no-underline hover:underline', focusRing)}>{site.phone}</a>
                         </InfoItem>
                     )}
                     {hours && (
@@ -662,9 +682,9 @@ export default function ReservationFlow({ site, restaurantName, mine, onSent, on
                 </div>
             )}
             {mine.length === 0 && (
-                <p className="m-0 border-t border-[var(--site-line)] pt-4 text-sm text-[var(--site-muted)]">
+                <p className="m-0 border-t border-[var(--site-line)] pt-4 text-label text-[var(--site-muted)]">
                     Rezervasyonunuz var mı?{' '}
-                    <Link to={RESERVATION_LOOKUP_PATH} className="inline-flex min-h-11 items-center font-bold text-[var(--site-accent-text)] underline-offset-4 hover:underline">Kodla sorgulayın</Link>
+                    <Link to={RESERVATION_LOOKUP_PATH} className={cn('inline-flex min-h-11 items-center font-bold text-[var(--site-accent-text)] underline-offset-4 hover:underline', focusRing)}>Kodla sorgulayın</Link>
                 </p>
             )}
         </div>
@@ -684,7 +704,7 @@ export default function ReservationFlow({ site, restaurantName, mine, onSent, on
             <div className="sticky bottom-0 z-10 -mx-2 rounded-t-[24px] border-t border-[var(--site-border-mid)] bg-[var(--site-card)]/95 backdrop-blur-md sm:-mx-4 lg:hidden">
                 <div className="mx-auto flex max-w-2xl flex-col gap-2.5 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3">
                     {step === 'slot' ? (
-                        <p className="m-0 truncate text-center text-sm text-[var(--site-sub)]">{selected ? summary : 'Bir masa seçin'}</p>
+                        <p className="m-0 truncate text-center text-label text-[var(--site-sub)]">{selected ? summary : 'Bir masa seçin'}</p>
                     ) : null}
                     {cta()}
                     {step === 'details' && <p className="m-0 text-center text-xs text-[var(--site-muted)]">Talebiniz restoran onayladığında kesinleşir.</p>}
@@ -696,7 +716,7 @@ export default function ReservationFlow({ site, restaurantName, mine, onSent, on
     return (
         <div className={cn('flex flex-col gap-4 text-[var(--site-text)]', embedded ? 'min-h-[70vh]' : 'min-h-screen')}>
             {stepBar}
-            {step === 'details' ? <form onSubmit={submit} className="flex flex-1 flex-col">{layout}</form> : layout}
+            {step === 'details' ? <form onSubmit={submit} noValidate className="flex flex-1 flex-col">{layout}</form> : layout}
         </div>
     );
 }
@@ -712,7 +732,7 @@ function FlowSection({ id, className, num, title, legend, note, children }: {
                     <span className={cn(serif, 'text-[32px] italic text-[var(--site-terracotta-text)] md:text-[40px]')}>{num}</span>
                     <span className={cn(serif, 'text-[30px] leading-none md:text-[38px]')}>{title}</span>
                 </p>
-                {note && <span className="text-sm text-[var(--site-muted)]">{note}</span>}
+                {note && <span className="text-label text-[var(--site-muted)]">{note}</span>}
             </div>
             {children}
         </fieldset>
@@ -721,7 +741,7 @@ function FlowSection({ id, className, num, title, legend, note, children }: {
 
 function EmptyNote({ children }: { children: ReactNode }) {
     return (
-        <p className="m-0 rounded-2xl border border-dashed border-[var(--site-border-mid)] bg-[var(--site-bg)] px-4 py-5 text-center text-sm text-[var(--site-muted)]">{children}</p>
+        <p className="m-0 rounded-2xl border border-dashed border-[var(--site-border-mid)] bg-[var(--site-bg)] px-4 py-5 text-center text-label text-[var(--site-muted)]">{children}</p>
     );
 }
 
@@ -729,7 +749,7 @@ function SummaryRow({ label, value, muted = false, small = false }: { label: str
     return (
         <div className="flex min-w-0 flex-col gap-0.5">
             <dt className="text-xs font-extrabold uppercase tracking-[0.14em] text-[var(--site-muted)]">{label}</dt>
-            <dd className={cn(serif, 'm-0 break-words font-extrabold tabular-nums', small ? 'text-xl leading-snug' : 'text-[28px] leading-tight', muted && 'text-base font-semibold text-[var(--site-muted)]')}>{value}</dd>
+            <dd className={cn(serif, 'm-0 break-words font-extrabold tabular-nums', small ? 'text-title leading-snug' : 'text-[28px] leading-tight', muted && 'text-body font-semibold text-[var(--site-muted)]')}>{value}</dd>
         </div>
     );
 }
@@ -741,8 +761,7 @@ function dayMonth(date: string): string {
 }
 
 function weekday(date: string): string {
-    const [year, month, day] = date.split('-').map(Number);
-    return new Date(year, month - 1, day).toLocaleDateString('tr-TR', { weekday: 'long' });
+    return formatWeekday(date);
 }
 
 function InfoItem({ icon, children }: { icon: ReactNode; children: ReactNode }) {
@@ -769,15 +788,15 @@ function ReservationTicket({ reservation, restaurantName }: { reservation: Reser
     return (
         <section aria-label="Rezervasyon özeti" className="relative overflow-hidden rounded-[24px] bg-[var(--site-card)] md:rounded-[32px]">
             <div className="flex flex-col items-center gap-2 bg-[var(--site-paper)] px-6 pb-7 pt-6 text-center text-[var(--site-on-paper)]">
-                <span className="text-xs font-medium uppercase tracking-[0.24em] text-white/60">{restaurantName}</span>
+                <span className="text-xs font-medium uppercase tracking-[0.24em] text-[var(--site-on-paper-sub)]">{restaurantName}</span>
                 {code ? (
                     <>
-                        <p className="m-0 mt-1 text-sm text-white/75">Rezervasyon kodunuz</p>
+                        <p className="m-0 mt-1 text-body text-[var(--site-on-paper-sub)]">Rezervasyon kodunuz</p>
                         <p aria-label={`Rezervasyon kodunuz: ${code.split('').join(' ')}`} className="m-0 font-mono text-[40px] font-bold leading-none tracking-[0.14em] tabular-nums sm:text-[46px]">{code}</p>
                         <button
                             type="button"
                             onClick={copy}
-                            className="mt-2 flex h-11 items-center justify-center gap-2 rounded-full border border-white/30 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                            className="mt-2 flex h-11 items-center justify-center gap-2 rounded-full border border-[var(--site-paper-line-strong)] px-5 text-body font-semibold text-[var(--site-on-paper)] transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-on-paper)]"
                         >
                             <Copy className="h-4 w-4" aria-hidden="true" />
                             Kodu kopyala
@@ -802,9 +821,9 @@ function ReservationTicket({ reservation, restaurantName }: { reservation: Reser
                 <TicketField label="Ad" value={reservation.guestName} />
             </dl>
             {code && (
-                <p className="m-0 border-t border-[var(--site-alt)] px-6 py-4 text-[13px] leading-relaxed text-[var(--site-muted)]">
+                <p className="m-0 border-t border-[var(--site-alt)] px-6 py-4 text-label leading-relaxed text-[var(--site-muted)]">
                     Bu kod ve telefon numaranızla rezervasyonunuzu{' '}
-                    <Link to={RESERVATION_LOOKUP_PATH} className="font-semibold text-[var(--site-text)] underline underline-offset-4">sorgulayabilirsiniz</Link>.
+                    <Link to={RESERVATION_LOOKUP_PATH} className={cn('rounded-sm font-semibold text-[var(--site-text)] underline underline-offset-4', focusRing)}>sorgulayabilirsiniz</Link>.
                 </p>
             )}
         </section>
@@ -815,16 +834,14 @@ function TicketField({ label, value, wide = false }: { label: string; value: str
     return (
         <div className={cn('min-w-0', wide && 'col-span-2')}>
             <dt className="text-xs font-extrabold uppercase tracking-[0.16em] text-[var(--site-muted)]">{label}</dt>
-            <dd className={cn(serif, 'm-0 mt-1 break-words text-[24px] leading-tight tabular-nums')}>{value}</dd>
+            <dd className={cn(serif, 'm-0 mt-1 break-words text-heading leading-tight tabular-nums')}>{value}</dd>
         </div>
     );
 }
 
-// "2026-11-14" → "Cuma 14 Kas" (seçim özeti satırı).
+// "2026-11-14" → "14 Kas Cmt" (seçim özeti satırı).
 function shortDay(date: string): string {
-    const [year, month, day] = date.split('-').map(Number);
-    const value = new Date(year, month - 1, day);
-    return `${value.toLocaleDateString('tr-TR', { weekday: 'long' })} ${day} ${value.toLocaleDateString('tr-TR', { month: 'short' })}`;
+    return formatDateShort(date);
 }
 
 // Onay ekranının eylemleri: ana eylem rezervasyon sayfası (durum ve ön sipariş orada), yanında takvim dosyası ve yol tarifi;
@@ -879,7 +896,7 @@ function ConfirmationActions({ reservation, restaurantName, address, onNewReques
                     </a>
                 )}
             </div>
-            <p className="m-0 flex items-center justify-center gap-1 text-sm text-[var(--site-muted)]">
+            <p className="m-0 flex items-center justify-center gap-1 text-label text-[var(--site-muted)]">
                 <button type="button" onClick={copy} className={textButton}>
                     <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                     Bağlantıyı kopyala

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { PublicSite } from '@/features/customerSite/types';
 import { useOnlineOrdering } from '@/features/delivery/useOnlineOrderingAvailable';
+import { formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { SiteShell, SiteStatus } from './site/SiteChrome';
 import { SitePage } from './site/SiteFrame';
@@ -24,7 +25,7 @@ import { oliveBg } from './site/renkliTones';
 const box = 'rounded-[24px] bg-[var(--site-card)] text-[var(--site-text)] md:rounded-[32px]';
 
 function timeOfDay(iso: string): string {
-    return new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+    return formatTime(iso);
 }
 
 const ICONS = {
@@ -39,16 +40,16 @@ function ChannelRow({ href, external, label, value, note, icon, main = false }: 
 }) {
     return (
         <a href={href} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined}
-            className="flex items-center gap-4 border-b border-[rgba(36,24,15,0.18)] py-5 text-[var(--site-text)] no-underline transition-opacity hover:opacity-80 sm:gap-5 sm:py-6">
+            className="flex items-center gap-4 border-b border-[rgba(36,24,15,0.18)] py-5 text-[var(--site-text)] no-underline transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-text)] sm:gap-5 sm:py-6">
             <span aria-hidden="true" className={cn('flex h-12 w-12 shrink-0 items-center justify-center rounded-full sm:h-14 sm:w-14',
                 main ? 'bg-[var(--site-accent)] text-[var(--site-on-accent)]' : 'bg-[var(--site-card)] text-[var(--site-text)]')}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={icon} /></svg>
             </span>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#4A3A2C]">{label}</span>
-                <span className={cn(serif, 'break-words text-[22px] font-semibold leading-[1.1] min-[400px]:text-[26px] sm:text-[clamp(28px,2.6vw,40px)]')}>{value}</span>
+                <span className="text-xs font-extrabold uppercase tracking-[0.16em] text-[var(--site-sub)]">{label}</span>
+                <span className={cn(serif, 'break-words text-heading font-semibold leading-[1.1] min-[400px]:text-[26px] sm:text-[clamp(28px,2.6vw,40px)]')}>{value}</span>
             </span>
-            {note && <span className="hidden max-w-[180px] shrink-0 text-right text-[13px] text-[#4A3A2C] md:block">{note}</span>}
+            {note && <span className="hidden max-w-[180px] shrink-0 text-right text-label text-[var(--site-sub)] md:block">{note}</span>}
             <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--site-paper)] text-[var(--site-on-paper)] sm:h-12 sm:w-12">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg>
             </span>
@@ -100,23 +101,23 @@ function HoursBox({ site }: { site: PublicSite }) {
                     <h2 id="ilt-saat" className={cn(serif, 'm-0 text-[32px] leading-none sm:text-[36px]')}>Çalışma saatleri</h2>
                     {site.isOpenNow !== null && (
                         <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-extrabold">
-                            <span aria-hidden="true" className={cn('h-[7px] w-[7px] rounded-full', site.isOpenNow ? 'bg-[#4ADE80]' : 'bg-[#F87171]')} />
+                            <span aria-hidden="true" className={cn('h-[7px] w-[7px] rounded-full', site.isOpenNow ? 'bg-[var(--site-dot-ok)]' : 'bg-[var(--site-dot-bad)]')} />
                             {site.isOpenNow ? 'Açık' : 'Kapalı'}
                         </span>
                     )}
                 </div>
                 <dl className="m-0 flex flex-col">
                     {rows.map(r => (
-                        <div key={r.day} className={cn('-mx-3 flex justify-between gap-4 rounded-[10px] px-3 py-2 text-[15px]',
+                        <div key={r.day} className={cn('-mx-3 flex justify-between gap-4 rounded-[10px] px-3 py-2 text-body',
                             r.isToday ? 'bg-[rgba(251,244,232,0.12)] font-extrabold' : 'text-[var(--site-on-paper-sub)]')}>
                             <dt>{r.label}{r.isToday && ' · bugün'}</dt>
                             <dd className="m-0 tabular-nums">{r.text}</dd>
                         </div>
                     ))}
                 </dl>
-                {site.site.hoursNote && <p className="m-0 text-sm text-[var(--site-on-paper-sub)]">{site.site.hoursNote}</p>}
+                {site.site.hoursNote && <p className="m-0 text-body text-[var(--site-on-paper-sub)]">{site.site.hoursNote}</p>}
                 {lastOrder && !edit && (
-                    <div className="flex justify-between gap-4 border-t border-dashed border-[rgba(251,244,232,0.22)] pt-3 text-sm">
+                    <div className="flex justify-between gap-4 border-t border-dashed border-[rgba(251,244,232,0.22)] pt-3 text-body">
                         <span className="text-[var(--site-on-paper-sub)]">Paket sipariş</span>
                         <span className="font-extrabold">{untilTime(lastOrder)}</span>
                     </div>
@@ -139,7 +140,7 @@ function AddressBox({ site }: { site: PublicSite }) {
             {showAddress && (
                 <ExternalHint source="restaurant">
                     <a href={directionsUrl(address)} target="_blank" rel="noopener noreferrer" aria-label="Haritada aç"
-                        className="relative block min-h-[180px] flex-1 overflow-hidden bg-[#ECE4D7] bg-[linear-gradient(rgba(36,24,15,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(36,24,15,0.05)_1px,transparent_1px)] bg-[length:30px_30px] transition-opacity hover:opacity-90">
+                        className="relative block min-h-[180px] flex-1 overflow-hidden bg-[#ECE4D7] bg-[linear-gradient(rgba(36,24,15,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(36,24,15,0.05)_1px,transparent_1px)] bg-[length:30px_30px] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[var(--site-text)]">
                         <span aria-hidden="true" className="absolute -left-[10%] -right-[10%] top-[46%] h-3 -rotate-[8deg] bg-[#FBF8F3]" />
                         <span aria-hidden="true" className="absolute -bottom-[10%] -top-[10%] left-[62%] w-[9px] rotate-[14deg] bg-[#FBF8F3]" />
                         <span aria-hidden="true" className="absolute right-0 top-0 h-1/2 w-[32%] rounded-bl-[90px] bg-[#CBDAD3]" />
@@ -157,10 +158,10 @@ function AddressBox({ site }: { site: PublicSite }) {
                 )}
                 {(note || showEmpty) && (
                     <EditableText as="p" field="directionsNote" value={note} multiline placeholder="Nasıl gelinir? (kısa tarif)"
-                        className="m-0 whitespace-pre-line text-[15px] leading-relaxed text-[var(--site-sub)]" />
+                        className="m-0 whitespace-pre-line text-body leading-relaxed text-[var(--site-sub)]" />
                 )}
                 {!edit && (
-                    <Link to="/mekan#konum" className="inline-flex min-h-11 items-center self-start text-sm font-extrabold text-[var(--site-text)] no-underline hover:underline">Nasıl gelinir? →</Link>
+                    <Link to="/mekan#konum" className="inline-flex min-h-11 items-center self-start rounded-sm text-body font-extrabold text-[var(--site-text)] no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-text)]">Nasıl gelinir? →</Link>
                 )}
             </div>
         </section>
@@ -188,12 +189,12 @@ function FaqSection({ site }: { site: PublicSite }) {
                     return (
                         <div key={f.key} className="border-b border-[rgba(36,24,15,0.12)]">
                             <button type="button" aria-expanded={isOpen} aria-controls={id} onClick={() => setOpen(isOpen ? -1 : i)}
-                                className="flex w-full items-center justify-between gap-4 bg-transparent py-5 text-left text-[var(--site-text)] md:py-6">
-                                <span className={cn(serif, 'text-[22px] font-semibold leading-[1.15] md:text-[28px]')}>{f.q}</span>
-                                <span aria-hidden="true" className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-2xl transition-transform duration-200 motion-reduce:transition-none',
+                                className="flex w-full items-center justify-between gap-4 rounded-lg bg-transparent py-5 text-left text-[var(--site-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-text)] md:py-6">
+                                <span className={cn(serif, 'text-heading font-semibold leading-[1.15] md:text-[28px]')}>{f.q}</span>
+                                <span aria-hidden="true" className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-heading transition-transform duration-200 motion-reduce:transition-none',
                                     isOpen ? 'rotate-45 bg-[var(--site-terracotta,#A9401F)] text-[var(--site-on-terracotta,#FBF4E8)]' : 'border border-[rgba(36,24,15,0.18)]')}>+</span>
                             </button>
-                            {isOpen && <p id={id} className="m-0 pb-6 pr-0 text-base leading-[1.7] text-[#5A4A3C] md:pr-16">{f.a}</p>}
+                            {isOpen && <p id={id} className="m-0 pb-6 pr-0 text-body leading-[1.7] text-[var(--site-sub)] md:pr-16">{f.a}</p>}
                         </div>
                     );
                 })}
@@ -221,12 +222,12 @@ export default function RestaurantContactPage() {
                                 <span aria-hidden="true" className="h-0.5 w-7 shrink-0 bg-[var(--site-text)]" />İletişim
                             </span>
                             <h1 id="ilt-baslik" className={cn(serif, 'm-0 text-[64px] font-extrabold leading-[0.88] md:text-[clamp(64px,7vw,112px)]')}>Bize<br /><em className="rb-accent italic">ulaşın.</em></h1>
-                            <p className="m-0 max-w-[420px] text-base leading-[1.65] text-[#3A2A1C] md:text-[17px]">Rezervasyon, paket sipariş, özel gün ya da bir öneri… Size en kolay gelen yoldan yazın, arayın.</p>
+                            <p className="m-0 max-w-[420px] text-body leading-[1.65] text-[var(--site-text)] md:text-title">Rezervasyon, paket sipariş, özel gün ya da bir öneri… Size en kolay gelen yoldan yazın, arayın.</p>
                         </div>
                         {site.isOpenNow !== null && (
                             <EditableBlock target="hours" label="Çalışma saatleri" className="self-start rounded-full">
-                                <span className="inline-flex items-center gap-2.5 self-start rounded-full bg-[var(--site-bg)] px-[18px] py-3 text-sm">
-                                    <span aria-hidden="true" className={cn('h-2 w-2 rounded-full', site.isOpenNow ? 'bg-[#22A35A] shadow-[0_0_0_4px_#DDF3E6]' : 'bg-[#C8472C] shadow-[0_0_0_4px_#FBE3DC]')} />
+                                <span className="inline-flex items-center gap-2.5 self-start rounded-full bg-[var(--site-bg)] px-[18px] py-3 text-body">
+                                    <span aria-hidden="true" className={cn('h-2 w-2 rounded-full', site.isOpenNow ? 'bg-[var(--site-dot-ok)] shadow-[0_0_0_4px_color-mix(in_srgb,var(--site-dot-ok)_20%,transparent)]' : 'bg-[var(--site-dot-bad)] shadow-[0_0_0_4px_color-mix(in_srgb,var(--site-dot-bad)_20%,transparent)]')} />
                                     <strong>{site.isOpenNow ? 'Şu an açığız' : 'Şu an kapalıyız'}</strong>
                                 </span>
                             </EditableBlock>

@@ -1,6 +1,7 @@
 import {
     RESERVATION_CANCELLED, RESERVATION_CONFIRMED, RESERVATION_NO_SHOW, RESERVATION_PENDING, RESERVATION_REJECTED, RESERVATION_SEATED,
 } from '@/features/customerSite/types';
+import { formatWeekday } from '@/lib/format';
 
 // Rezervasyon sayfalarının küçük yardımcıları: tarayıcıda üretilen takvim dosyası (.ics), geri sayım ve gün adı.
 // Saatler şubenin yerel saatiyle ("2026-11-14", "19:30") gelir; .ics'e "yüzen" yerel saat olarak yazılır (Z eki yok),
@@ -98,7 +99,7 @@ export function dayWord(date: string, now = new Date()): string {
     const diff = Math.round((target.getTime() - today.getTime()) / 86_400_000);
     if (diff === 0) return 'Bugün';
     if (diff === 1) return 'Yarın';
-    if (diff > 1 && diff < 7) return target.toLocaleDateString('tr-TR', { weekday: 'long' });
+    if (diff > 1 && diff < 7) return formatWeekday(target);
     return target.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
 }
 
@@ -106,7 +107,7 @@ export function dayWord(date: string, now = new Date()): string {
 export function dateParts(date: string): { weekday: string; day: string; month: string } {
     const value = localDate(date);
     return {
-        weekday: value.toLocaleDateString('tr-TR', { weekday: 'long' }),
+        weekday: formatWeekday(value),
         day: String(value.getDate()),
         month: value.toLocaleDateString('tr-TR', { month: 'long' }),
     };
@@ -116,7 +117,7 @@ export function dateParts(date: string): { weekday: string; day: string; month: 
 export function reservationStatusBadge(status: number): { text: string; className: string } {
     switch (status) {
         case RESERVATION_CONFIRMED: return { text: 'Onaylandı', className: 'bg-[var(--site-ok-bg)] text-[var(--site-ok)]' };
-        case RESERVATION_PENDING: return { text: 'Onay bekliyor', className: 'bg-[#FCEBC7] text-[#713F12]' };
+        case RESERVATION_PENDING: return { text: 'Onay bekliyor', className: 'bg-[var(--site-mustard)] text-[var(--site-text)]' };
         case RESERVATION_SEATED: return { text: 'Geldiniz', className: 'bg-[var(--site-ok-bg)] text-[var(--site-ok)]' };
         case RESERVATION_REJECTED: return { text: 'Onaylanmadı', className: 'bg-[var(--site-error-bg)] text-[var(--site-error)]' };
         case RESERVATION_CANCELLED: return { text: 'İptal edildi', className: 'bg-[var(--site-raised)] text-[var(--site-sub)]' };

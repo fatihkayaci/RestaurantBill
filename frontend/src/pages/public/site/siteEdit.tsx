@@ -42,7 +42,7 @@ export function EmptySlot({ target, title, className }: { target: SiteEditTarget
     const selected = edit.selected === target;
     return (
         <div data-edit-target={target}
-            className={cn("flex h-full min-h-[88px] cursor-pointer items-center justify-center rounded-[20px] border border-dashed border-[#CFC5B4] p-4 text-center font-[family-name:'DM_Sans',system-ui,sans-serif] text-[15px] font-semibold text-[#8A7D6E] transition-colors hover:border-[#2B7FFF] hover:text-[#1E4FA0]",
+            className={cn("flex h-full min-h-[88px] cursor-pointer items-center justify-center rounded-[20px] border border-dashed border-[#CFC5B4] p-4 text-center font-[family-name:'DM_Sans',system-ui,sans-serif] text-body font-semibold text-[#8A7D6E] transition-colors hover:border-[#2B7FFF] hover:text-[#1E4FA0]",
                 selected && 'border-solid border-[#2B7FFF] text-[#1E4FA0]', className)}>
             {title}
         </div>
@@ -102,9 +102,9 @@ export function AddCard({ list, label, count, max, hint, className }: {
     if (!edit || count >= max) return null;
     return (
         <button type="button" data-edit-ui="" data-edit-reveal={`list:${list}`} onClick={() => edit.listOp(list, { action: 'add' })}
-            className={cn("flex min-h-[88px] w-full flex-col items-center justify-center gap-1.5 rounded-[20px] border border-dashed border-[#CFC5B4] p-4 text-center font-[family-name:'DM_Sans',system-ui,sans-serif] text-[15px] font-semibold text-[#8A7D6E] transition-colors hover:border-[#2B7FFF] hover:text-[#1E4FA0]", className)}>
+            className={cn("flex min-h-[88px] w-full flex-col items-center justify-center gap-1.5 rounded-[20px] border border-dashed border-[#CFC5B4] p-4 text-center font-[family-name:'DM_Sans',system-ui,sans-serif] text-body font-semibold text-[#8A7D6E] transition-colors hover:border-[#2B7FFF] hover:text-[#1E4FA0]", className)}>
             <span>+ {label}</span>
-            {hint && <small className="text-[13px] font-medium">{hint}</small>}
+            {hint && <small className="text-label font-medium">{hint}</small>}
         </button>
     );
 }
@@ -280,7 +280,7 @@ export function PageCovers({ site, restaurantName }: { site: BranchSite; restaur
     };
     return (
         <section aria-label="Sayfa kapakları" className="mx-auto flex w-full max-w-[1344px] flex-col gap-5 px-4 py-6 md:px-12 md:py-10">
-            <p className="m-0 font-[family-name:'DM_Sans',system-ui,sans-serif] text-[15px] text-[var(--site-sub)]">Her sayfanın en üstündeki büyük fotoğraf.</p>
+            <p className="m-0 font-[family-name:'DM_Sans',system-ui,sans-serif] text-body text-[var(--site-sub)]">Her sayfanın en üstündeki büyük fotoğraf.</p>
             <ul className="m-0 grid list-none grid-cols-1 gap-5 p-0 md:grid-cols-2">
                 {PAGE_COVERS.map(c => {
                     const own = site[c.key];
@@ -295,7 +295,7 @@ export function PageCovers({ site, restaurantName }: { site: BranchSite; restaur
                     const selected = edit.selected === c.target;
                     return (
                         <li key={c.target} className="flex flex-col gap-2">
-                            <span className="font-[family-name:'DM_Sans',system-ui,sans-serif] text-sm font-semibold text-[var(--site-text)]">{c.label}</span>
+                            <span className="font-[family-name:'DM_Sans',system-ui,sans-serif] text-body font-semibold text-[var(--site-text)]">{c.label}</span>
                             <div data-edit-target={c.target}
                                 className={cn('relative flex aspect-[16/7] cursor-pointer flex-col justify-end overflow-hidden rounded-[18px] bg-[var(--site-hero)] text-white outline-1 outline-offset-2 outline-transparent hover:outline-[#2B7FFF]/60',
                                     selected && 'outline-2 outline-[#2B7FFF]')}>

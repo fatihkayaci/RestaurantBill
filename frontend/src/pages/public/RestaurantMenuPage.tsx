@@ -67,7 +67,7 @@ export default function RestaurantMenuPage() {
         else if (address) mobileActions.push({ key: 'yol', label: 'Yol tarifi', icon: <DirectionsIcon className="h-[18px] w-[18px]" />, href: directionsUrl(address) });
     }
 
-    const chip = (on: boolean) => cn('inline-flex h-11 items-center gap-1.5 rounded-full border px-4 text-[13px] font-bold transition-colors',
+    const chip = (on: boolean) => cn('inline-flex h-11 items-center gap-1.5 rounded-full border px-4 text-label font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-on-cover)]',
         on ? 'border-[var(--site-pop)] bg-[var(--site-pop)] text-[var(--site-on-pop)]' : 'border-[color-mix(in_srgb,var(--site-on-cover)_45%,transparent)] text-[var(--site-on-cover)] hover:border-[var(--site-on-cover)]');
 
     return (
@@ -82,7 +82,7 @@ export default function RestaurantMenuPage() {
                         <h1 id="mn-baslik" className={cn(serif, 'relative m-0 text-[88px] font-extrabold leading-[0.85] tracking-[-0.03em] md:text-[clamp(88px,10vw,156px)]')}>Menü</h1>
                         {(site.site.tagline || edit?.showEmpty) && (
                             <EditableText field="tagline" value={site.site.tagline} placeholder="Alt başlık yazın"
-                                className={cn(serif, 'relative max-w-full text-xl font-semibold italic text-[var(--site-cover-accent)] md:text-2xl')} />
+                                className={cn(serif, 'relative max-w-full text-title font-semibold italic text-[var(--site-cover-accent)] md:text-heading')} />
                         )}
                         {!edit && !menuEmpty && (
                             <div className="relative mt-3 flex w-full flex-col items-center gap-3.5">
@@ -105,7 +105,7 @@ export default function RestaurantMenuPage() {
                     <ExternalHint source="menu">
                         <div className="p-4 sm:p-8 lg:p-12">
                             {menuEmpty ? (
-                                <p className="m-0 py-14 text-center text-lg text-[var(--site-muted)]">Menü henüz hazırlanıyor.</p>
+                                <p className="m-0 py-14 text-center text-title text-[var(--site-muted)]">Menü henüz hazırlanıyor.</p>
                             ) : (
                                 <DeliveryMenu
                                     categories={categories}
@@ -136,13 +136,13 @@ export default function RestaurantMenuPage() {
                 {showCartBar && (
                     <div className="pointer-events-none sticky bottom-4 z-[5] flex justify-center">
                         <Link to="/siparis" aria-label={`Sepete git: ${cart.count} ürün, ${formatSitePrice(cart.subtotal)}`}
-                            className="pointer-events-auto flex h-[66px] max-w-full items-center gap-3 rounded-full bg-[var(--site-paper)] py-2 pl-5 pr-2 text-[var(--site-on-paper)] no-underline shadow-[0_16px_40px_rgba(36,24,15,0.35)] sm:gap-[18px] sm:pl-6">
+                            className="pointer-events-auto flex h-[66px] max-w-full items-center gap-3 rounded-full bg-[var(--site-paper)] py-2 pl-5 pr-2 text-[var(--site-on-paper)] no-underline shadow-[0_16px_40px_rgba(36,24,15,0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-text)] sm:gap-[18px] sm:pl-6">
                             <span className="inline-flex items-center gap-2.5 whitespace-nowrap font-bold">
-                                <span className="inline-flex h-[30px] min-w-[30px] items-center justify-center rounded-full bg-[var(--site-mustard)] px-2 text-[13px] font-extrabold tabular-nums text-[var(--site-text)]">{cart.count}</span>
+                                <span className="inline-flex h-[30px] min-w-[30px] items-center justify-center rounded-full bg-[var(--site-mustard)] px-2 text-label font-extrabold tabular-nums text-[var(--site-text)]">{cart.count}</span>
                                 <span className="hidden sm:inline">ürün sepette</span>
                             </span>
                             <span aria-hidden="true" className="h-6 w-px bg-[rgba(246,241,233,0.2)]" />
-                            <span className={cn(serif, 'whitespace-nowrap text-[24px] tabular-nums sm:text-[26px]')}>{formatSitePrice(cart.subtotal)}</span>
+                            <span className={cn(serif, 'whitespace-nowrap text-heading tabular-nums sm:text-[26px]')}>{formatSitePrice(cart.subtotal)}</span>
                             <span className="inline-flex h-[50px] items-center whitespace-nowrap rounded-full bg-[var(--site-accent)] px-6 font-extrabold text-[var(--site-on-accent)]">Sepete git →</span>
                         </Link>
                     </div>

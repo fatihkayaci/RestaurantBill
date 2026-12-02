@@ -8,6 +8,8 @@ import { getApiErrorMessage } from '@/lib/apiError';
 // telefon ya da e-posta (isteğe bağlı), mesaj, KVKK onayı ve gizli "website" bot tuzağı. Admin panelinde
 // "Şikayet ve Öneriler"e düşer; sunucu sık denemeyi sınırlar (429).
 
+export type ContactFormField = 'name' | 'message' | 'consent';
+
 export function useContactForm(branchId: string) {
     const [name, setName] = useState('');
     const [contact, setContact] = useState('');
@@ -18,16 +20,19 @@ export function useContactForm(branchId: string) {
     const [sending, setSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [sent, setSent] = useState(false);
+    // Doğrulama hatasının ait olduğu alan (formun alan altı hatası için); `error` metni geriye uyum için aynen kalır.
+    const [errorField, setErrorField] = useState<ContactFormField | null>(null);
 
     const submit = async (e: FormEvent) => {
         e.preventDefault();
         if (sending) return;
-        if (!name.trim()) { setError('Adınızı girin.'); return; }
-        if (message.trim().length < CONTACT_MESSAGE_MIN) { setError(`Mesajınız en az ${CONTACT_MESSAGE_MIN} karakter olmalı.`); return; }
-        if (!consent) { setError('Devam etmek için KVKK aydınlatma metnini onaylayın.'); return; }
+        if (!name.trim()) { setError('Adınızı girin.'); setErrorField('name'); return; }
+        if (message.trim().length < CONTACT_MESSAGE_MIN) { setError(`Mesajınız en az ${CONTACT_MESSAGE_MIN} karakter olmalı.`); setErrorField('message'); return; }
+        if (!consent) { setError('Devam etmek için KVKK aydınlatma metnini onaylayın.'); setErrorField('consent'); return; }
 
         setSending(true);
         setError(null);
+        setErrorField(null);
         try {
             await publicContactService.submit({ branchId, name: name.trim(), contact: contact.trim(), type, message: message.trim(), website });
             setSent(true);
@@ -47,6 +52,8 @@ export function useContactForm(branchId: string) {
 
     return {
         name, setName, contact, setContact, type, setType, message, setMessage, consent, setConsent, website, setWebsite,
-        sending, error, sent, submit, reset: () => setSent(false),
+        sending, error, errorField, sent, submit, reset: () => setSent(false),
+        /** Alan düzeltilince o alanın doğrulama hatasını kaldırır (sunucu hatasına dokunmaz). */
+        clearFieldError: (field: ContactFormField) => { if (errorField === field) { setError(null); setErrorField(null); } },
     };
 }

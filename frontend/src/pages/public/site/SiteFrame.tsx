@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { canReserveOnline, type PublicSite } from '@/features/customerSite/types';
+import { formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useOnlineOrdering, useOnlineOrderingAvailable } from '@/features/delivery/useOnlineOrderingAvailable';
 import { lastOrderTrackingPath, useSiteCart } from '@/features/delivery/useSiteCart';
@@ -60,6 +61,10 @@ function FlameIcon() {
     );
 }
 
+/** Klavye odağı (DESIGN.md §5): açık yüzeyde koyu, alt bilgide (koyu) açık 2 px çizgi. */
+const focusLight = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-text)]';
+const focusFooter = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-on-footer)]';
+
 /**
  * Sitenin başlığı. Sade tasarımda (Tema 2 · kutulu) krem sayfanın üstünde beyaz yuvarlak kutu: solda ad ve küçük konum
  * satırı, ortada krem hap grubunda sayfalar (açık sayfa beyaz hap), krem Sepet. Renkli tasarımda ("Renkli" üst menü) kum zeminde; solda kapak renginde yuvarlak içinde alev ve ad + konum,
@@ -105,9 +110,9 @@ function ClassicHeader({ site, current, sticky }: { site: PublicSite; current: S
     const toTop = () => { if (current === 'home') win.scrollTo({ top: 0, behavior: 'smooth' }); };
     const close = () => setOpen(false);
     const creamPill = sade
-        ? 'inline-flex h-12 items-center gap-2 whitespace-nowrap rounded-full bg-[var(--site-bg)] px-4 text-sm font-bold text-[var(--site-text)] no-underline transition-colors hover:bg-[var(--site-alt)]'
-        : 'inline-flex h-[50px] items-center gap-2 whitespace-nowrap rounded-full bg-[var(--site-card)] px-[18px] text-sm font-bold text-[var(--site-text)] no-underline transition-opacity hover:opacity-85';
-    const menuLink = cn('flex min-h-12 items-center rounded-2xl px-4 text-[17px] text-[var(--site-text)] no-underline hover:bg-[var(--site-bg)]', sade ? 'font-semibold' : 'font-bold');
+        ? 'inline-flex h-12 items-center gap-2 whitespace-nowrap rounded-full bg-[var(--site-bg)] px-4 text-body font-bold text-[var(--site-text)] no-underline transition-colors hover:bg-[var(--site-alt)] ' + focusLight
+        : 'inline-flex h-[50px] items-center gap-2 whitespace-nowrap rounded-full bg-[var(--site-card)] px-[18px] text-body font-bold text-[var(--site-text)] no-underline transition-opacity hover:opacity-85 ' + focusLight;
+    const menuLink = cn('flex min-h-12 items-center rounded-2xl px-4 text-title text-[var(--site-text)] no-underline hover:bg-[var(--site-bg)]', focusLight, sade ? 'font-semibold' : 'font-bold');
 
     return (
         <div className={cn(sans, sticky ? 'sticky' : 'relative', 'top-0 z-50 px-2 pt-2 transition-transform duration-[600ms] ease-in-out motion-reduce:transition-none',
@@ -120,16 +125,16 @@ function ClassicHeader({ site, current, sticky }: { site: PublicSite; current: S
                 <nav aria-label="Ana menü" className={cn('flex items-center justify-between gap-3', sade ? 'py-2 pl-4 pr-2 sm:py-3 sm:pl-6 sm:pr-3' : 'py-1.5 pl-1 pr-1 sm:pl-3')}>
                     {sade ? (
                         <Link to="/" onClick={toTop} {...nameX}
-                            className={cn('flex min-h-11 min-w-0 items-center gap-3 leading-none text-[var(--site-text)] no-underline', nameX.className)}>
+                            className={cn('flex min-h-11 min-w-0 items-center gap-3 rounded-lg leading-none text-[var(--site-text)] no-underline', focusLight, nameX.className)}>
                             <span className={cn(serif, 'min-w-0 truncate text-[26px] tracking-[-0.01em] sm:text-[30px]')}>{name}</span>
                             {place && <span className="hidden shrink-0 whitespace-nowrap text-xs font-extrabold uppercase tracking-[0.22em] text-[var(--site-accent-text)] xl:inline">{place}</span>}
                         </Link>
                     ) : (
                         <Link to="/" onClick={toTop} {...nameX}
-                            className={cn('flex min-h-11 min-w-0 items-center gap-2 text-[var(--site-text)] no-underline sm:gap-3', nameX.className)}>
+                            className={cn('flex min-h-11 min-w-0 items-center gap-2 rounded-lg text-[var(--site-text)] no-underline sm:gap-3', focusLight, nameX.className)}>
                             <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--site-hero-bg)] text-[var(--site-mustard)] sm:h-[46px] sm:w-[46px]"><FlameIcon /></span>
                             <span className="flex min-w-0 flex-col leading-none">
-                                <span className={cn(serif, 'truncate text-[19px] font-extrabold sm:text-[26px]')}>{name}</span>
+                                <span className={cn(serif, 'truncate text-title font-extrabold sm:text-[26px]')}>{name}</span>
                                 {place && <span className="mt-1 hidden truncate text-xs font-extrabold uppercase tracking-[0.2em] text-[var(--site-accent-text)] sm:block">{place}</span>}
                             </span>
                         </Link>
@@ -139,7 +144,7 @@ function ClassicHeader({ site, current, sticky }: { site: PublicSite; current: S
                             const on = current === item.key;
                             return (
                                 <Link key={item.key} to={item.to} aria-current={on ? 'page' : undefined}
-                                    className={cn('inline-flex h-11 items-center whitespace-nowrap rounded-full text-sm no-underline transition-colors',
+                                    className={cn('inline-flex h-11 items-center whitespace-nowrap rounded-full text-body no-underline transition-colors', focusLight,
                                         sade
                                             ? cn('px-4', on ? 'bg-[var(--site-card)] font-bold text-[var(--site-text)] shadow-[0_1px_2px_rgba(30,26,22,0.08)]' : 'font-semibold text-[var(--site-sub)] hover:text-[var(--site-text)]')
                                             : cn('px-[18px]', on ? 'bg-[var(--site-paper)] font-extrabold text-[var(--site-on-paper)]' : 'font-bold text-[var(--site-text)] hover:bg-[var(--site-bg)]'))}>
@@ -155,7 +160,7 @@ function ClassicHeader({ site, current, sticky }: { site: PublicSite; current: S
                         {canOrder && (
                             <Link to="/siparis" aria-label={`Sepet, ${cart.count} ürün`} aria-current={current === 'siparis' ? 'page' : undefined} {...orderX}
                                 className={cn(sade ? cn(creamPill, 'px-3.5 sm:px-4')
-                                    : 'inline-flex h-[50px] items-center gap-2.5 whitespace-nowrap rounded-full bg-[var(--site-paper)] py-0 pl-3.5 pr-2 text-sm font-bold text-[var(--site-on-paper)] no-underline transition-opacity hover:opacity-90 sm:pl-[18px]', orderX.className)}>
+                                    : 'inline-flex h-[50px] items-center gap-2.5 whitespace-nowrap rounded-full bg-[var(--site-paper)] py-0 pl-3.5 pr-2 text-body font-bold text-[var(--site-on-paper)] no-underline transition-opacity hover:opacity-90 sm:pl-[18px]', focusLight, orderX.className)}>
                                 Sepet
                                 <span className={cn('inline-flex items-center justify-center rounded-full font-extrabold tabular-nums',
                                     sade ? 'h-6 min-w-6 bg-[var(--site-paper)] px-1.5 text-xs text-[var(--site-on-paper)]' : 'h-[34px] min-w-[34px] bg-[var(--site-mustard)] px-2 text-[var(--site-text)]')}>{cart.count}</span>
@@ -188,7 +193,7 @@ function ClassicHeader({ site, current, sticky }: { site: PublicSite; current: S
                                 <Link to={RESERVATION_LOOKUP_PATH} onClick={close} aria-current={current === 'rezervasyon-sorgula' ? 'page' : undefined} className={menuLink}>Rezervasyon sorgula</Link>
                             )}
                             {canReserve && (
-                                <Link to={RESERVATION_PATH} onClick={close} className={cn(headerAccentPill, 'mx-2 mt-2 h-12 text-[15px]')}>Masa ayırt</Link>
+                                <Link to={RESERVATION_PATH} onClick={close} className={cn(headerAccentPill, 'mx-2 mt-2 h-12 text-body')}>Masa ayırt</Link>
                             )}
                         </div>
                     </nav>
@@ -224,8 +229,8 @@ export function MobileActionBar({ actions }: { actions: MobileAction[] }) {
             className={cn(x.className, "fixed inset-x-0 bottom-0 z-40 border-t border-[var(--site-line)] bg-[color-mix(in_srgb,var(--site-bg)_94%,transparent)] px-3 pb-[calc(10px+env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-8px_24px_rgba(30,26,22,0.08)] backdrop-blur-[14px] md:hidden")}>
             <ul className="m-0 flex list-none gap-2 p-0">
                 {actions.map(a => {
-                    const cls = cn('flex h-12 w-full items-center justify-center gap-1.5 px-2 no-underline',
-                        elit ? 'text-xs font-medium uppercase tracking-[0.06em]' : 'rounded-full text-sm font-bold',
+                    const cls = cn('flex h-12 w-full items-center justify-center gap-1.5 px-2 no-underline', focusLight,
+                        elit ? 'text-xs font-medium uppercase tracking-[0.06em]' : 'rounded-full text-body font-bold',
                         a.primary ? cn('bg-[var(--site-accent)] text-[var(--site-on-accent)]', elit ? 'bg-[var(--site-paper)] text-[var(--site-on-paper)]' : 'font-extrabold')
                             : 'border border-[var(--site-border-strong)] text-[var(--site-text)]');
                     return (
@@ -244,7 +249,7 @@ export function MobileActionBar({ actions }: { actions: MobileAction[] }) {
 // ── Ziyaret: adres · saatler · iletişim ──────────────────────────────────────────────────────────
 
 function timeOfDay(iso: string): string {
-    return new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+    return formatTime(iso);
 }
 
 /**
@@ -268,7 +273,7 @@ export function VisitSection({ site, className }: { site: PublicSite; className?
     const showContact = showPhone || hasSocial || showEmpty;
     if (!showAddress && !showHours && !showContact) return null;
     const label = cn(eyebrow, 'm-0');
-    const row = 'flex justify-between gap-4 border-b border-[var(--site-line)] pb-2 text-base last:border-b-0';
+    const row = 'flex justify-between gap-4 border-b border-[var(--site-line)] pb-2 text-body last:border-b-0';
     const big = cn(serif, 'text-[30px] leading-[1.15]');
     const btn = 'h-[46px]';
 
@@ -282,8 +287,8 @@ export function VisitSection({ site, className }: { site: PublicSite; className?
                             {site.openAddress || address}
                             {site.openAddress && (site.district || site.city) && <><br />{[site.district, site.city].filter(Boolean).join(', ')}</>}
                         </p>
-                        {content.directionsNote && <p className="m-0 text-[15px] text-[var(--site-sub)]">{content.directionsNote}</p>}
-                        <a href={directionsUrl(address)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center self-start text-[15px] font-bold underline underline-offset-4">Yol tarifi al →</a>
+                        {content.directionsNote && <p className="m-0 text-body text-[var(--site-sub)]">{content.directionsNote}</p>}
+                        <a href={directionsUrl(address)} target="_blank" rel="noopener noreferrer" className={cn('inline-flex min-h-11 items-center self-start rounded-sm text-body font-bold underline underline-offset-4', focusLight)}>Yol tarifi al →</a>
                     </div>
                 </ExternalHint>
             )}
@@ -304,14 +309,14 @@ export function VisitSection({ site, className }: { site: PublicSite; className?
                             </dl>
                         )}
                         {lastOrder && !edit && <div className={row}><span className="text-[var(--site-sub)]">Paket sipariş</span><span className="tabular-nums">{untilTime(lastOrder)}</span></div>}
-                        {content.hoursNote && <p className="m-0 text-sm text-[var(--site-muted)]">{content.hoursNote}</p>}
+                        {content.hoursNote && <p className="m-0 text-label text-[var(--site-muted)]">{content.hoursNote}</p>}
                     </div>
                 </EditableBlock>
             ) : <EmptySlot target="hours" title="+ Çalışma saatlerini ekle" />)}
             {showContact && (
                 <div className="flex min-w-0 flex-col gap-3">
                     <h2 className={label}>İletişim</h2>
-                    {showPhone && <a href={telHref(site.phone)} className={cn(big, 'self-start no-underline')}>{site.phone}</a>}
+                    {showPhone && <a href={telHref(site.phone)} className={cn(big, 'self-start rounded-sm no-underline', focusLight)}>{site.phone}</a>}
                     {(showPhone || hasSocial) && (
                         <EditableBlock target="contact" label="WhatsApp ve Instagram" className="self-start rounded-full">
                             <div className="flex flex-wrap gap-2.5">
@@ -338,7 +343,7 @@ export function VisitSection({ site, className }: { site: PublicSite; className?
 function MapThumb({ href }: { href: string }) {
     return (
         <a href={href} target="_blank" rel="noopener noreferrer" aria-label="Haritada aç"
-            className="relative block h-[150px] overflow-hidden rounded-2xl bg-[var(--site-footer-map)] bg-[linear-gradient(color-mix(in_srgb,var(--site-on-footer)_6%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_srgb,var(--site-on-footer)_6%,transparent)_1px,transparent_1px)] bg-[length:24px_24px] transition-opacity hover:opacity-90">
+            className={"relative block h-[150px] overflow-hidden rounded-2xl bg-[var(--site-footer-map)] bg-[linear-gradient(color-mix(in_srgb,var(--site-on-footer)_6%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_srgb,var(--site-on-footer)_6%,transparent)_1px,transparent_1px)] bg-[length:24px_24px] transition-opacity hover:opacity-90 " + focusFooter}>
             <span aria-hidden="true" className="absolute -left-[10%] -right-[10%] top-[46%] h-[9px] -rotate-[9deg] bg-[var(--site-footer-road)]" />
             <span aria-hidden="true" className="absolute -bottom-[10%] -top-[10%] left-[60%] w-[7px] rotate-[14deg] bg-[var(--site-footer-road)]" />
             <span aria-hidden="true" className="absolute right-0 top-0 h-1/2 w-[34%] rounded-bl-[60px] bg-[var(--site-footer-water)]" />
@@ -384,8 +389,8 @@ function ClassicFooter({ site, bottomBar, visit }: { site: PublicSite; bottomBar
 
     const label = 'm-0 text-xs font-extrabold uppercase tracking-[0.16em] text-[var(--site-accent-on-sand)]';
     const muted = 'text-[var(--site-footer-muted)]';
-    const link = 'inline-flex min-h-11 items-center self-start text-[15px] no-underline hover:opacity-75';
-    const roundIcon = 'flex h-11 w-11 items-center justify-center rounded-full border border-[color-mix(in_srgb,var(--site-on-footer)_30%,transparent)] text-[var(--site-on-footer)] transition-colors hover:border-[var(--site-on-footer)]';
+    const link = cn('inline-flex min-h-11 items-center self-start rounded-sm text-body no-underline hover:opacity-75', focusFooter);
+    const roundIcon = 'flex h-11 w-11 items-center justify-center rounded-full border border-[color-mix(in_srgb,var(--site-on-footer)_30%,transparent)] text-[var(--site-on-footer)] transition-colors hover:border-[var(--site-on-footer)] ' + focusFooter;
 
     const todayText = [
         today ? `Bugün ${today.text}` : null,
@@ -413,8 +418,8 @@ function ClassicFooter({ site, bottomBar, visit }: { site: PublicSite; bottomBar
                             </div>
                             {(canOrder || canReserve) && (
                                 <div className="flex flex-wrap gap-2">
-                                    {canOrder && <Link to="/siparis" className="inline-flex h-[46px] items-center rounded-full bg-[var(--site-accent)] px-5 text-sm font-extrabold text-[var(--site-on-accent)] no-underline transition-opacity hover:opacity-90">Sipariş ver</Link>}
-                                    {canReserve && <Link to={RESERVATION_PATH} className="inline-flex h-[46px] items-center rounded-full border border-[color-mix(in_srgb,var(--site-on-footer)_40%,transparent)] px-5 text-sm font-bold no-underline transition-colors hover:border-[var(--site-on-footer)]">Masa ayırt</Link>}
+                                    {canOrder && <Link to="/siparis" className={cn('inline-flex h-[46px] items-center rounded-full bg-[var(--site-accent)] px-5 text-body font-extrabold text-[var(--site-on-accent)] no-underline transition-opacity hover:opacity-90', focusFooter)}>Sipariş ver</Link>}
+                                    {canReserve && <Link to={RESERVATION_PATH} className={cn('inline-flex h-[46px] items-center rounded-full border border-[color-mix(in_srgb,var(--site-on-footer)_40%,transparent)] px-5 text-body font-bold no-underline transition-colors hover:border-[var(--site-on-footer)]', focusFooter)}>Masa ayırt</Link>}
                                 </div>
                             )}
                         </div>
@@ -425,12 +430,12 @@ function ClassicFooter({ site, bottomBar, visit }: { site: PublicSite; bottomBar
                             <div className="flex min-w-0 flex-col gap-3">
                                 <h2 className={label}>Adres</h2>
                                 <MapThumb href={directionsUrl(address)} />
-                                <p className={cn(serif, 'm-0 break-words text-2xl leading-[1.15]')}>
+                                <p className={cn(serif, 'm-0 break-words text-heading leading-[1.15]')}>
                                     {site.openAddress || address}
                                     {site.openAddress && (site.district || site.city) && <><br />{[site.district, site.city].filter(Boolean).join(' / ')}</>}
                                 </p>
-                                {content.directionsNote && <p className={cn('m-0 text-sm', muted)}>{content.directionsNote}</p>}
-                                <a href={directionsUrl(address)} target="_blank" rel="noopener noreferrer" className={cn(link, 'text-sm font-bold')}>Yol tarifi al →</a>
+                                {content.directionsNote && <p className={cn('m-0 text-body', muted)}>{content.directionsNote}</p>}
+                                <a href={directionsUrl(address)} target="_blank" rel="noopener noreferrer" className={cn(link, 'text-body font-bold')}>Yol tarifi al →</a>
                             </div>
                         )}
                         {showHours && rows && (
@@ -438,20 +443,20 @@ function ClassicFooter({ site, bottomBar, visit }: { site: PublicSite; bottomBar
                                 <h2 className={label}>Çalışma saatleri</h2>
                                 <dl className="m-0 flex flex-col">
                                     {rows.map(r => (
-                                        <div key={r.day} className={cn('-mx-2.5 flex justify-between gap-4 rounded-[10px] px-2.5 py-[7px] text-sm',
+                                        <div key={r.day} className={cn('-mx-2.5 flex justify-between gap-4 rounded-[10px] px-2.5 py-[7px] text-body',
                                             r.isToday ? 'bg-[color-mix(in_srgb,var(--site-on-footer)_12%,transparent)] font-extrabold text-[var(--site-on-footer)]' : muted)}>
                                             <dt>{r.label}{r.isToday && ' · bugün'}</dt>
                                             <dd className="m-0 tabular-nums">{r.text}</dd>
                                         </div>
                                     ))}
                                 </dl>
-                                {content.hoursNote && <p className={cn('m-0 text-sm', muted)}>{content.hoursNote}</p>}
+                                {content.hoursNote && <p className={cn('m-0 text-body', muted)}>{content.hoursNote}</p>}
                             </div>
                         )}
                         {showContact && (
                             <div className="flex min-w-0 flex-col gap-3">
                                 <h2 className={label}>İletişim</h2>
-                                {site.phone && <a href={telHref(site.phone)} className={cn(serif, 'inline-flex min-h-11 items-center self-start text-[32px] leading-none no-underline')}>{site.phone}</a>}
+                                {site.phone && <a href={telHref(site.phone)} className={cn(serif, 'inline-flex min-h-11 items-center self-start rounded-sm text-[32px] leading-none no-underline', focusFooter)}>{site.phone}</a>}
                                 <div className="mt-1 flex gap-2">
                                     {site.phone && <a href={telHref(site.phone)} aria-label="Ara" className={roundIcon}><PhoneIcon className="h-[18px] w-[18px]" /></a>}
                                     {content.whatsappPhone && <a href={whatsappHref(content.whatsappPhone)} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className={roundIcon}><WhatsAppIcon /></a>}
@@ -469,11 +474,11 @@ function ClassicFooter({ site, bottomBar, visit }: { site: PublicSite; bottomBar
                     </div>
                 </div>
 
-                <div className={cn(sectionWrap, 'mt-12 flex flex-wrap justify-between gap-x-6 border-t border-[color-mix(in_srgb,var(--site-on-footer)_15%,transparent)] pb-3 pt-2 text-[13px]', muted)}>
+                <div className={cn(sectionWrap, 'mt-12 flex flex-wrap justify-between gap-x-6 border-t border-[color-mix(in_srgb,var(--site-on-footer)_15%,transparent)] pb-3 pt-2 text-label', muted)}>
                     <span {...fixedX} className={cn('inline-flex min-h-11 items-center', fixedX.className)}>© {new Date().getFullYear()} {name} ·&nbsp;<strong className="font-bold text-[var(--site-on-footer)]">Sophram</strong>&nbsp;ile hazırlandı</span>
                     <div className="flex flex-wrap gap-x-5">
-                        <Link to="/gizlilik-politikasi" {...fixedX} className={cn('inline-flex min-h-11 items-center hover:text-[var(--site-on-footer)]', fixedX.className)}>KVKK</Link>
-                        <Link to="/login" {...fixedX} className={cn('inline-flex min-h-11 items-center hover:text-[var(--site-on-footer)]', fixedX.className)}>Personel girişi</Link>
+                        <Link to="/gizlilik-politikasi" {...fixedX} className={cn('inline-flex min-h-11 items-center rounded-sm hover:text-[var(--site-on-footer)]', focusFooter, fixedX.className)}>KVKK</Link>
+                        <Link to="/login" {...fixedX} className={cn('inline-flex min-h-11 items-center rounded-sm hover:text-[var(--site-on-footer)]', focusFooter, fixedX.className)}>Personel girişi</Link>
                     </div>
                 </div>
             </div>
@@ -521,7 +526,7 @@ export function SitePage({ site, current, className, stickyHeader = true, overla
         <SiteShell accent={site.site.accentColor} theme={site.site.theme} design={site.site.design} font={site.site.font}>
             <style>{MOTION_CSS}</style>
             {layout.flowCss && <style>{layout.flowCss}</style>}
-            <div className={cn('rb-site relative flex min-h-screen flex-col overflow-x-clip', layout.flowClass, className ?? cn(sans, 'bg-[var(--site-bg)] text-base leading-[1.6] text-[var(--site-text)]'))}>
+            <div className={cn('rb-site relative flex min-h-screen flex-col overflow-x-clip', layout.flowClass, className ?? cn(sans, 'bg-[var(--site-bg)] text-body leading-[1.6] text-[var(--site-text)]'))}>
                 {/* Düzenleyicide yalnız burada değişen bölümler çizilir: başlık, alt bilgi ve alt çubuk yok. */}
                 {!edit && <TableVisitStrip />}
                 {!edit && <SiteHeader site={site} current={current} sticky={stickyHeader} overlay={overlayHeader} />}
@@ -555,12 +560,12 @@ function TableVisitStrip() {
     if (!visit) return null;
     return (
         <div role="region" aria-label="Masanız" className="relative z-40 bg-[var(--site-accent)] text-[var(--site-on-accent)]">
-            <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-1.5 text-[14px] sm:px-6">
+            <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-1.5 text-body sm:px-6">
                 <span className="min-w-0 font-semibold">{visit.tableName} · Siparişinizi masanın menüsünden verebilirsiniz.</span>
                 <span className="flex shrink-0 items-center gap-1">
-                    <Link to={tableMenuPath(visit)} className="inline-flex min-h-10 items-center font-bold text-inherit underline underline-offset-4">Masa menüsüne dön</Link>
+                    <Link to={tableMenuPath(visit)} className="inline-flex min-h-11 items-center rounded-sm font-bold text-inherit underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current">Masa menüsüne dön</Link>
                     <button type="button" onClick={forgetTableVisit} aria-label="Masada değilim, şeridi kapat" title="Masada değilim"
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-full text-inherit hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current">
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-full text-inherit hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current">
                         <X className="h-4 w-4" aria-hidden="true" />
                     </button>
                 </span>
@@ -632,7 +637,7 @@ export function PageHero({ site, label, title, image, imageTarget = 'photo:cover
         <section className={cn('relative flex flex-col overflow-hidden border-b border-[var(--site-line)]', !compact && 'min-h-[360px] md:min-h-[460px]')}>
             <HeroBackdrop image={src || undefined} />
             {edit && !src && (
-                <span className="relative mx-auto mt-4 rounded-full border border-dashed border-[var(--site-border-strong)] bg-[var(--site-card)] px-4 py-2 font-[family-name:'DM_Sans',system-ui,sans-serif] text-[15px] font-semibold">
+                <span className="relative mx-auto mt-4 rounded-full border border-dashed border-[var(--site-border-strong)] bg-[var(--site-card)] px-4 py-2 font-[family-name:'DM_Sans',system-ui,sans-serif] text-body font-semibold">
                     + Kapak fotoğrafı ekle
                 </span>
             )}

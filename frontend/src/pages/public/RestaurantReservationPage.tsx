@@ -46,7 +46,7 @@ export default function RestaurantReservationPage() {
                         <PageEmpty label="Rezervasyon" text="Online rezervasyon şu an alınmıyor.">
                             {site.phone && (
                                 <p className="m-0 text-[var(--site-sub)]">
-                                    Masa ayırtmak için bizi arayın: <a href={telHref(site.phone)} className="inline-flex min-h-11 items-center whitespace-nowrap font-bold text-[var(--site-text)]">{site.phone}</a>
+                                    Masa ayırtmak için bizi arayın: <a href={telHref(site.phone)} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-sm font-bold text-[var(--site-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-text)]">{site.phone}</a>
                                 </p>
                             )}
                         </PageEmpty>
@@ -67,15 +67,15 @@ export default function RestaurantReservationPage() {
             <main className={elit ? 'flex flex-1 flex-col' : main}>
             {elit ? (
                 <EliteReservationHero site={site}>
-                    <p {...textX} className={cn('m-0 max-w-[560px] font-[family-name:var(--site-serif)] text-xl italic leading-[1.45] text-[color-mix(in_srgb,var(--site-on-cover)_88%,transparent)] md:text-[22px]', textX.className)}>
+                    <p {...textX} className={cn('m-0 max-w-[560px] font-[family-name:var(--site-serif)] text-title italic leading-[1.45] text-[color-mix(in_srgb,var(--site-on-cover)_88%,transparent)] md:text-heading', textX.className)}>
                         Gününüzü, saatinizi ve masanızı seçin; talebiniz restorana iletilir, onaylanınca masanız sizi bekler.
                     </p>
-                    {!edit && <Link to={RESERVATION_LOOKUP_PATH} className="inline-flex min-h-11 items-center border-b border-[var(--site-accent-on-dark)] text-xs uppercase tracking-[0.26em] text-[var(--site-on-cover)] no-underline">Rezervasyonumu sorgula →</Link>}
+                    {!edit && <Link to={RESERVATION_LOOKUP_PATH} className="inline-flex min-h-11 items-center border-b border-[var(--site-accent-on-dark)] text-xs uppercase tracking-[0.26em] text-[var(--site-on-cover)] no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-on-cover)]">Rezervasyonumu sorgula →</Link>}
                 </EliteReservationHero>
             ) : (
             <ReservationHero site={site} kicker="Rezervasyon" title="Masanızı" accent="ayırtın." titleProps={textX}
                 action={!edit && <Link to={RESERVATION_LOOKUP_PATH} className={heroOutlineLink}>Rezervasyonumu sorgula →</Link>}>
-                <p {...textX} className={cn('m-0 max-w-[520px] text-base leading-relaxed text-[rgba(251,244,232,0.85)] md:text-[17px]', textX.className)}>
+                <p {...textX} className={cn('m-0 max-w-[520px] text-body leading-relaxed text-[rgba(251,244,232,0.85)] md:text-title', textX.className)}>
                     Gününüzü, saatinizi ve masanızı seçin; talebiniz restorana iletilir, onaylanınca masanız sizi bekler.
                 </p>
             </ReservationHero>

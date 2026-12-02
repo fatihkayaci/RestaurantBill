@@ -18,13 +18,13 @@ export function AddButton({ product, cart, onAdded, variant = 'line' }: { produc
     return (
         <button type="button" onClick={() => { cart.addProduct(product.id); onAdded(product.name); }}
             aria-label={qty > 0 ? `${product.name} sepete bir tane daha ekle (sepette ${qty})` : `${product.name} sepete ekle`}
-            className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-full border text-[var(--site-text)] transition-colors',
+            className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-full border text-[var(--site-text)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-accent)]',
                 variant === 'card' && 'h-[46px] w-[46px] border-transparent',
                 variant === 'accent' && 'h-12 w-12 border-transparent',
                 qty > 0 ? 'border-[var(--site-text)] bg-[var(--site-text)] text-[var(--site-bg)]'
                     : variant === 'accent' ? 'bg-[var(--site-accent)] text-[var(--site-on-accent)] hover:opacity-90'
                     : variant === 'card' ? 'bg-[var(--site-card)] hover:border-[var(--site-text)]' : 'border-[var(--site-border-strong)] hover:border-[var(--site-text)]')}>
-            {qty > 0 ? <span className="text-sm font-extrabold tabular-nums">{qty}</span> : <PlusIcon />}
+            {qty > 0 ? <span className="text-body font-extrabold tabular-nums">{qty}</span> : <PlusIcon />}
         </button>
     );
 }
@@ -32,11 +32,11 @@ export function AddButton({ product, cart, onAdded, variant = 'line' }: { produc
 /** Menüde arama kutusu (Tema 2: ince çizgili hap). */
 export function MenuSearch({ value, onChange, className }: { value: string; onChange: (v: string) => void; className?: string }) {
     return (
-        <label className={cn('flex h-12 w-full items-center gap-2.5 rounded-full border border-[var(--site-border-mid)] bg-[var(--site-card)] px-[18px] focus-within:border-[var(--site-text)] sm:w-[340px]', className)}>
+        <label className={cn('flex h-12 w-full items-center gap-2.5 rounded-full border border-[var(--site-border-mid)] bg-[var(--site-card)] px-[18px] focus-within:border-[var(--site-text)] focus-within:ring-2 focus-within:ring-[var(--site-text)] sm:w-[340px]', className)}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--site-muted)" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             <span className="sr-only">Menüde ara</span>
             <input type="search" value={value} onChange={e => onChange(e.target.value)} placeholder="Menüde ara…"
-                className="min-w-0 flex-1 border-0 bg-transparent text-[15px] text-[var(--site-text)] outline-none placeholder:text-[var(--site-muted)]" />
+                className="min-w-0 flex-1 border-0 bg-transparent text-body text-[var(--site-text)] outline-none placeholder:text-[var(--site-muted)]" />
         </label>
     );
 }

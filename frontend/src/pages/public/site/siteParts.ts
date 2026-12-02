@@ -10,6 +10,8 @@ import { fullAddress, hoursText } from './useSite';
 export const serif = 'font-[family-name:var(--site-serif,Fraunces,Georgia,serif)] font-(--site-serif-weight,700) tracking-[var(--site-serif-tracking,-0.02em)]';
 /** Gövde yazı tipi: tasarımın `--site-sans`'ı (Renkli ve Sade: Manrope; Elit: Montserrat). */
 export const sans = "font-[family-name:var(--site-sans,Manrope,system-ui,sans-serif)]";
+/** Klavye odağı (DESIGN.md §5): açık yüzeyde koyu, koyu yüzeyde açık 2 px çizgi; dolu düğmede de görünür. */
+const focusOutline = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-text)]';
 /** Bölüm üst satırı (Tema 2): küçük, aralıklı büyük harf, vurgu yazısı renginde. */
 export const eyebrow = 'text-xs font-bold uppercase tracking-[0.28em] text-[var(--site-accent-text)]';
 /** Tema 2 bölüm başlığı (serif, büyük); italik parça vurgu yazısı renginde (.rb-site kuralı). */
@@ -23,7 +25,7 @@ export const subText = 'text-[var(--site-sub)]';
 /** Üstüne gelince soldan sağa çizilen alt çizgi. */
 export const underlineLink = 'bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-[position:0_100%] bg-no-repeat pb-0.5 transition-[background-size] duration-300 hover:bg-[length:100%_1px] focus-visible:bg-[length:100%_1px] motion-reduce:transition-none';
 /** "Devamı →" bağlantıları: alt çizgili, ok üstüne gelince kayar. */
-export const moreLink = 'group inline-flex min-h-11 items-center gap-2 self-start text-[15px] font-bold text-[var(--site-text)] underline-offset-4 hover:underline';
+export const moreLink = `group inline-flex min-h-11 items-center gap-2 self-start text-body font-bold text-[var(--site-text)] underline-offset-4 hover:underline ${focusOutline}`;
 export const moreArrow = 'inline-block transition-transform duration-300 group-hover:translate-x-1 motion-reduce:transition-none';
 
 // ── Kart dili (SiteCards.tsx bileşenleriyle birlikte; bütün alt sayfalar ve ana sayfa kullanır) ──
@@ -39,9 +41,9 @@ export const cardLabel = 'text-xs font-bold uppercase tracking-[0.16em] text-[va
 /** Kartın büyük değeri (telefon, saat, kullanıcı adı): serif. */
 export const cardValue = cn(serif, 'text-[26px] leading-none md:text-[32px]');
 /** Kart içindeki metin bağlantısı ("Yol tarifi al →", "Menüyü gör →"). */
-export const cardLink = 'inline-flex min-h-11 items-center self-start text-[15px] font-bold text-[var(--site-text)] underline underline-offset-4 transition-colors hover:text-[var(--site-accent-text)]';
+export const cardLink = `inline-flex min-h-11 items-center self-start text-body font-bold text-[var(--site-text)] underline underline-offset-4 transition-colors hover:text-[var(--site-accent-text)] ${focusOutline}`;
 
-const buttonBase = 'inline-flex h-11 items-center justify-center gap-2 self-start whitespace-nowrap rounded-full px-5 text-sm font-bold no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-text)] focus-visible:ring-offset-2';
+const buttonBase = 'inline-flex h-11 items-center justify-center gap-2 self-start whitespace-nowrap rounded-full px-5 text-body font-bold no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-text)] focus-visible:ring-offset-2';
 /** Kart düğmeleri: `outline` açık kartta ikincil, `dark` haritadaki koyu hap, `accent` vurgu renginde ana eylem, `ghost` koyu kartta ikincil. */
 export const cardButton = {
     outline: cn(buttonBase, 'border border-[var(--site-border-strong)] text-[var(--site-text)] hover:border-[var(--site-text)]'),
@@ -53,13 +55,13 @@ export const cardButton = {
 } as const;
 
 /** Kapağın ana düğmesi (Tema 2: vurgu renginde büyük hap). */
-export const heroAccentButton = 'inline-flex h-14 items-center justify-center whitespace-nowrap rounded-full bg-[var(--site-accent)] px-[30px] text-base font-extrabold text-[var(--site-on-accent)] no-underline transition-opacity hover:opacity-90';
+export const heroAccentButton = `inline-flex h-14 items-center justify-center whitespace-nowrap rounded-full bg-[var(--site-accent)] px-[30px] text-body font-extrabold text-[var(--site-on-accent)] no-underline transition-opacity hover:opacity-90 ${focusOutline}`;
 /** Kapağın ikincil düğmesi (ince çizgili hap). */
-export const heroOutlineButton = 'inline-flex h-14 items-center justify-center whitespace-nowrap rounded-full border border-[var(--site-border-strong)] px-[30px] text-base font-bold text-[var(--site-text)] no-underline transition-colors hover:border-[var(--site-text)]';
+export const heroOutlineButton = `inline-flex h-14 items-center justify-center whitespace-nowrap rounded-full border border-[var(--site-border-strong)] px-[30px] text-body font-bold text-[var(--site-text)] no-underline transition-colors hover:border-[var(--site-text)] ${focusOutline}`;
 /** Başlıktaki küçük hap (Sepet, Masa ayırt) ve yuvarlak ikon düğmesi. */
-export const headerPill = 'inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[var(--site-border-mid)] px-4 text-sm font-bold text-[var(--site-text)] no-underline transition-colors hover:border-[var(--site-text)]';
-export const headerAccentPill = 'inline-flex h-11 items-center justify-center whitespace-nowrap rounded-full bg-[var(--site-accent)] px-5 text-sm font-extrabold text-[var(--site-on-accent)] no-underline transition-opacity hover:opacity-90';
-export const iconCircle = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--site-border-mid)] text-[var(--site-text)] transition-colors hover:border-[var(--site-text)]';
+export const headerPill = `inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[var(--site-border-mid)] px-4 text-body font-bold text-[var(--site-text)] no-underline transition-colors hover:border-[var(--site-text)] ${focusOutline}`;
+export const headerAccentPill = `inline-flex h-11 items-center justify-center whitespace-nowrap rounded-full bg-[var(--site-accent)] px-5 text-body font-extrabold text-[var(--site-on-accent)] no-underline transition-opacity hover:opacity-90 ${focusOutline}`;
+export const iconCircle = `flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--site-border-mid)] text-[var(--site-text)] transition-colors hover:border-[var(--site-text)] ${focusOutline}`;
 
 // Kayan şeritler ve dönen rozet; hareket azaltma tercihinde durur.
 export const MOTION_CSS = `
