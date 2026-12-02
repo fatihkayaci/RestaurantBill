@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarCheck2, StoreIcon } from 'lucide-react';
+import { Bug, CalendarCheck2, CalendarClock, Gauge, GitBranch, HeartPulse, ShieldAlert, Store, StoreIcon, TriangleAlert } from 'lucide-react';
 import { PageError, PageLoading } from '@/components/ui/page-state';
 import { platformService } from '@/features/platform/api/platformService';
 import CountBarChart from '@/features/platform/components/CountBarChart';
@@ -43,19 +43,25 @@ export default function PlatformOverviewPage() {
 
             <StatGroup>
                 <Stat
+                    icon={Store}
+                    color="teal"
                     label="Müşteriler"
                     value={fmtNumber(companies.active)}
                     hint={`${fmtNumber(companies.closed)} kapalı · toplam ${fmtNumber(companies.total)}`}
                     to="/platform/customers"
                 />
-                <Stat label="Şubeler" value={fmtNumber(branches)} hint={`${fmtNumber(memberships.active)} aktif üyelik`} />
+                <Stat icon={GitBranch} color="indigo" label="Şubeler" value={fmtNumber(branches)} hint={`${fmtNumber(memberships.active)} aktif üyelik`} />
                 <Stat
+                    icon={CalendarClock}
+                    color="amber"
                     label="7 günde biten"
                     tone={memberships.expiringIn7Days > 0 ? 'amber' : 'neutral'}
                     value={fmtNumber(memberships.expiringIn7Days)}
                     hint={`${fmtNumber(memberships.expired)} üyeliğin süresi doldu`}
                 />
                 <Stat
+                    icon={Bug}
+                    color="rose"
                     label="Son 24 saat hata"
                     tone={errors.last24h > 0 ? 'red' : 'green'}
                     value={fmtNumber(errors.last24h)}
@@ -63,6 +69,8 @@ export default function PlatformOverviewPage() {
                     to="/platform/errors"
                 />
                 <Stat
+                    icon={ShieldAlert}
+                    color="rose"
                     label="Açık hata grubu"
                     tone={errors.openGroups > 0 ? 'red' : 'green'}
                     value={fmtNumber(errors.openGroups)}
@@ -70,6 +78,8 @@ export default function PlatformOverviewPage() {
                     to="/platform/errors"
                 />
                 <Stat
+                    icon={Gauge}
+                    color="amber"
                     label="Yavaş istek"
                     tone={slowRequests.last24h > 0 ? 'amber' : 'green'}
                     value={fmtNumber(slowRequests.last24h)}
@@ -81,6 +91,8 @@ export default function PlatformOverviewPage() {
             <div className="grid gap-4 lg:grid-cols-3">
                 <Card
                     title="Son 24 saat hata"
+                    icon={Bug}
+                    tone="rose"
                     className="lg:col-span-2"
                     actions={<span className="text-[13px] tabular-nums text-muted-foreground">Toplam <span className="font-semibold text-foreground">{fmtNumber(trendTotal)}</span></span>}
                 >
@@ -92,7 +104,7 @@ export default function PlatformOverviewPage() {
                     />
                 </Card>
 
-                <Card title="Sistem sağlığı" bodyClassName="py-2">
+                <Card title="Sistem sağlığı" icon={HeartPulse} tone={dbOk ? 'green' : 'rose'} bodyClassName="py-2">
                     <div className="flex items-center justify-between gap-3 border-b border-border py-3">
                         <p className="text-sm text-muted-foreground">Veritabanı</p>
                         <Pill dot className={dbOk ? 'bg-rb-green-bg text-rb-green' : 'bg-rb-red-bg text-rb-red'}>
@@ -118,7 +130,7 @@ export default function PlatformOverviewPage() {
             </div>
 
             <div className="grid gap-4 lg:grid-cols-2">
-                <Card title="Yakında biten üyelikler" bodyClassName="p-0">
+                <Card title="Yakında biten üyelikler" icon={CalendarClock} tone="amber" bodyClassName="p-0">
                     {data.expiringMemberships.length === 0 ? (
                         <InlineEmpty icon={CalendarCheck2}>Önümüzdeki 7 günde biten üyelik yok.</InlineEmpty>
                     ) : (
@@ -153,6 +165,8 @@ export default function PlatformOverviewPage() {
 
                 <Card
                     title="Son hatalar"
+                    icon={TriangleAlert}
+                    tone="rose"
                     bodyClassName="p-0"
                     actions={<CardLink to="/platform/errors">Tümü</CardLink>}
                 >

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
-import { KeyRound } from 'lucide-react';
+import { KeyRound, LockKeyhole, UserRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { getApiErrorMessage } from '@/lib/apiError';
@@ -18,7 +18,7 @@ export default function AccountTab() {
 
     return (
         <div className="grid gap-4 lg:grid-cols-2">
-            <Card title="Hesap bilgileri" bodyClassName="py-2">
+            <Card title="Hesap bilgileri" icon={UserRound} tone="indigo" bodyClassName="py-2">
                 <dl className="divide-y divide-border">
                     <InfoRow label="Ad">{admin?.name ?? '—'}</InfoRow>
                     <InfoRow label="E-posta">{admin?.email ?? '—'}</InfoRow>
@@ -29,7 +29,7 @@ export default function AccountTab() {
 
             <ChangePasswordCard />
 
-            <Card title="Kurtarma kodları">
+            <Card title="Kurtarma kodları" icon={KeyRound} tone="amber">
                 <p className="max-w-[60ch] text-sm leading-6 text-muted-foreground">
                     Doğrulama uygulamanıza erişemediğinizde kurtarma koduyla giriş yapabilirsiniz. Yeni kodlar üretildiğinde eskileri geçersiz olur.
                 </p>
@@ -70,7 +70,7 @@ function ChangePasswordCard() {
     };
 
     return (
-        <Card title="Şifre değiştir">
+        <Card title="Şifre değiştir" icon={LockKeyhole} tone="violet">
             <form onSubmit={submit} className="space-y-3">
                 <div>
                     <label htmlFor="pw-current" className={labelClass}>Mevcut şifre</label>

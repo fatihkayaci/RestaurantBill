@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
 import { Check, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Copy, Search, X } from 'lucide-react';
 import { copyText } from '../lib/clipboard';
+import { sectionFor } from '../lib/sections';
 import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
     AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -11,8 +12,40 @@ import { EmptyState, SearchEmptyState } from '@/components/ui/empty-state';
 import { PageError } from '@/components/ui/page-state';
 import { cn } from '@/lib/utils';
 
-// Platform panelinin ortak parçaları. Panelin kendi görsel dili (index.css "html.platform-ui"): serin nötr yüzeyler,
-// mürekkep yazı, tek vurgu rengi; çerçeveli kart + yoğun tablo; durumlar renk + yazı (+ nokta) ile; 12 px altı yazı yok.
+// Platform panelinin ortak parçaları. Panelin kendi görsel dili (index.css "html.platform-ui"): koyu çivit menü,
+// lavanta tonlu zemin, beyaz kart; ana vurgu çivit, her bölümün kendi tonu (renkli ikon rozetleri);
+// çerçeveli kart + yoğun tablo; durumlar renk + yazı (+ nokta) ile; 12 px altı yazı yok.
+
+/** Panelin renk tonları (index.css --pf-*). Rozet: soluk dolgu + koyu ton ikon/yazı (AA). */
+export type Tone = 'indigo' | 'teal' | 'rose' | 'amber' | 'sky' | 'violet' | 'slate' | 'green';
+
+const TONE_BADGE: Record<Tone, string> = {
+    indigo: 'bg-[var(--pf-indigo-bg)] text-[var(--pf-indigo)]',
+    teal: 'bg-[var(--pf-teal-bg)] text-[var(--pf-teal)]',
+    rose: 'bg-[var(--pf-rose-bg)] text-[var(--pf-rose)]',
+    amber: 'bg-[var(--pf-amber-bg)] text-[var(--pf-amber)]',
+    sky: 'bg-[var(--pf-sky-bg)] text-[var(--pf-sky)]',
+    violet: 'bg-[var(--pf-violet-bg)] text-[var(--pf-violet)]',
+    slate: 'bg-[var(--pf-slate-bg)] text-[var(--pf-slate)]',
+    green: 'bg-[var(--pf-green-bg)] text-[var(--pf-green)]',
+};
+
+/** Renkli ikon rozeti (istatistik, kart başlığı). */
+export function IconBadge({ icon: Icon, tone, size = 'md', className }: { icon: LucideIcon; tone: Tone; size?: 'sm' | 'md'; className?: string }) {
+    return (
+        <span
+            aria-hidden="true"
+            className={cn(
+                'flex shrink-0 items-center justify-center',
+                size === 'sm' ? 'h-7 w-7 rounded-md' : 'h-9 w-9 rounded-lg',
+                TONE_BADGE[tone],
+                className,
+            )}
+        >
+            <Icon className={size === 'sm' ? 'h-4 w-4' : 'h-[18px] w-[18px]'} />
+        </span>
+    );
+}
 
 export const fieldClass =
     'h-10 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground shadow-[var(--pf-shadow)] transition-colors placeholder:text-muted-foreground hover:border-muted-foreground/50 focus:border-ring focus:outline-none focus:ring-3 focus:ring-ring/20 disabled:opacity-60 sm:h-9';
@@ -26,6 +59,8 @@ export function PageHeader({ title, subtitle, actions, back }: {
     actions?: ReactNode;
     back?: { to: string; label: string };
 }) {
+    // Başlık rozeti bölümün ikonu ve tonunda (Hatalar kırmızı, Müşteriler camgöbeği…); ton kök öğedeki data-pf-section'dan gelir.
+    const { icon: SectionIcon } = sectionFor(useLocation().pathname);
     return (
         <div>
             {back && (
@@ -38,9 +73,14 @@ export function PageHeader({ title, subtitle, actions, back }: {
                 </Link>
             )}
             <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-                <div className="min-w-0">
-                    <h1 className="text-[22px] font-semibold leading-7 tracking-[-0.015em] text-foreground">{title}</h1>
-                    {subtitle && <div className="mt-1 text-sm text-muted-foreground">{subtitle}</div>}
+                <div className="flex min-w-0 items-start gap-3">
+                    <span aria-hidden="true" className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--pf-tone-bg)] text-[var(--pf-tone)] max-sm:hidden">
+                        <SectionIcon className="h-5 w-5" />
+                    </span>
+                    <div className="min-w-0">
+                        <h1 className="text-[22px] font-semibold leading-7 tracking-[-0.015em] text-foreground">{title}</h1>
+                        {subtitle && <div className="mt-1 text-sm text-muted-foreground">{subtitle}</div>}
+                    </div>
                 </div>
                 {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
             </div>
@@ -66,8 +106,11 @@ export function Pill({ className, children, title, dot }: { className?: string; 
     );
 }
 
-export function Card({ title, actions, children, className, bodyClassName }: {
+export function Card({ title, icon, tone = 'indigo', actions, children, className, bodyClassName }: {
     title?: ReactNode;
+    /** Başlığın solunda küçük renkli rozet. */
+    icon?: LucideIcon;
+    tone?: Tone;
     actions?: ReactNode;
     children: ReactNode;
     className?: string;
@@ -77,7 +120,12 @@ export function Card({ title, actions, children, className, bodyClassName }: {
         <section className={cn('min-w-0 rounded-lg border border-border bg-card shadow-[var(--pf-shadow)]', className)}>
             {(title || actions) && (
                 <header className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border px-4 py-2 sm:px-5">
-                    {title && <h2 className="text-sm font-semibold text-foreground">{title}</h2>}
+                    {title && (
+                        <h2 className="flex min-w-0 items-center gap-2.5 text-sm font-semibold text-foreground">
+                            {icon && <IconBadge icon={icon} tone={tone} size="sm" />}
+                            {title}
+                        </h2>
+                    )}
                     {actions}
                 </header>
             )}
@@ -99,41 +147,49 @@ export function CardLink({ to, children }: { to: string; children: ReactNode }) 
     );
 }
 
-/** Sayı şeridi: tek çerçeve içinde ince çizgilerle ayrılmış sayılar (genel bakış). */
+/** İstatistik kartları: telefonda 2, ortada 3, geniş ekranda 6 sütun. */
 export function StatGroup({ children, className }: { children: ReactNode; className?: string }) {
     return (
-        <div className={cn('grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border shadow-[var(--pf-shadow)] md:grid-cols-3 xl:grid-cols-6', className)}>
+        <div className={cn('grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6', className)}>
             {children}
         </div>
     );
 }
 
-type StatTone = 'neutral' | 'green' | 'amber' | 'red' | 'accent';
-
-/** Şeritteki tek sayı. Dikkat isteyen durumda (amber / kırmızı) sayı ve nokta o renkte; olağan durumda mürekkep. */
-export function Stat({ label, value, hint, tone = 'neutral', to }: {
+/**
+ * Tek istatistik kartı. `icon` + `color`: konuyu anlatan renkli rozet (müşteri camgöbeği, hata kırmızı…).
+ * `tone`: durum; dikkat isteyende (amber / kırmızı) sayı o renkte, olağanda mürekkep, yeşilde rozetin yanında "temiz" noktası.
+ */
+export function Stat({ label, value, hint, icon, color = 'indigo', tone = 'neutral', to }: {
     label: string;
     value: ReactNode;
     hint?: ReactNode;
-    tone?: StatTone;
+    icon?: LucideIcon;
+    color?: Tone;
+    tone?: 'neutral' | 'green' | 'amber' | 'red';
     to?: string;
 }) {
     const valueTone = tone === 'red' ? 'text-rb-red' : tone === 'amber' ? 'text-rb-amber' : 'text-foreground';
-    const dotTone = tone === 'red' ? 'bg-rb-red' : tone === 'amber' ? 'bg-rb-amber' : tone === 'green' ? 'bg-rb-green' : '';
     const body = (
         <>
-            <p className="flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground">
-                {dotTone && <span aria-hidden="true" className={cn('h-1.5 w-1.5 shrink-0 rounded-full', dotTone)} />}
-                <span className="truncate">{label}</span>
-                {to && <ChevronRight className="ml-auto h-4 w-4 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true" />}
-            </p>
-            <p className={cn('mt-2 text-[28px] font-semibold leading-8 tracking-[-0.02em] tabular-nums', valueTone)}>{value}</p>
+            <div className="flex items-center gap-2">
+                {icon && <IconBadge icon={icon} tone={color} />}
+                {tone === 'green' && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-rb-green-bg px-1.5 py-0.5 text-xs font-medium text-rb-green">
+                        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-rb-green" />
+                        Temiz
+                    </span>
+                )}
+                {to && <ChevronRight className="ml-auto h-4 w-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true" />}
+            </div>
+            <p className="mt-3 truncate text-[13px] font-medium text-muted-foreground">{label}</p>
+            <p className={cn('mt-0.5 text-[28px] font-semibold leading-8 tracking-[-0.02em] tabular-nums', valueTone)}>{value}</p>
             {hint && <p className="mt-1 truncate text-xs text-muted-foreground">{hint}</p>}
         </>
     );
-    const base = 'group block min-w-0 bg-card px-4 py-3.5 sm:px-5 sm:py-4';
+    const base = 'group block min-w-0 rounded-lg border border-border bg-card px-4 py-3.5 shadow-[var(--pf-shadow)] sm:py-4';
     return to
-        ? <Link to={to} className={cn(base, 'transition-colors hover:bg-[var(--pf-row-hover)] focus-visible:bg-[var(--pf-row-hover)] focus-visible:outline-none')}>{body}</Link>
+        ? <Link to={to} className={cn(base, 'transition-[border-color,box-shadow] hover:border-[var(--input)] hover:shadow-[var(--pf-shadow-raised)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring')}>{body}</Link>
         : <div className={base}>{body}</div>;
 }
 
@@ -217,7 +273,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
                     className={cn(
                         'inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[5px] px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8',
                         value === o.value
-                            ? 'bg-card text-foreground shadow-[var(--pf-shadow-raised)]'
+                            ? 'bg-card text-rb-accent shadow-[var(--pf-shadow-raised)]'
                             : 'text-muted-foreground hover:text-foreground',
                     )}
                 >

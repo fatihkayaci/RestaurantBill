@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { toast } from 'sonner';
-import { CheckCircle2, RotateCcw } from 'lucide-react';
+import { BarChart3, CheckCircle2, Code2, Info, MessageSquareWarning, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageError, PageLoading } from '@/components/ui/page-state';
 import { getApiErrorMessage } from '@/lib/apiError';
@@ -76,12 +76,12 @@ export default function PlatformErrorDetailPage() {
                 )}
             />
 
-            <Card title="Mesaj" actions={<CopyButton text={data.message} />}>
+            <Card title="Mesaj" icon={MessageSquareWarning} tone="rose" actions={<CopyButton text={data.message} />}>
                 <p className="max-w-[90ch] whitespace-pre-wrap break-words text-sm leading-6 text-foreground">{data.message}</p>
             </Card>
 
             <div className="grid gap-4 lg:grid-cols-3">
-                <Card title="Son bağlam" className="lg:col-span-2" bodyClassName="py-2">
+                <Card title="Son bağlam" icon={Info} tone="sky" className="lg:col-span-2" bodyClassName="py-2">
                     <dl className="divide-y divide-border">
                         <InfoRow label="Yol">
                             {data.path ? <span className="font-mono text-xs">{data.method} {data.path}{data.statusCode ? ` → ${data.statusCode}` : ''}</span> : '—'}
@@ -107,13 +107,15 @@ export default function PlatformErrorDetailPage() {
                     </dl>
                 </Card>
 
-                <Card title="Son 14 gün" actions={<span className="text-[13px] tabular-nums text-muted-foreground">Toplam <span className="font-semibold text-foreground">{fmtNumber(dailyTotal)}</span></span>}>
+                <Card title="Son 14 gün" icon={BarChart3} tone="rose" actions={<span className="text-[13px] tabular-nums text-muted-foreground">Toplam <span className="font-semibold text-foreground">{fmtNumber(dailyTotal)}</span></span>}>
                     <CountBarChart data={daily} seriesLabel="Hata" height={180} ariaLabel={`Son 14 günde günlük görülme, toplam ${dailyTotal}`} />
                 </Card>
             </div>
 
             <Card
                 title="Stack trace"
+                icon={Code2}
+                tone="slate"
                 bodyClassName="p-0"
                 actions={data.stackTrace ? <CopyButton text={data.stackTrace} /> : undefined}
             >

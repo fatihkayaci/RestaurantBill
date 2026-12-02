@@ -501,101 +501,173 @@ html.platform-ui .font-mono {
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 
-/* Panelin renkleri: restoran ekranlarının sıcak bej/altın tonundan ayrı, serin ve sakin bir iç araç.
-   Mürekkep (neredeyse siyah) yazı, beyaz kartlar, tek vurgu rengi: lacivert-mavi (ana düğme, seçili menü, bağlantı).
-   Kırmızı / turuncu / yeşil yalnız durum anlatır. Değişkenler yalnız html.platform-ui altında ezilir; ortak bileşenler
-   (Button, Dialog…) panelde bu tonları kendiliğinden alır, restoran ekranları etkilenmez.
+/* Panelin renkleri: restoran ekranlarının sıcak bej/altın tonundan ayrı, canlı ama sakin bir iç araç.
+   Koyu çivit kenar menüsü, hafif lavanta tonlu zemin, beyaz kartlar; ana vurgu çivit (ana düğme, bağlantı, seçili sekme).
+   Her bölümün kendi tonu var: genel bakış çivit, müşteriler camgöbeği, hatalar kırmızı, yavaş istekler amber,
+   hareketler gök mavisi, ayarlar arduvaz. Yeşil / amber / kırmızı ayrıca durum anlatır.
+   Değişkenler yalnız html.platform-ui altında ezilir; ortak bileşenler (Button, Dialog…) panelde bu tonları
+   kendiliğinden alır, restoran ekranları etkilenmez.
    Not: Button "primary" varyantı bg-rb-gold kullandığı için panelde --rb-gold ailesi vurgu rengine bağlanır.
-   Yazı kontrastı (WCAG): ikincil yazı kartta 6,3, zeminde 5,8; vurgu yazısı kartta 8,5; koyu temada hepsi 6,4 üstü. */
+   Not: buradaki seçici (html.platform-ui) ".dark"tan güçlü; durum renkleri koyu temada da aşağıda yeniden verilir.
+   Yazı kontrastı (WCAG AA): ikincil yazı kartta 6,7, zeminde 6,0; vurgu yazısı kartta 7,9; bölüm tonları kendi
+   soluk dolgusu üstünde 4,7 üstü; kenar menüsü yazısı 7,6 üstü; koyu temada hepsi 7 üstü. */
 html.platform-ui {
-  --background: #F5F6F8;
-  --foreground: #151821;
+  --background: #F1F2F8;
+  --foreground: #14162B;
   --card: #FFFFFF;
-  --card-foreground: #151821;
+  --card-foreground: #14162B;
   --popover: #FFFFFF;
-  --popover-foreground: #151821;
-  --primary: #3348C8;
+  --popover-foreground: #14162B;
+  --primary: #4F46E5;
   --primary-foreground: #FFFFFF;
-  --secondary: #EEF0F3;
-  --secondary-foreground: #151821;
-  --muted: #EEF0F3;
-  --muted-foreground: #596070;
-  --accent: #EEF0F3;
-  --accent-foreground: #151821;
-  --border: #E3E6EB;
-  --input: #D3D8E0;
-  --ring: #3348C8;
+  --secondary: #ECEDF6;
+  --secondary-foreground: #14162B;
+  --muted: #ECEDF6;
+  --muted-foreground: #565B75;
+  --accent: #ECEDF6;
+  --accent-foreground: #14162B;
+  --border: #E1E3EF;
+  --input: #CDD1E2;
+  --ring: #4F46E5;
 
-  --rb-text-sub: #596070;
-  --rb-text-muted: #596070;
-  --rb-accent: #3348C8;
-  --rb-accent-bg: rgba(51, 72, 200, 0.09);
+  --rb-text-sub: #565B75;
+  --rb-text-muted: #565B75;
+  --rb-accent: #4F46E5;
+  --rb-accent-bg: rgba(79, 70, 229, 0.10);
   --rb-accent-foreground: #FFFFFF;
-  --rb-accent-text: #2C3FB3;
-  --rb-gold: #3348C8;
-  --rb-gold-bg: rgba(51, 72, 200, 0.09);
+  --rb-accent-text: #4338CA;
+  --rb-gold: #4F46E5;
+  --rb-gold-bg: rgba(79, 70, 229, 0.10);
   --rb-gold-foreground: #FFFFFF;
-  --rb-gold-text: #2C3FB3;
-  --rb-neutral: #596070;
-  --rb-neutral-bg: rgba(89, 96, 112, 0.10);
-  --rb-surface2: #F8F9FA;
-  --rb-border: #E3E6EB;
+  --rb-gold-text: #4338CA;
+  --rb-neutral: #565B75;
+  --rb-neutral-bg: rgba(86, 91, 117, 0.11);
+  --rb-surface2: #F7F8FC;
+  --rb-border: #E1E3EF;
+
+  /* Durum renkleri: restoran ekranlarındakinden biraz daha canlı; dolgular bir tık koyu. */
+  --rb-green: #16A34A;
+  --rb-green-bg: rgba(22, 163, 74, 0.12);
+  --rb-green-text: #15703D;
+  --rb-amber: #D97706;
+  --rb-amber-bg: rgba(217, 119, 6, 0.13);
+  --rb-amber-text: #92400E;
+  --rb-red: #DC2626;
+  --rb-red-bg: rgba(220, 38, 38, 0.11);
+  --rb-red-text: #B91C1C;
+  --rb-orange: #EA580C;
+  --rb-orange-bg: rgba(234, 88, 12, 0.12);
+  --rb-orange-text: #9A3412;
+  --rb-purple: #7C3AED;
+  --rb-purple-bg: rgba(124, 58, 237, 0.11);
+
+  /* Bölüm tonları: yazı/ikon rengi, soluk dolgu, koyu menü üstündeki açık hali. */
+  --pf-indigo: #4338CA;  --pf-indigo-bg: rgba(79, 70, 229, 0.11);  --pf-indigo-rail: #A5B4FC;
+  --pf-teal: #0F766E;    --pf-teal-bg: rgba(13, 148, 136, 0.12);   --pf-teal-rail: #5EEAD4;
+  --pf-rose: #BE123C;    --pf-rose-bg: rgba(225, 29, 72, 0.10);    --pf-rose-rail: #FDA4AF;
+  --pf-amber: #A3480A;   --pf-amber-bg: rgba(245, 158, 11, 0.16);  --pf-amber-rail: #FCD34D;
+  --pf-sky: #0369A1;     --pf-sky-bg: rgba(14, 165, 233, 0.12);    --pf-sky-rail: #7DD3FC;
+  --pf-violet: #6D28D9;  --pf-violet-bg: rgba(124, 58, 237, 0.11); --pf-violet-rail: #C4B5FD;
+  --pf-slate: #475569;   --pf-slate-bg: rgba(71, 85, 105, 0.11);   --pf-slate-rail: #CBD5E1;
+  --pf-green: #15703D;   --pf-green-bg: rgba(22, 163, 74, 0.12);   --pf-green-rail: #86EFAC;
+  /* Grafik çubukları (yazı değil, dolgu): daha parlak. */
+  --pf-chart-rose: #E11D48;
+  --pf-chart-indigo: #6366F1;
 
   /* Panelin kendi yüzeyleri */
-  --pf-rail: #EEF0F3;          /* kenar menüsü */
-  --pf-rail-active: #FFFFFF;   /* seçili menü satırı */
-  --pf-head: #F8F9FA;          /* tablo başlığı, kart başlığı */
-  --pf-row-hover: #F3F5F8;
-  --pf-shadow: 0 1px 2px rgba(21, 24, 33, 0.04), 0 1px 1px rgba(21, 24, 33, 0.03);
-  --pf-shadow-raised: 0 1px 2px rgba(21, 24, 33, 0.06), 0 2px 6px rgba(21, 24, 33, 0.05);
+  --pf-rail: #191A3A;                          /* kenar menüsü: koyu çivit */
+  --pf-rail-fg: #ECEDFA;
+  --pf-rail-muted: #A9ACD0;
+  --pf-rail-hover: rgba(255, 255, 255, 0.07);
+  --pf-rail-border: rgba(255, 255, 255, 0.08);
+  --pf-head: #F7F7FC;                          /* tablo başlığı, kart alt bandı */
+  --pf-row-hover: #F4F4FB;
+  --pf-shadow: 0 1px 2px rgba(20, 22, 43, 0.05), 0 1px 1px rgba(20, 22, 43, 0.03);
+  --pf-shadow-raised: 0 1px 2px rgba(20, 22, 43, 0.06), 0 4px 12px rgba(20, 22, 43, 0.06);
 
   color-scheme: light;
   -webkit-font-smoothing: antialiased;
 }
 
 html.platform-ui.dark {
-  --background: #0E1014;
-  --foreground: #E7E9EE;
-  --card: #15181E;
-  --card-foreground: #E7E9EE;
-  --popover: #1A1E25;
-  --popover-foreground: #E7E9EE;
-  --primary: #8A9CFF;
-  --primary-foreground: #0E1014;
-  --secondary: #1C2028;
-  --secondary-foreground: #E7E9EE;
-  --muted: #1C2028;
-  --muted-foreground: #9CA3B1;
-  --accent: #1C2028;
-  --accent-foreground: #E7E9EE;
-  --border: #252A33;
-  --input: #323845;
-  --ring: #8A9CFF;
+  --background: #0C0D1A;
+  --foreground: #E8E9F3;
+  --card: #14162A;
+  --card-foreground: #E8E9F3;
+  --popover: #1A1C33;
+  --popover-foreground: #E8E9F3;
+  --primary: #A5B4FC;
+  --primary-foreground: #0C0D1A;
+  --secondary: #1C1E35;
+  --secondary-foreground: #E8E9F3;
+  --muted: #1C1E35;
+  --muted-foreground: #A0A4C0;
+  --accent: #1C1E35;
+  --accent-foreground: #E8E9F3;
+  --border: #262943;
+  --input: #34385A;
+  --ring: #A5B4FC;
 
-  --rb-text-sub: #9CA3B1;
-  --rb-text-muted: #9CA3B1;
-  --rb-accent: #8A9CFF;
-  --rb-accent-bg: rgba(138, 156, 255, 0.14);
-  --rb-accent-foreground: #0E1014;
-  --rb-accent-text: #8A9CFF;
-  --rb-gold: #8A9CFF;
-  --rb-gold-bg: rgba(138, 156, 255, 0.14);
-  --rb-gold-foreground: #0E1014;
-  --rb-gold-text: #8A9CFF;
-  --rb-neutral: #9CA3B1;
-  --rb-neutral-bg: rgba(156, 163, 177, 0.13);
-  --rb-surface2: #1A1E25;
-  --rb-border: #252A33;
+  --rb-text-sub: #A0A4C0;
+  --rb-text-muted: #A0A4C0;
+  --rb-accent: #A5B4FC;
+  --rb-accent-bg: rgba(165, 180, 252, 0.14);
+  --rb-accent-foreground: #0C0D1A;
+  --rb-accent-text: #A5B4FC;
+  --rb-gold: #A5B4FC;
+  --rb-gold-bg: rgba(165, 180, 252, 0.14);
+  --rb-gold-foreground: #0C0D1A;
+  --rb-gold-text: #A5B4FC;
+  --rb-neutral: #A0A4C0;
+  --rb-neutral-bg: rgba(160, 164, 192, 0.14);
+  --rb-surface2: #1A1C33;
+  --rb-border: #262943;
 
-  --pf-rail: #0A0C0F;
-  --pf-rail-active: #1C2028;
-  --pf-head: #181B22;
-  --pf-row-hover: #1A1E25;
+  --rb-green: #4ADE80;
+  --rb-green-bg: rgba(74, 222, 128, 0.14);
+  --rb-green-text: #86EFAC;
+  --rb-green-foreground: #0C0D1A;
+  --rb-amber: #FBBF24;
+  --rb-amber-bg: rgba(251, 191, 36, 0.14);
+  --rb-amber-text: #FCD34D;
+  --rb-red: #F87171;
+  --rb-red-bg: rgba(248, 113, 113, 0.15);
+  --rb-red-text: #FCA5A5;
+  --rb-red-foreground: #0C0D1A;
+  --rb-orange: #FB923C;
+  --rb-orange-bg: rgba(251, 146, 60, 0.14);
+  --rb-orange-text: #FDBA74;
+  --rb-purple: #C4B5FD;
+  --rb-purple-bg: rgba(196, 181, 253, 0.14);
+
+  --pf-indigo: #A5B4FC;  --pf-indigo-bg: rgba(165, 180, 252, 0.14);
+  --pf-teal: #5EEAD4;    --pf-teal-bg: rgba(94, 234, 212, 0.13);
+  --pf-rose: #FDA4AF;    --pf-rose-bg: rgba(253, 164, 175, 0.14);
+  --pf-amber: #FCD34D;   --pf-amber-bg: rgba(252, 211, 77, 0.13);
+  --pf-sky: #7DD3FC;     --pf-sky-bg: rgba(125, 211, 252, 0.13);
+  --pf-violet: #C4B5FD;  --pf-violet-bg: rgba(196, 181, 253, 0.14);
+  --pf-slate: #CBD5E1;   --pf-slate-bg: rgba(203, 213, 225, 0.12);
+  --pf-green: #86EFAC;   --pf-green-bg: rgba(134, 239, 172, 0.13);
+  --pf-chart-rose: #FB7185;
+  --pf-chart-indigo: #818CF8;
+
+  --pf-rail: #08091A;
+  --pf-rail-border: rgba(255, 255, 255, 0.06);
+  --pf-head: #191B31;
+  --pf-row-hover: #1B1D36;
   --pf-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   --pf-shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 12px rgba(0, 0, 0, 0.3);
 
   color-scheme: dark;
 }
+
+/* Bölüm tonu: PlatformLayout kök öğeye ve her menü satırına data-pf-section koyar. */
+html.platform-ui [data-pf-section="overview"]  { --pf-tone: var(--pf-indigo); --pf-tone-bg: var(--pf-indigo-bg); --pf-tone-rail: var(--pf-indigo-rail); }
+html.platform-ui [data-pf-section="customers"] { --pf-tone: var(--pf-teal);   --pf-tone-bg: var(--pf-teal-bg);   --pf-tone-rail: var(--pf-teal-rail); }
+html.platform-ui [data-pf-section="errors"]    { --pf-tone: var(--pf-rose);   --pf-tone-bg: var(--pf-rose-bg);   --pf-tone-rail: var(--pf-rose-rail); }
+html.platform-ui [data-pf-section="slow"]      { --pf-tone: var(--pf-amber);  --pf-tone-bg: var(--pf-amber-bg);  --pf-tone-rail: var(--pf-amber-rail); }
+html.platform-ui [data-pf-section="activity"]  { --pf-tone: var(--pf-sky);    --pf-tone-bg: var(--pf-sky-bg);    --pf-tone-rail: var(--pf-sky-rail); }
+html.platform-ui [data-pf-section="settings"]  { --pf-tone: var(--pf-slate);  --pf-tone-bg: var(--pf-slate-bg);  --pf-tone-rail: var(--pf-slate-rail); }
 
 /* Tarayıcının çizdiği parçalar da panelin renginde: seçim, imleç, kaydırma çubuğu. */
 html.platform-ui ::selection {
@@ -609,4 +681,7 @@ html.platform-ui textarea {
 html.platform-ui * {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--muted-foreground) 35%, transparent) transparent;
+}
+html.platform-ui .pf-rail {
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
 }

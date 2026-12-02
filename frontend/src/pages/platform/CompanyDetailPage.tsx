@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { toast } from 'sonner';
-import { CalendarPlus, ExternalLink, Mail, Phone, PauseCircle, PlayCircle, ShoppingBag, Store, Users, LayoutGrid, XCircle } from 'lucide-react';
+import { CalendarPlus, ExternalLink, Mail, TriangleAlert, UserRound, Phone, PauseCircle, PlayCircle, ShoppingBag, Store, Users, LayoutGrid, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageError, PageLoading } from '@/components/ui/page-state';
 import { getApiErrorMessage } from '@/lib/apiError';
@@ -11,7 +11,9 @@ import { platformService } from '@/features/platform/api/platformService';
 import type { CompanyBranch, CompanyDetail } from '@/features/platform/api/types';
 import ErrorGroupList from '@/features/platform/components/ErrorGroupList';
 import { CreateMembershipDialog, ExtendMembershipDialog } from '@/features/platform/components/MembershipDialogs';
-import { Card, CardLink, ConfirmDialog, InfoRow, PageHeader, Pill, fieldClass, labelClass } from '@/features/platform/components/PlatformUi';
+import {
+    Card, CardLink, ConfirmDialog, fieldClass, IconBadge, InfoRow, labelClass, PageHeader, Pill,
+} from '@/features/platform/components/PlatformUi';
 import { useAsync, useNow } from '@/features/platform/lib/hooks';
 import { daysUntil, fmtDate, fmtDateTime, fmtMoney, fmtNumber, fmtRelative } from '@/features/platform/lib/format';
 import { MEMBERSHIP_STATUS_LABELS, MEMBERSHIP_STATUS_STYLE, PLAN_FALLBACK_LABELS } from '@/features/platform/lib/labels';
@@ -106,7 +108,7 @@ export default function PlatformCompanyDetailPage() {
             )}
 
             <div className="grid gap-4 lg:grid-cols-3">
-                <Card title="Sahip" bodyClassName="py-2">
+                <Card title="Sahip" icon={UserRound} tone="teal" bodyClassName="py-2">
                     {company.owner ? (
                         <dl className="divide-y divide-border">
                             <InfoRow label="Ad">{company.owner.name ?? '—'}</InfoRow>
@@ -126,6 +128,8 @@ export default function PlatformCompanyDetailPage() {
 
                 <Card
                     title="Son hatalar"
+                    icon={TriangleAlert}
+                    tone="rose"
                     className="lg:col-span-2"
                     bodyClassName="p-0"
                     actions={<CardLink to={`/platform/errors?status=all&customer=${company.id}`}>Tümü</CardLink>}
@@ -211,7 +215,7 @@ function BranchCard({ branch, now, onChanged }: { branch: CompanyBranch; now: nu
     return (
         <article className="flex min-w-0 flex-col rounded-lg border border-border bg-card shadow-[var(--pf-shadow)]">
             <header className="flex min-h-12 items-center gap-2 border-b border-border px-4 py-2 sm:px-5">
-                <Store className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <IconBadge icon={Store} tone="teal" size="sm" />
                 <h3 className="truncate text-sm font-semibold text-foreground">{branch.name}</h3>
             </header>
 

@@ -234,13 +234,13 @@ export default function PlatformLoginPage() {
     }
 
     return (
-        <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
+        <div className="flex min-h-screen items-center justify-center bg-background bg-[radial-gradient(ellipse_80%_55%_at_50%_0%,var(--pf-indigo-bg),transparent)] px-4 py-10">
             <div className="w-full max-w-[400px]">
                 <div className="mb-7 flex items-center justify-center gap-2.5">
                     <img src={sophramLogo} alt="" className="h-10 w-auto" />
                     <div className="leading-none">
                         <p className="font-serif text-xl font-bold text-foreground">Sophram</p>
-                        <p className="mt-1 text-xs font-medium text-muted-foreground">Platform</p>
+                        <p className="mt-1 inline-flex rounded bg-rb-accent-bg px-1.5 py-0.5 text-xs font-semibold text-rb-accent">Platform</p>
                     </div>
                 </div>
                 <div className="rounded-lg border border-border bg-card p-6 shadow-[var(--pf-shadow-raised)] sm:p-7">{content}</div>
