@@ -73,7 +73,8 @@ public class PreviewAccountClosureQueryHandler(IAppDbContext db, ICurrentUserSer
         }
 
         List<Guid> branchIds = branches.Select(b => b.Id).ToList();
-        preview.StaffCount = await db.UserBranches
+        // "X çalışan hesabıyla birlikte": sahibin gördüğü ekip sayısı, diğer ekranlarla aynı kural (StaffScope).
+        preview.StaffCount = await db.UserBranches.CurrentStaff()
             .Where(ub => branchIds.Contains(ub.BranchId) && ub.Role != UserRole.Owner)
             .Select(ub => ub.UserId).Distinct().CountAsync(cancellationToken);
         return Result<ClosurePreviewDto>.Success(preview);
