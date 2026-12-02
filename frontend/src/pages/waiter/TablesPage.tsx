@@ -13,6 +13,11 @@ import { prefetchWaiterMenu } from '@/features/products/api/waiterMenuCache';
 import { createHubConnection } from '@/lib/signalrConnection';
 import { formatPrice } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { getApiErrorMessage } from '@/lib/apiError';
+import { Chip, SegmentedControl } from '@/components/ui/chip';
+import { PageError } from '@/components/ui/page-state';
+import { Skeleton } from '@/components/ui/skeleton';
+import TouchInlineError from './components/TouchInlineError';
 import CustomerOrderRequests from './components/CustomerOrderRequests';
 import TableWorkspace, { type WorkspaceView } from './components/TableWorkspace';
 import WaiterTableCard from './components/WaiterTableCard';
@@ -59,9 +64,13 @@ export default function WaiterTablesPage() {
     const [loadFailed, setLoadFailed] = useState(false);
     const [user, setUser] = useState<User | null>(null);
     const [permissions, setPermissions] = useState<WaiterPermissions>(ALL_WAITER_PERMISSIONS);
+    const [tablesError, setTablesError] = useState<unknown>(null);
     const [orderRequests, setOrderRequests] = useState<OrderRequest[]>([]);
+    // QR talepleri / rezervasyonlar alınamadıysa hata: "bekleyen yok" ile karışmasın.
+    const [requestsError, setRequestsError] = useState<unknown>(null);
     const [reservations, setReservations] = useState<StaffReservation[]>([]);
     const [reservationsLoading, setReservationsLoading] = useState(true);
+    const [reservationsError, setReservationsError] = useState<unknown>(null);
     const [regionId, setRegionId] = useState<string>('all');
     const [filter, setFilter] = useState<Filter>('all');
     const [selected, setSelected] = useState<{ id: string; view: WorkspaceView } | null>(null);
@@ -73,19 +82,21 @@ export default function WaiterTablesPage() {
 
     const loadTables = useCallback(() => {
         tableService.getTables()
-            .then(t => { setTables(t); setLoadFailed(false); })
-            .catch(() => setLoadFailed(true))
+            .then(t => { setTables(t); setLoadFailed(false); setTablesError(null); })
+            .catch(err => { console.error(err); setLoadFailed(true); setTablesError(err); })
             .finally(() => setLoading(false));
     }, []);
 
     const loadRequests = useCallback(() => {
-        customerRequestService.getPendingOrderRequests().then(setOrderRequests).catch(console.error);
+        customerRequestService.getPendingOrderRequests()
+            .then(list => { setOrderRequests(list); setRequestsError(null); })
+            .catch(err => { console.error(err); setRequestsError(err); });
     }, []);
 
     const loadReservations = useCallback(() => {
         customerRequestService.getReservations()
-            .then(setReservations)
-            .catch(console.error)
+            .then(list => { setReservations(list); setReservationsError(null); })
+            .catch(err => { console.error(err); setReservationsError(err); })
             .finally(() => setReservationsLoading(false));
     }, []);
 
@@ -268,73 +279,69 @@ export default function WaiterTablesPage() {
         .map(id => regions.find(r => r.id === id)?.name)
         .filter((n): n is string => !!n);
 
+    // Masalar hiç alınamadı (ekranda liste yok): sayılar ve "masa yok" yerine hata + Tekrar dene.
+    const tablesFailed = !loading && loadFailed && tables.length === 0;
+    // Sayaçlar ("Hepsi 12", "0 ₺ açık hesap") yalnız veri geldiyse çizilir.
+    const tablesReady = !loading && !tablesFailed;
+    const retryTables = () => { setLoading(true); loadTables(); };
+
     // ── Parçalar ──
     const regionTabs = regions.length > 1 && (
-        <div role="tablist" aria-label="Bölge" className="flex gap-1 overflow-x-auto rounded-2xl bg-[#EBE3D5] p-1 dark:bg-muted" style={{ scrollbarWidth: 'none' }}>
-            {[{ id: 'all', name: 'Tümü', count: tables.length }, ...regions].map(r => (
-                <button
-                    key={r.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeRegion === r.id}
-                    onClick={() => setRegionId(r.id)}
-                    className={cn(
-                        'min-h-11 flex-1 shrink-0 rounded-xl px-4 text-[15px] font-semibold whitespace-nowrap',
-                        activeRegion === r.id ? 'bg-card text-foreground shadow-[0_1px_3px_rgba(42,31,20,0.15)]' : 'text-rb-text-sub',
-                    )}
-                >
-                    {r.name} <span className="font-medium opacity-70">{r.count}</span>
-                </button>
-            ))}
-        </div>
+        <SegmentedControl
+            label="Bölge"
+            size="touch"
+            value={activeRegion}
+            onChange={setRegionId}
+            options={[{ id: 'all', name: 'Tümü', count: tables.length }, ...regions].map(r => ({ value: r.id, label: r.name, count: r.count }))}
+            className="flex-nowrap overflow-x-auto [scrollbar-width:none]"
+        />
     );
 
     const filterChips = (
-        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 lg:mx-0 lg:px-0" style={{ scrollbarWidth: 'none' }}>
+        <div role="group" aria-label="Masa durumu" className="-mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0" style={{ scrollbarWidth: 'none' }}>
             {FILTERS.map(f => {
                 const count = f.key === 'all' ? inRegion.length : inRegion.filter(t => tableState(t) === f.key).length;
-                const on = filter === f.key;
                 return (
-                    <button
-                        key={f.key}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => setFilter(f.key)}
-                        className={cn(
-                            'inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold',
-                            on ? 'border-foreground bg-foreground text-background' : 'border-border bg-card text-foreground',
-                        )}
-                    >
+                    <Chip key={f.key} size="touch" selected={filter === f.key} count={tablesReady ? count : undefined} onClick={() => setFilter(f.key)}>
                         {f.key !== 'all' && <span className={cn('size-2 rounded-full', STATE_STYLE[f.key].dot)} aria-hidden="true" />}
-                        {f.label} {count}
-                    </button>
+                        {f.label}
+                    </Chip>
                 );
             })}
         </div>
     );
 
-    const summaryTiles = (
+    // Özet kutuları nötr kart; yalnız gecikme varken kırmızı uyarı tonu.
+    const summaryTiles = !tablesReady ? (
+        <div role="status" aria-label="Özet yükleniyor" className="grid grid-cols-3 gap-2">
+            {[0, 1, 2].map(i => <Skeleton key={i} className="h-15 rounded-xl" />)}
+        </div>
+    ) : (
         <div className="grid grid-cols-3 gap-2">
-            <div className="flex flex-col rounded-[14px] bg-foreground px-3 py-2 text-background">
-                <span className="text-lg font-bold tabular-nums">{formatPrice(openTotal)} ₺</span>
-                <span className="text-xs opacity-75">açık hesap</span>
+            <div className="flex flex-col rounded-xl border border-border bg-card px-3 py-2">
+                <span className="text-title font-bold tabular-nums text-foreground">{formatPrice(openTotal)} ₺</span>
+                <span className="text-xs text-muted-foreground">açık hesap</span>
             </div>
-            <div className="flex flex-col rounded-[14px] border border-border bg-card px-3 py-2">
-                <span className="text-lg font-bold tabular-nums text-foreground">{occupied}<span className="text-[13px] font-medium text-rb-text-sub"> / {tables.length}</span></span>
-                <span className="text-xs text-rb-text-sub">dolu masa</span>
+            <div className="flex flex-col rounded-xl border border-border bg-card px-3 py-2">
+                <span className="text-title font-bold tabular-nums text-foreground">{occupied}<span className="text-label font-medium text-muted-foreground"> / {tables.length}</span></span>
+                <span className="text-xs text-muted-foreground">dolu masa</span>
             </div>
-            <div className={cn('flex flex-col rounded-[14px] border px-3 py-2', overdueCount > 0 ? 'border-rb-red/30 bg-rb-red-bg text-rb-red' : 'border-border bg-card text-rb-text-sub')}>
-                <span className={cn('text-lg font-bold tabular-nums', overdueCount === 0 && 'text-foreground')}>{overdueCount}</span>
+            <div className={cn('flex flex-col rounded-xl border px-3 py-2', overdueCount > 0 ? 'border-rb-red/30 bg-rb-red-bg text-rb-red' : 'border-border bg-card text-muted-foreground')}>
+                <span className={cn('text-title font-bold tabular-nums', overdueCount === 0 && 'text-foreground')}>{overdueCount}</span>
                 <span className="text-xs">geciken ürün</span>
             </div>
         </div>
     );
 
-    const emptyMessage = (
-        <p className="py-12 text-center text-base text-rb-text-sub">
-            {loadFailed && tables.length === 0
-                ? 'Masalar yüklenemedi. Bağlantınızı kontrol edip sayfayı yenileyin.'
-                : tables.length === 0 ? 'Size atanmış masa yok.' : 'Bu filtrede masa yok.'}
+    const emptyMessage = tablesFailed ? (
+        <PageError
+            title="Masalar yüklenemedi"
+            message={getApiErrorMessage(tablesError, 'Bağlantınızı kontrol edip tekrar deneyin.')}
+            onRetry={retryTables}
+        />
+    ) : (
+        <p className="py-12 text-center text-body text-muted-foreground">
+            {tables.length === 0 ? 'Size atanmış masa yok.' : 'Bu filtrede masa yok.'}
         </p>
     );
 
@@ -358,8 +365,8 @@ export default function WaiterTablesPage() {
     );
 
     const tablesGrid = loading ? (
-        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] lg:gap-3">
-            {[...Array(8)].map((_, i) => <div key={i} className="h-32 animate-pulse rounded-[18px] bg-muted" />)}
+        <div role="status" aria-label="Masalar yükleniyor" className="grid grid-cols-2 gap-2.5 lg:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] lg:gap-3">
+            {[...Array(8)].map((_, i) => <Skeleton key={i} className="h-32 rounded-2xl" />)}
         </div>
     ) : visible.length === 0 ? emptyMessage : split && activeRegion === 'all' && regions.length > 1 ? (
         <div className="flex flex-col gap-5">
@@ -368,7 +375,7 @@ export default function WaiterTablesPage() {
                 if (list.length === 0) return null;
                 return (
                     <section key={r.id} className="flex flex-col gap-2.5">
-                        <h2 className="font-serif text-[22px] font-bold text-foreground">{r.name}</h2>
+                        <h2 className="font-serif text-heading font-bold text-foreground">{r.name}</h2>
                         <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3">{list.map(card)}</div>
                     </section>
                 );
@@ -381,9 +388,13 @@ export default function WaiterTablesPage() {
     const canDragTransfer = permissions.canTransferAndReserve && tables.some(t => t.status === 2) && tables.length > 1;
     const tablesBody = (
         <TableDragTransferProvider tables={tables} enabled={canDragTransfer} onDone={loadTables}>
+            {/* Liste ekrandayken yenileme başarısız: masalar kalır, üstte şerit. */}
+            {!loading && loadFailed && tables.length > 0 && (
+                <TouchInlineError message="Masalar yenilenemedi; gördüğünüz bilgi eski olabilir." onRetry={loadTables} className="mb-3" />
+            )}
             {tablesGrid}
             {canDragTransfer && !loading && visible.length > 0 && (
-                <p className="mt-3 text-center text-xs text-rb-text-sub">
+                <p className="mt-3 text-center text-xs text-muted-foreground">
                     İpucu: dolu masayı basılı tutup başka masanın üstüne bırakın; taşıma, birleştirme ya da yer değiştirme sorulur.
                 </p>
             )}
@@ -393,11 +404,17 @@ export default function WaiterTablesPage() {
     const otherTab = (
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] lg:px-8">
             {tab === 'qr' && (
-                orderRequests.length === 0 ? (
+                requestsError != null && orderRequests.length === 0 ? (
+                    <PageError
+                        title="QR talepleri yüklenemedi"
+                        message={getApiErrorMessage(requestsError, 'Bağlantınızı kontrol edip tekrar deneyin.')}
+                        onRetry={loadRequests}
+                    />
+                ) : orderRequests.length === 0 ? (
                     <div className="flex flex-col items-center gap-2 py-16 text-center">
-                        <QrCode className="size-10 text-rb-text-muted" aria-hidden="true" />
-                        <p className="font-serif text-[22px] font-bold text-foreground">Bekleyen QR sipariş yok</p>
-                        <p className="text-sm text-rb-text-sub">Müşteri masadaki QR'dan sipariş verince burada onayınızı bekler.</p>
+                        <QrCode className="size-10 text-muted-foreground" aria-hidden="true" />
+                        <p className="font-serif text-heading font-bold text-foreground">Bekleyen QR sipariş yok</p>
+                        <p className="text-body text-muted-foreground">Müşteri masadaki QR'dan sipariş verince burada onayınızı bekler.</p>
                     </div>
                 ) : (
                     <CustomerOrderRequests
@@ -411,6 +428,8 @@ export default function WaiterTablesPage() {
                 <WaiterReservations
                     reservations={reservations}
                     loading={reservationsLoading}
+                    error={reservationsError}
+                    onRetry={() => { setReservationsLoading(true); loadReservations(); }}
                     canDecide={permissions.canTransferAndReserve}
                     onChanged={() => { loadReservations(); loadTables(); }}
                 />
@@ -439,20 +458,22 @@ export default function WaiterTablesPage() {
                                 aria-current={tab === n.key ? 'page' : undefined}
                                 onClick={() => setTab(n.key)}
                                 className={cn(
-                                    'inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-[15px] font-semibold',
-                                    tab === n.key ? 'bg-foreground text-background' : 'text-rb-text-sub hover:bg-muted',
+                                    'inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-body font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                                    tab === n.key ? 'bg-selected text-selected-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                                 )}
                             >
                                 {n.label}
-                                {!!n.badge && <span className="min-w-5 rounded-full bg-rb-red px-1.5 text-xs font-bold text-rb-red-foreground">{n.badge}</span>}
+                                {!!n.badge && <span className="min-w-5 rounded-full bg-rb-red px-1.5 text-center text-xs font-semibold tabular-nums text-rb-red-foreground">{n.badge}</span>}
                             </button>
                         ))}
                     </nav>
-                    <div className="ml-auto flex items-center gap-5 text-sm text-rb-text-sub">
-                        <span><strong className="text-base text-foreground tabular-nums">{formatPrice(openTotal)} ₺</strong> açık hesap</span>
-                        <span><strong className="text-base text-foreground tabular-nums">{occupied}/{tables.length}</strong> dolu</span>
-                        <span className={overdueCount > 0 ? 'text-rb-red' : ''}><strong className="text-base tabular-nums">{overdueCount}</strong> gecikme</span>
-                    </div>
+                    {tablesReady ? (
+                        <div className="ml-auto flex items-center gap-5 text-label text-muted-foreground">
+                            <span><strong className="text-body text-foreground tabular-nums">{formatPrice(openTotal)} ₺</strong> açık hesap</span>
+                            <span><strong className="text-body text-foreground tabular-nums">{occupied}/{tables.length}</strong> dolu</span>
+                            <span className={overdueCount > 0 ? 'text-rb-red' : ''}><strong className="text-body tabular-nums">{overdueCount}</strong> gecikme</span>
+                        </div>
+                    ) : <Skeleton className="ml-auto h-5 w-72" />}
                 </div>
                 {tab === 'tables' ? (
                     <div className="flex min-h-0 flex-1">
@@ -481,9 +502,9 @@ export default function WaiterTablesPage() {
                                 />
                             ) : (
                                 <div className="flex flex-1 flex-col items-center justify-center gap-2 px-10 text-center">
-                                    <LayoutGrid className="size-10 text-rb-text-muted" aria-hidden="true" />
-                                    <p className="font-serif text-[22px] font-bold text-foreground">Masa seçin</p>
-                                    <p className="text-sm text-rb-text-sub">Soldan bir masaya dokunun; sipariş, ödeme ve taşıma burada açılır.</p>
+                                    <LayoutGrid className="size-10 text-muted-foreground" aria-hidden="true" />
+                                    <p className="font-serif text-heading font-bold text-foreground">Masa seçin</p>
+                                    <p className="text-body text-muted-foreground">Soldan bir masaya dokunun; sipariş, ödeme ve taşıma burada açılır.</p>
                                 </div>
                             )}
                         </aside>
@@ -517,12 +538,12 @@ export default function WaiterTablesPage() {
                             type="button"
                             aria-current={on ? 'page' : undefined}
                             onClick={() => setTab(n.key)}
-                            className={cn('flex min-h-13 flex-col items-center justify-center gap-0.5 text-xs', on ? 'font-bold text-foreground' : 'font-medium text-rb-text-sub')}
+                            className={cn('flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-lg text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50', on ? 'font-bold text-foreground' : 'font-medium text-muted-foreground')}
                         >
-                            <span className={cn('relative flex rounded-full px-4.5 py-1', on && 'bg-rb-gold-bg')}>
+                            <span className={cn('relative flex rounded-full px-4.5 py-1', on && 'bg-selected text-selected-foreground')}>
                                 {n.icon}
                                 {!!n.badge && (
-                                    <span className="absolute -top-0.5 right-1.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-rb-red px-1 text-xs font-bold text-rb-red-foreground">
+                                    <span className="absolute -top-0.5 right-1.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-rb-red px-1 text-xs font-semibold tabular-nums text-rb-red-foreground">
                                         {n.badge}
                                     </span>
                                 )}
