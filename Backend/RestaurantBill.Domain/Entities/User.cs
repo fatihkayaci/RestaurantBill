@@ -52,6 +52,20 @@ namespace RestaurantBill.Domain.Entities
             IsActive = isActive;
         }
 
+        // Kullanıcıyı siler; şube üyelikleri de silinir ki şube çalışan sayılarında "yetim" satır kalmasın.
+        // memberships kullanıcının tüm şube üyelikleri olmalı (yalnızca isteği yapanın erişebildikleri değil).
+        public void Delete(IEnumerable<UserBranch> memberships)
+        {
+            List<UserBranch> list = memberships?.ToList() ?? [];
+            if (list.Any(m => m.UserId != Id))
+                throw new DomainException("Üyelik bu kullanıcıya ait değil.");
+
+            foreach (UserBranch membership in list.Where(m => !m.IsDeleted))
+                membership.MarkAsDeleted();
+
+            MarkAsDeleted();
+        }
+
         public void SetPasswordHash(string passwordHash)
         {
             PasswordHash = passwordHash;

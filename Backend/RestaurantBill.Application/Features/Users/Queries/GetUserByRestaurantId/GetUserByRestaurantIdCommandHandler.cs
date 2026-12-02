@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using RestaurantBill.Application.Common;
 using RestaurantBill.Application.DTOs;
 using RestaurantBill.Application.Interfaces;
 using RestaurantBill.Application.Mappings;
@@ -42,14 +43,16 @@ namespace RestaurantBill.Application.Features.Users.Queries.GetUserByRestaurantI
                 List<Guid> visibleBranchIds = branchMode ? [_currentUser.BranchId] : restaurantIds;
 
                 List<Guid> visibleUserIds = await _db.UserBranches
-                    .Where(ur => visibleBranchIds.Contains(ur.BranchId) && !ur.IsDeleted)
+                    .CurrentStaff()
+                    .Where(ur => visibleBranchIds.Contains(ur.BranchId))
                     .Select(ur => ur.UserId)
                     .Distinct()
                     .ToListAsync(cancellationToken);
 
                 // Çok şubeli Admin'in tüm üyelikleri yüklenir ki kartta bütün şubeleri görünsün.
                 userBranches = await query
-                    .Where(ur => restaurantIds.Contains(ur.BranchId) && visibleUserIds.Contains(ur.UserId) && ur.UserId != currentUserId && !ur.IsDeleted && !ur.User.IsDeleted)
+                    .CurrentStaff()
+                    .Where(ur => restaurantIds.Contains(ur.BranchId) && visibleUserIds.Contains(ur.UserId) && ur.UserId != currentUserId)
                     .ToListAsync(cancellationToken);
             }
             else
@@ -58,7 +61,8 @@ namespace RestaurantBill.Application.Features.Users.Queries.GetUserByRestaurantI
                 if (restaurantId == Guid.Empty) return Result<IEnumerable<UserDto>>.Failure("Geçersiz şube bilgisi.");
 
                 userBranches = await query
-                    .Where(ur => ur.BranchId == restaurantId && ur.UserId != currentUserId && !ur.IsDeleted && !ur.User.IsDeleted)
+                    .CurrentStaff()
+                    .Where(ur => ur.BranchId == restaurantId && ur.UserId != currentUserId)
                     .ToListAsync(cancellationToken);
             }
 

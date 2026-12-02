@@ -156,7 +156,8 @@ public sealed class PlatformCompanyDetailQueryHandler : IRequestHandler<Platform
 
         // Her ölçü tek gruplu sorgu (şube başına sorgu yok).
         Dictionary<Guid, int> staff = (await _db.UserBranches.AsNoTracking()
-                .Where(ub => ids.Contains(ub.BranchId) && !ub.IsDeleted && ub.IsActive)
+                .CurrentStaff()
+                .Where(ub => ids.Contains(ub.BranchId))
                 .GroupBy(ub => ub.BranchId).Select(g => new { g.Key, Count = g.Count() })
                 .ToListAsync(cancellationToken))
             .ToDictionary(x => x.Key, x => x.Count);

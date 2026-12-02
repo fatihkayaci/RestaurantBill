@@ -43,7 +43,11 @@ namespace RestaurantBill.Application.Features.Users.Commands.DeleteUser
                 return Result.Failure("Çalışan bulunamadı.");
             }
 
-            user.MarkAsDeleted();
+            // Tüm şubelerdeki üyelikler birlikte silinir; kullanıcı silindiği için hiçbir şubede çalışan kalmaz.
+            List<UserBranch> memberships = await _db.UserBranches
+                .Where(ur => ur.UserId == user.Id && !ur.IsDeleted)
+                .ToListAsync(cancellationToken);
+            user.Delete(memberships);
 
             User? actor = await _db.Users.FirstOrDefaultAsync(u => u.Id == _currentUser.UserId, cancellationToken);
             AuditLog log = AuditLog.Create(
