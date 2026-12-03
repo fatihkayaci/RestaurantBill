@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-    AlertCircle, ArrowRightLeft, CalendarDays, ChevronLeft, ChevronRight, Clock, CreditCard, MoreHorizontal, Plus,
-    ReceiptText, Tag, Undo2, X, XCircle,
-} from 'lucide-react';
+import { AlertCircle, ArrowRightLeft, ChevronLeft, ChevronRight, MoreHorizontal, Plus, Undo2, X, XCircle } from 'lucide-react';
+import { RbCalendar, RbClock, RbCreditCard, RbReceipt, RbTag } from '@/components/icons';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -381,7 +379,7 @@ export default function TableWorkspace({
                         {view === 'reserve' ? `${table.name} · ${table.regionName}` : (
                             <>
                                 {table.regionName}
-                                {order && <> · açılış <span className="tabular-nums">{clockTime(order.createdAt)}</span> · <Clock className="size-3.5" aria-hidden="true" /><span className="tabular-nums">{formatMinutes(minutes ?? 0)}</span></>}
+                                {order && <> · açılış <span className="tabular-nums">{clockTime(order.createdAt)}</span> · <RbClock className="size-3.5" aria-hidden="true" /><span className="tabular-nums">{formatMinutes(minutes ?? 0)}</span></>}
                             </>
                         )}
                     </span>
@@ -649,7 +647,7 @@ export default function TableWorkspace({
                             )}
                             {hasItems && (canTakePayment ? (
                                 <Button variant="primary" size="touch-lg" onClick={() => openPay()} className="h-16 justify-between px-5">
-                                    <span className="flex items-center gap-2.5 text-title font-bold"><CreditCard className="size-5.5" aria-hidden="true" />Ödeme al</span>
+                                    <span className="flex items-center gap-2.5 text-title font-bold"><RbCreditCard className="size-5.5" aria-hidden="true" />Ödeme al</span>
                                     <span className="text-title font-bold tabular-nums">{paidOnAccount > 0 && <span className="mr-1 text-label font-semibold opacity-80">kalan</span>}{formatPrice(due)} ₺</span>
                                 </Button>
                             ) : (
@@ -661,7 +659,7 @@ export default function TableWorkspace({
                                     className="h-16 justify-between px-5"
                                 >
                                     <span className="flex flex-col items-start">
-                                        <span className="flex items-center gap-2.5 text-title font-bold"><ReceiptText className="size-5.5" aria-hidden="true" />{billRequested ? 'Hesap istendi' : 'Hesap iste'}</span>
+                                        <span className="flex items-center gap-2.5 text-title font-bold"><RbReceipt className="size-5.5" aria-hidden="true" />{billRequested ? 'Hesap istendi' : 'Hesap iste'}</span>
                                         {billRequested && <span className="text-xs font-medium text-muted-foreground">Kasaya yeniden bildirmek için dokunun</span>}
                                     </span>
                                     <span className="text-title font-bold tabular-nums">{formatPrice(due)} ₺</span>
@@ -675,15 +673,15 @@ export default function TableWorkspace({
             {sheetOpen && (
                 <BottomSheet label="Diğer işlemler" onClose={() => setSheetOpen(false)}>
                     {moreItems.includes('discount') && (
-                        <SheetItem icon={<Tag className="size-5.5" />} title="İndirim / İkram" hint="Ödeme ekranı indirim sayfası açık gelir" onClick={() => openPay(true)} />
+                        <SheetItem icon={<RbTag className="size-5.5" />} title="İndirim / İkram" hint="Ödeme ekranı indirim sayfası açık gelir" onClick={() => openPay(true)} />
                     )}
                     {moreItems.includes('bill') && (billRequested ? (
                         <SheetItem icon={<Undo2 className="size-5.5" />} title="Hesap isteğini geri al" hint="Masa yeniden 'Dolu' görünür" onClick={() => { setSheetOpen(false); void requestBill(true); }} />
                     ) : (
-                        <SheetItem icon={<ReceiptText className="size-5.5" />} title="Hesap iste" hint='Masayı "hesap istendi" işaretle, kasaya bildir' onClick={() => { setSheetOpen(false); void requestBill(false); }} />
+                        <SheetItem icon={<RbReceipt className="size-5.5" />} title="Hesap iste" hint='Masayı "hesap istendi" işaretle, kasaya bildir' onClick={() => { setSheetOpen(false); void requestBill(false); }} />
                     ))}
                     {moreItems.includes('reserve') && (
-                        <SheetItem icon={<CalendarDays className="size-5.5" />} title="Rezervasyon" hint="Masayı bir saat için ayır" onClick={() => { setSheetOpen(false); setView('reserve'); }} />
+                        <SheetItem icon={<RbCalendar className="size-5.5" />} title="Rezervasyon" hint="Masayı bir saat için ayır" onClick={() => { setSheetOpen(false); setView('reserve'); }} />
                     )}
                     {moreItems.includes('cancel') && (
                         <>
@@ -756,7 +754,7 @@ function OrderStrip({ order, onOpen }: { order: Order | null; onOpen: () => void
             onClick={onOpen}
             className="flex min-h-12 shrink-0 items-center gap-2.5 border-b border-border bg-card px-4 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
         >
-            <ReceiptText className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <RbReceipt className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className="shrink-0 whitespace-nowrap text-body font-bold text-foreground">Masa detayı · Hesap</span>
             <span className="ml-auto flex min-w-0 items-center gap-2 text-label text-muted-foreground">
                 {readyCount > 0 && <Badge variant="success" size="lg">{readyCount} hazır</Badge>}

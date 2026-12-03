@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CalendarDays, LayoutGrid, QrCode, UserRound } from 'lucide-react';
+import { RbCalendar, RbQrCode, RbTable, RbUser } from '@/components/icons';
 import { tableService } from '@/features/tables/api/tableService';
 import type { Table } from '@/features/tables/types';
 import type { ItemsReadyEvent } from '@/features/orders/types';
@@ -411,7 +411,7 @@ export default function WaiterTablesPage() {
                     />
                 ) : orderRequests.length === 0 ? (
                     <div className="flex flex-col items-center gap-2 py-16 text-center">
-                        <QrCode className="size-10 text-muted-foreground" aria-hidden="true" />
+                        <RbQrCode className="size-10 text-muted-foreground" aria-hidden="true" />
                         <p className="font-serif text-heading font-bold text-foreground">Bekleyen QR sipariş yok</p>
                         <p className="text-body text-muted-foreground">Müşteri masadaki QR'dan sipariş verince burada onayınızı bekler.</p>
                     </div>
@@ -438,10 +438,10 @@ export default function WaiterTablesPage() {
     );
 
     const navItems: { key: Tab; label: string; icon: ReactNode; badge?: number }[] = [
-        { key: 'tables', label: 'Masalar', icon: <LayoutGrid className="size-5.5" aria-hidden="true" /> },
-        { key: 'qr', label: 'QR talepleri', icon: <QrCode className="size-5.5" aria-hidden="true" />, badge: orderRequests.length },
-        { key: 'reservations', label: 'Rezervasyon', icon: <CalendarDays className="size-5.5" aria-hidden="true" />, badge: pendingReservations },
-        { key: 'account', label: 'Hesabım', icon: <UserRound className="size-5.5" aria-hidden="true" /> },
+        { key: 'tables', label: 'Masalar', icon: <RbTable className="size-5.5" aria-hidden="true" /> },
+        { key: 'qr', label: 'QR talepleri', icon: <RbQrCode className="size-5.5" aria-hidden="true" />, badge: orderRequests.length },
+        { key: 'reservations', label: 'Rezervasyon', icon: <RbCalendar className="size-5.5" aria-hidden="true" />, badge: pendingReservations },
+        { key: 'account', label: 'Hesabım', icon: <RbUser className="size-5.5" aria-hidden="true" /> },
     ];
 
     // ── Tablet ──
@@ -501,7 +501,7 @@ export default function WaiterTablesPage() {
                                 />
                             ) : (
                                 <div className="flex flex-1 flex-col items-center justify-center gap-2 px-10 text-center">
-                                    <LayoutGrid className="size-10 text-muted-foreground" aria-hidden="true" />
+                                    <RbTable className="size-10 text-muted-foreground" aria-hidden="true" />
                                     <p className="font-serif text-heading font-bold text-foreground">Masa seçin</p>
                                     <p className="text-body text-muted-foreground">Soldan bir masaya dokunun; sipariş, ödeme ve taşıma burada açılır.</p>
                                 </div>

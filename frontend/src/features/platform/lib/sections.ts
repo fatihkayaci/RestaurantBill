@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
-import { Activity, Bug, Gauge, House, Settings, Store } from 'lucide-react';
+import { Activity, Bug } from 'lucide-react';
+import { RbGauge, RbHome, RbSettings, RbStore } from '@/components/icons';
 
 // Panelin bölümleri: kenar menüsü ve sayfa başlığı aynı listeden okur. Her bölümün kendi tonu var
 // (index.css "html.platform-ui [data-pf-section]"): menü ikonu, sayfa başlığı rozeti, bölüm vurguları o renkte.
@@ -15,12 +16,12 @@ export interface Section {
 }
 
 export const SECTIONS: Section[] = [
-    { key: 'overview', to: '/platform', icon: House, label: 'Genel bakış', end: true },
-    { key: 'customers', to: '/platform/customers', icon: Store, label: 'Müşteriler' },
+    { key: 'overview', to: '/platform', icon: RbHome, label: 'Genel bakış', end: true },
+    { key: 'customers', to: '/platform/customers', icon: RbStore, label: 'Müşteriler' },
     { key: 'errors', to: '/platform/errors', icon: Bug, label: 'Hatalar', badge: 'openErrors' },
-    { key: 'slow', to: '/platform/slow-requests', icon: Gauge, label: 'Yavaş istekler' },
+    { key: 'slow', to: '/platform/slow-requests', icon: RbGauge, label: 'Yavaş istekler' },
     { key: 'activity', to: '/platform/activity', icon: Activity, label: 'Hareketler' },
-    { key: 'settings', to: '/platform/settings', icon: Settings, label: 'Ayarlar' },
+    { key: 'settings', to: '/platform/settings', icon: RbSettings, label: 'Ayarlar' },
 ];
 
 /** Adrese göre bölüm (alt sayfalar dahil: /platform/errors/12 → Hatalar). Eşleşme yoksa genel bakış. */

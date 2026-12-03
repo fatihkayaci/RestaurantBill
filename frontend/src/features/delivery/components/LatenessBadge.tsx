@@ -1,4 +1,5 @@
-import { AlertTriangle, Clock } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
+import { RbClock } from '@/components/icons';
 import { formatMinutes, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { deliveryLateness } from '../deliveryStatus';
@@ -24,7 +25,7 @@ export default function LatenessBadge({ order, now, className }: { order: Delive
         ? (late ? `${duration} geç teslim` : 'Zamanında teslim')
         : (late ? `${duration} gecikti` : `${duration} kaldı`);
 
-    const Icon = late ? AlertTriangle : Clock;
+    const Icon = late ? AlertTriangle : RbClock;
     return (
         <span
             title={`Müşteriye söz verilen teslim saati ${promised}`}

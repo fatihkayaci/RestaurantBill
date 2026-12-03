@@ -9,7 +9,8 @@ using RestaurantBill.Domain.Shared;
 
 namespace RestaurantBill.Application.Features.Branches.Payment;
 
-// Oturumdaki şubenin IBAN bilgisi: admin Ayarlar → Ödeme'de düzenler, kasiyer IBAN ile ödemede QR'a yazar. Admin isterse
+// Oturumdaki şubenin IBAN bilgisi: Ayarlar → Ödeme'de düzenlenir (IBAN, hesap sahibi ve banka adını yalnız sahip değiştirir;
+// yönetici QR menü anahtarını, ödeme notunu ve havale açıklamasını değiştirebilir), kasiyer IBAN ile ödemede QR'a yazar. Admin isterse
 // aynı hesap masa QR sayfasında "IBAN ile öde" olarak da gösterilir (ShowIbanOnTable; varsayılan kapalı).
 
 public class BranchPaymentSettingsDto
@@ -116,6 +117,13 @@ public class UpdateBranchPaymentSettingsCommandHandler(IAppDbContext db, ICurren
             .FirstOrDefaultAsync(b => b.Id == currentUser.BranchId && !b.IsDeleted, cancellationToken);
         if (branch is null) return Result<BranchPaymentSettingsDto>.Failure("Şube bulunamadı.");
 
+        // Hesap bilgisi (IBAN, hesap sahibi, banka) para nereye gidecek demek: yalnız restoran sahibi değiştirir.
+        bool accountChanged = TurkishIban.Normalize(request.Iban) != branch.Iban
+            || (request.AccountHolderName?.Trim() ?? string.Empty) != branch.IbanHolderName
+            || (request.BankName?.Trim() ?? string.Empty) != branch.PaymentBankName;
+        if (accountChanged && currentUser.Role != nameof(UserRole.Owner))
+            return Result<BranchPaymentSettingsDto>.Failure("IBAN bilgisini yalnız restoran sahibi değiştirebilir.");
+
         try
         {
             branch.SetIban(request.Iban, request.AccountHolderName, request.BankName);
@@ -134,10 +142,13 @@ public class UpdateBranchPaymentSettingsCommandHandler(IAppDbContext db, ICurren
             AuditLogCategory.System,
             AuditLogSeverity.Info,
             "BranchIbanUpdated",
-            branch.HasIban
-                ? $"{actor?.FullName} {branch.BranchName} şubesinin IBAN bilgisini güncelledi ({branch.IbanHolderName}, …{branch.Iban[^4..]}; " +
-                  $"QR menüde {(branch.ShowIbanOnTable ? "gösteriliyor" : "gösterilmiyor")})."
-                : $"{actor?.FullName} {branch.BranchName} şubesinin IBAN bilgisini kaldırdı.",
+            !branch.HasIban
+                ? $"{actor?.FullName} {branch.BranchName} şubesinin IBAN bilgisini kaldırdı."
+                : accountChanged
+                    ? $"{actor?.FullName} {branch.BranchName} şubesinin IBAN bilgisini güncelledi ({branch.IbanHolderName}, …{branch.Iban[^4..]}; " +
+                      $"QR menüde {(branch.ShowIbanOnTable ? "gösteriliyor" : "gösterilmiyor")})."
+                    : $"{actor?.FullName} {branch.BranchName} şubesinin IBAN ödeme ayarlarını güncelledi (IBAN aynı; " +
+                      $"QR menüde {(branch.ShowIbanOnTable ? "gösteriliyor" : "gösterilmiyor")}).",
             nameof(Branch),
             branch.Id));
 

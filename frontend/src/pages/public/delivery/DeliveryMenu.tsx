@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import { Clock, Minus, Plus, UtensilsCrossed } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
+import { RbClock, RbUtensils } from '@/components/icons';
 import type { OnlineMenuCategory, OnlineMenuProduct, OnlineSetMenu } from '@/features/delivery/types';
 import { formatPrice } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -133,7 +134,7 @@ function CardMenu<P extends MenuCardProduct>({
         return (
             <div className="flex flex-col items-center px-4 py-16 text-center">
                 <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--site-raised)] text-[var(--site-sub)]">
-                    <UtensilsCrossed className="h-6 w-6" aria-hidden="true" />
+                    <RbUtensils className="h-6 w-6" aria-hidden="true" />
                 </span>
                 <p className={cn(headingFont, 'mt-4 text-title font-bold')}>Menü henüz hazırlanmadı</p>
                 <p className="mt-1 max-w-xs text-label text-[var(--site-sub)]">Restoran ürünlerini eklediğinde burada görünecek.</p>
@@ -381,7 +382,7 @@ function PlateCard({ name, image, stock, restaurant, description, soldOut, featu
             {description && <p className="mx-auto mt-1 line-clamp-2 max-w-[30ch] text-label leading-snug text-[var(--site-sub)]">{description}</p>}
             {prep && !soldOut && (
                 <p className="mt-1 flex items-center justify-center gap-1 text-xs text-[var(--site-sub)]">
-                    <Clock className="h-3.5 w-3.5" aria-hidden="true" />~{prep} dk<span className="sr-only"> hazırlanma süresi</span>
+                    <RbClock className="h-3.5 w-3.5" aria-hidden="true" />~{prep} dk<span className="sr-only"> hazırlanma süresi</span>
                 </p>
             )}
             <div className="mt-auto flex items-center justify-between gap-2 pt-4 text-left">
@@ -491,7 +492,7 @@ function ProductCard({ product, restaurant, quantity, readOnly, onAdd, onRemove 
                     <p className="mt-0.5 text-label font-medium text-[var(--site-sub)]">Bugünlük tükendi</p>
                 ) : prep ? (
                     <p className="mt-1 flex items-center gap-1 text-label text-[var(--site-sub)]">
-                        <Clock className="h-3.5 w-3.5" aria-hidden="true" />~{prep} dk<span className="sr-only"> hazırlanma süresi</span>
+                        <RbClock className="h-3.5 w-3.5" aria-hidden="true" />~{prep} dk<span className="sr-only"> hazırlanma süresi</span>
                     </p>
                 ) : null}
                 <div className="mt-auto flex items-center justify-between gap-2 pt-2.5">
@@ -555,7 +556,7 @@ function LineRow({ tone, product, restaurant, quantity, readOnly, onAdd, onRemov
                         {quantity > 0 && <InCartBadge quantity={quantity} />}
                         {product.isFeatured && !soldOut && <span className="font-bold text-[var(--site-accent-text)]"><span aria-hidden="true">★ </span>Ustanın seçimi</span>}
                         {prep && !soldOut && (
-                            <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" aria-hidden="true" />~{prep} dk<span className="sr-only"> hazırlanma süresi</span></span>
+                            <span className="inline-flex items-center gap-1"><RbClock className="h-3.5 w-3.5" aria-hidden="true" />~{prep} dk<span className="sr-only"> hazırlanma süresi</span></span>
                         )}
                     </p>
                 )}

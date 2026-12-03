@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { HandPlatter, Receipt } from 'lucide-react';
+import { RbReceipt, RbWaiter } from '@/components/icons';
 import { createHubConnection } from '@/lib/signalrConnection';
 import { dismissStaffAlert, notifyStaff, playStaffTone } from '@/lib/staffAlerts';
 import { pushBlockingAlert } from '@/lib/blockingAlerts';
@@ -62,7 +62,7 @@ export default function WaiterCallAlerts({ variant }: Props) {
                     title,
                     description: [event.tableLooksEmpty ? 'Masa boş görünüyor' : '', note, origin].filter(Boolean).join(' · '),
                     tone: 'red',
-                    icon: <HandPlatter aria-hidden="true" />,
+                    icon: <RbWaiter aria-hidden="true" />,
                     durationMs: 60_000,
                     action: { label: 'Masayı aç', onClick: () => navigate(`/admin/tables?table=${event.tableId}`) },
                 });
@@ -92,7 +92,7 @@ export default function WaiterCallAlerts({ variant }: Props) {
                     title: `${event.tableName} · hesap istiyor`,
                     description: hintText ? `${hintText} · ${origin}` : origin,
                     tone: 'info',
-                    icon: <Receipt aria-hidden="true" />,
+                    icon: <RbReceipt aria-hidden="true" />,
                     persistent: true,
                     sound: playWaiterCallSound,
                     action: {

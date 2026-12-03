@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CalendarCheck, Phone, Search, Settings2, Users } from 'lucide-react';
+import { RbCalendarCheck, RbPhone, RbSearch, RbSliders, RbUsers } from '@/components/icons';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -116,11 +116,11 @@ export default function ReservationsPage() {
                             <PreOrderBadge reservation={reservation} />
                         </p>
                         <a href={`tel:${reservation.contact.replace(/\s/g, '')}`} className="flex items-center gap-2 self-start rounded-md text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
-                            <Phone className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                            <RbPhone className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                             {reservation.contact}
                         </a>
                         <p className="flex items-center gap-2 text-muted-foreground">
-                            <Users className="size-4 shrink-0" aria-hidden="true" />
+                            <RbUsers className="size-4 shrink-0" aria-hidden="true" />
                             {reservation.partySize} kişi · {reservation.regionName}
                         </p>
                         {reservation.note && (
@@ -168,7 +168,7 @@ export default function ReservationsPage() {
                 actions={
                     <Button variant="secondary" size="lg" asChild>
                         <Link to={settingsPath('rezervasyon')}>
-                            <Settings2 aria-hidden="true" />
+                            <RbSliders aria-hidden="true" />
                             Rezervasyon ve ön sipariş ayarları
                         </Link>
                     </Button>
@@ -184,7 +184,7 @@ export default function ReservationsPage() {
                 isEmpty={reservations.length === 0}
                 empty={
                     <EmptyState
-                        icon={CalendarCheck}
+                        icon={RbCalendarCheck}
                         title="Bekleyen rezervasyon yok"
                         description="Müşteriler restoran sitenizden masa ve saat seçip talep gönderdiğinde burada görünür."
                     />
@@ -194,7 +194,7 @@ export default function ReservationsPage() {
                 {() => (
                     <div className="space-y-5">
                         <div className="relative max-w-sm">
-                            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                            <RbSearch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                             <label htmlFor="rez-ara" className="sr-only">Rezervasyon ara</label>
                             <Input
                                 id="rez-ara"

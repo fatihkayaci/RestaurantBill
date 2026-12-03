@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTheme } from 'next-themes';
-import { BellRing, ChevronDown, LogOut, Moon, ShoppingBag, Sun, UserRound } from 'lucide-react';
+import { ChevronDown, LogOut, Moon, Sun } from 'lucide-react';
+import { RbBag, RbServiceBell, RbUser } from '@/components/icons';
 import {
     DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
     DropdownMenuSeparator, DropdownMenuTrigger,
@@ -69,7 +70,7 @@ export default function HeaderUserMenu({
                     </DropdownMenuLabel>
                     {!companyMode && (
                         <DropdownMenuItem onSelect={onProfile} className={itemClass}>
-                            <UserRound className="h-4 w-4 text-sidebar-foreground/60" aria-hidden="true" />
+                            <RbUser className="h-4 w-4 text-sidebar-foreground/60" aria-hidden="true" />
                             Profil
                         </DropdownMenuItem>
                     )}
@@ -77,12 +78,12 @@ export default function HeaderUserMenu({
                     {!companyMode && (
                         <>
                             <SoundMenuItem sound={staffAlertSound} attribute="data-staff-alert-sound-toggle" label="Masa bildirimleri sesi"
-                                icon={<BellRing className="h-4 w-4 text-sidebar-foreground/60" aria-hidden="true" />} />
+                                icon={<RbServiceBell className="h-4 w-4 text-sidebar-foreground/60" aria-hidden="true" />} />
                             <SoundMenuItem
                                 sound={onlineOrderSound}
                                 attribute="data-online-order-sound-toggle"
                                 label="Paket sipariş sesi"
-                                icon={<ShoppingBag className="h-4 w-4 text-sidebar-foreground/60" aria-hidden="true" />}
+                                icon={<RbBag className="h-4 w-4 text-sidebar-foreground/60" aria-hidden="true" />}
                             />
                         </>
                     )}

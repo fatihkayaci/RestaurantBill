@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Info, Lock, Moon, UtensilsCrossed, WifiOff, X } from 'lucide-react';
+import { Info, Lock, Moon, WifiOff, X } from 'lucide-react';
+import { RbUtensils } from '@/components/icons';
 import { isAxiosError } from 'axios';
 import { publicService } from '@/features/customerSite/api/publicService';
 import { forgetTableVisit, rememberTableVisit } from '@/features/customerSite/tableVisit';
@@ -480,7 +481,7 @@ export default function TableOrderPage() {
         return root(
             <main className={cn(column, 'flex min-h-screen flex-col justify-center px-5 py-8')}>
                 <span aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--site-accent-soft)] text-[var(--site-accent-text)]">
-                    {online ? <UtensilsCrossed className="h-6 w-6" /> : <WifiOff className="h-6 w-6" />}
+                    {online ? <RbUtensils className="h-6 w-6" /> : <WifiOff className="h-6 w-6" />}
                 </span>
                 <h1 className={cn(displayTitle, 'mt-5 text-display')}>{online ? 'Menü açılamadı' : 'İnternet bağlantısı yok'}</h1>
                 <p className="m-0 mt-2 text-body leading-relaxed text-[var(--site-sub)]">
@@ -569,7 +570,7 @@ export default function TableOrderPage() {
             <b className="font-extrabold">Mutfak kapandı.</b> {reopen ? `Restoran ${reopen} açılıyor. ` : ''}Menüye göz atabilirsiniz, sipariş şu an gönderilemez.
         </Notice>
     ) : !features.orderingEnabled ? (
-        <Notice icon={<UtensilsCrossed className="h-4 w-4" />}>Siparişinizi garsona verebilirsiniz; menü yalnız göz atmak için.</Notice>
+        <Notice icon={<RbUtensils className="h-4 w-4" />}>Siparişinizi garsona verebilirsiniz; menü yalnız göz atmak için.</Notice>
     ) : qrLocked ? (
         <Notice icon={<Lock className="h-4 w-4" />}>{TABLE_QR_LOCKED_MESSAGE}</Notice>
     ) : null;

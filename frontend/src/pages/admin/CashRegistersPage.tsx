@@ -9,7 +9,8 @@ import { Switch } from '@/components/ui/switch';
 import { PageHeader } from '@/components/ui/page-header';
 import { QueryState } from '@/components/ui/query-state';
 import { Skeleton, SkeletonCards } from '@/components/ui/skeleton';
-import { Pencil, Plus, ArrowDownCircle, ArrowUpCircle, ArrowLeftRight, Wallet, Trash2, Landmark, PlayCircle } from 'lucide-react';
+import { ArrowLeftRight, PlayCircle } from 'lucide-react';
+import { RbBank, RbCashRegister, RbExpense, RbIncome, RbPencil, RbPlus, RbTrash } from '@/components/icons';
 import { EmptyState } from '@/components/ui/empty-state';
 import axios from 'axios';
 import { toast } from 'sonner';
@@ -226,7 +227,7 @@ export default function CashRegisters() {
                 description={load.status === 'ready' ? `${registers.length} kasa` : undefined}
                 actions={
                     <Button variant="primary" size="lg" onClick={openCreateModal}>
-                        <Plus aria-hidden="true" />Kasa ekle
+                        <RbPlus aria-hidden="true" />Kasa ekle
                     </Button>
                 }
             />
@@ -237,7 +238,7 @@ export default function CashRegisters() {
                 isEmpty={registers.length === 0}
                 empty={
                     <EmptyState
-                        icon={Wallet}
+                        icon={RbCashRegister}
                         title="Henüz kasa yok"
                         description="Ödemeler ve vardiyalar bir kasaya bağlanır. Kasiyerin işe başlaması için en az bir kasa gerekir."
                         action={{ label: 'İlk kasayı aç', onClick: openCreateModal }}
@@ -256,8 +257,8 @@ export default function CashRegisters() {
                 {() => (
                     <div className="space-y-5">
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                            <StatCard label="Toplam bakiye" value={`${formatPrice(totalBalance)} ₺`} hint="tüm kasalar" icon={Wallet} tone="success" />
-                            <StatCard label="Toplam kasa" value={registers.length} hint="kayıtlı" icon={Landmark} />
+                            <StatCard label="Toplam bakiye" value={`${formatPrice(totalBalance)} ₺`} hint="tüm kasalar" icon={RbCashRegister} tone="success" />
+                            <StatCard label="Toplam kasa" value={registers.length} hint="kayıtlı" icon={RbBank} />
                             <StatCard label="Kullanımda" value={openCount} hint="kasiyer kapısında görünen" icon={PlayCircle} tone="warning" />
                         </div>
 
@@ -283,16 +284,16 @@ export default function CashRegisters() {
                                                     "flex size-9 shrink-0 items-center justify-center rounded-lg",
                                                     shiftState === 'open' ? "bg-rb-green-bg text-rb-green" : shiftState === 'uncounted' ? "bg-rb-amber-bg text-rb-amber" : "bg-muted text-muted-foreground"
                                                 )}>
-                                                    <Wallet className="size-4" aria-hidden="true" />
+                                                    <RbCashRegister className="size-4" aria-hidden="true" />
                                                 </div>
                                                 <p className="truncate text-body font-semibold text-foreground">{r.name}</p>
                                             </div>
                                             <div className="flex shrink-0 items-center gap-1">
                                                 <Button variant="ghost" size="icon" onClick={() => openEditModal(r)} aria-label={`${r.name} kasasını düzenle`} className="text-muted-foreground">
-                                                    <Pencil aria-hidden="true" />
+                                                    <RbPencil aria-hidden="true" />
                                                 </Button>
                                                 <Button variant="ghost" size="icon" onClick={() => setDeleteTargetId(r.id)} aria-label={`${r.name} kasasını sil`} className="text-muted-foreground hover:bg-rb-red-bg hover:text-rb-red">
-                                                    <Trash2 aria-hidden="true" />
+                                                    <RbTrash aria-hidden="true" />
                                                 </Button>
                                             </div>
                                         </div>
@@ -334,10 +335,10 @@ export default function CashRegisters() {
                                             )}
                                             <div className="ml-auto flex flex-wrap items-center gap-1">
                                                 <Button variant="ghost" size="sm" disabled={r.status !== 1} onClick={() => openTxDialog(r, 1)}>
-                                                    <ArrowDownCircle className="text-rb-green" aria-hidden="true" />Giriş
+                                                    <RbIncome className="text-rb-green" aria-hidden="true" />Giriş
                                                 </Button>
                                                 <Button variant="ghost" size="sm" disabled={r.status !== 1} onClick={() => openTxDialog(r, 2)}>
-                                                    <ArrowUpCircle className="text-rb-red" aria-hidden="true" />Çıkış
+                                                    <RbExpense className="text-rb-red" aria-hidden="true" />Çıkış
                                                 </Button>
                                                 <Button variant="ghost" size="sm" disabled={!canTransfer} onClick={() => openTransferDialog(r)}>
                                                     <ArrowLeftRight aria-hidden="true" />Aktar

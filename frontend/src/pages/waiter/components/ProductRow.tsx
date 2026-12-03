@@ -1,4 +1,5 @@
-import { Coffee, Image as ImageIcon, Minus, NotebookPen, Plus } from 'lucide-react';
+import { Image as ImageIcon, Minus, Plus } from 'lucide-react';
+import { RbCoffee, RbOrderNote } from '@/components/icons';
 import type { Product } from '@/features/products/types';
 import { formatMinutes, formatPrice } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -72,7 +73,7 @@ export default function ProductRow({ product, lines, quickNotes, notesOpen, onTo
                                     summary || notesOpen ? 'border border-selected bg-selected text-selected-foreground' : 'border border-rb-gold/50 bg-rb-gold-bg text-rb-gold',
                                 )}
                             >
-                                <NotebookPen className="size-4 shrink-0" aria-hidden="true" />
+                                <RbOrderNote className="size-4 shrink-0" aria-hidden="true" />
                                 <span className="truncate">{summary || 'Not'}</span>
                             </button>
                         ) : outsideWindowLabel != null ? (
@@ -129,7 +130,7 @@ function ProductImage({ product }: { product: Product }) {
     }
     return (
         <span className="flex size-13 shrink-0 items-center justify-center rounded-xl bg-rb-gold-bg text-rb-gold" aria-hidden="true">
-            {/içecek|kahve|çay/i.test(product.categoryName ?? '') ? <Coffee className="size-6" /> : <ImageIcon className="size-6" />}
+            {/içecek|kahve|çay/i.test(product.categoryName ?? '') ? <RbCoffee className="size-6" /> : <ImageIcon className="size-6" />}
         </span>
     );
 }

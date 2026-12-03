@@ -1,6 +1,6 @@
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { Bell } from 'lucide-react';
+import { RbServiceBell } from '@/components/icons';
 import { toast } from 'sonner';
 import type { Order, OrderItem } from '@/features/orders/types';
 import { orderService } from '@/features/orders/api/orderService';
@@ -233,7 +233,7 @@ export default function KitchenDashboardPage() {
                 <>
                     {newTickets.length > 0 && (
                         <span className="mr-2 flex max-w-72 items-center gap-2 self-center rounded-lg bg-rb-gold px-3 py-1.5 text-body font-bold text-rb-gold-foreground">
-                            <Bell className="size-4 shrink-0" strokeWidth={2.4} aria-hidden="true" />
+                            <RbServiceBell className="size-4 shrink-0" aria-hidden="true" />
                             <span className="truncate">Yeni: {newTickets.map(t => t.order.tableName).join(', ')}</span>
                         </span>
                     )}

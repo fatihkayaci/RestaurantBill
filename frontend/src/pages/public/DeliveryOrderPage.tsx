@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import {
-    AlertCircle, ArrowLeft, Bike, ChevronRight, Clock, MapPin, Minus, Phone, Plus, Receipt, ShoppingBag, Store, Wallet,
-} from 'lucide-react';
+import { AlertCircle, ArrowLeft, ChevronRight, Minus, Plus } from 'lucide-react';
+import { RbBag, RbClock, RbCourier, RbMapPin, RbPhone, RbPlus, RbReceipt, RbStore, RbWallet } from '@/components/icons';
 import { publicService } from '@/features/customerSite/api/publicService';
 import { publicDeliveryService } from '@/features/delivery/api/publicDeliveryService';
 import {
@@ -256,7 +255,7 @@ export default function DeliveryOrderPage() {
                                         className={cn('flex min-h-16 w-full items-center gap-3 rounded-2xl border px-4 text-left transition-colors hover:border-[var(--site-accent)]',
                                             b.id === data.branchId && !needsBranchChoice ? 'border-[var(--site-accent)] bg-[var(--site-raised)]' : 'border-[var(--site-border-strong)]', 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]')}>
                                         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--site-raised)]">
-                                            <Store className="h-5 w-5 text-[var(--site-text)]" aria-hidden="true" />
+                                            <RbStore className="h-5 w-5 text-[var(--site-text)]" aria-hidden="true" />
                                         </span>
                                         <span className="min-w-0 flex-1">
                                             <span className="block text-body font-semibold">{b.name}</span>
@@ -339,7 +338,7 @@ export default function DeliveryOrderPage() {
                 action={multiBranch ? (
                     <button type="button" onClick={() => setPickingBranch(true)}
                         className="flex h-11 items-center gap-1.5 rounded-full bg-[var(--site-card)] px-4 text-body font-bold text-[var(--site-text)] transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
-                        <Store className="h-4 w-4" aria-hidden="true" />Şube değiştir
+                        <RbStore className="h-4 w-4" aria-hidden="true" />Şube değiştir
                     </button>
                 ) : null}
             />}
@@ -354,7 +353,7 @@ export default function DeliveryOrderPage() {
                         action={multiBranch ? (
                             <button type="button" onClick={() => setPickingBranch(true)}
                                 className="flex h-11 items-center gap-1.5 rounded-full border border-white/30 px-4 text-body font-semibold text-[var(--site-on-paper)] transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-on-paper)]">
-                                <Store className="h-4 w-4" aria-hidden="true" />Şube değiştir
+                                <RbStore className="h-4 w-4" aria-hidden="true" />Şube değiştir
                             </button>
                         ) : null} />
                 )}
@@ -400,7 +399,7 @@ export default function DeliveryOrderPage() {
                         {/* Elit: son siparişler üst menüdeki "Siparişim"de; burada yer kaplamasın. */}
                         {recent.length > 0 && !cartInPanel && (
                             <nav aria-label="Son siparişleriniz" className="flex items-center gap-2 overflow-x-auto rounded-2xl bg-[var(--site-raised)] px-3 py-2.5 text-body [scrollbar-width:none]">
-                                <Receipt className="h-4 w-4 shrink-0 text-[var(--site-sub)]" aria-hidden="true" />
+                                <RbReceipt className="h-4 w-4 shrink-0 text-[var(--site-sub)]" aria-hidden="true" />
                                 <span className="shrink-0 font-medium text-[var(--site-sub)]">Siparişleriniz:</span>
                                 {recent.map(o => (
                                     <Link key={o.token} to={`/siparis/takip/${encodeURIComponent(o.token)}`}
@@ -549,7 +548,7 @@ function Hero({ restaurant, eyebrow, action, status, nav, sicak = false }: {
                         <ArrowLeft className="h-4 w-4" aria-hidden="true" />{nav ? 'Ana sayfa' : restaurant}
                     </Link>
                     <p className="m-0 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.22em] text-[var(--site-accent-text)]">
-                        <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />{eyebrow}
+                        <RbBag className="h-3.5 w-3.5" aria-hidden="true" />{eyebrow}
                     </p>
                     {sicak ? (
                         <h1 className={cn(headingFont, 'm-0 break-words text-billboard leading-[1.02] md:text-[clamp(52px,5.2vw,80px)]')}>
@@ -604,7 +603,7 @@ function EliteBanner({ cover, eyebrow, status, action, nav, restaurant }: {
                 </Link>
                 <div className="flex max-w-[560px] flex-col gap-3">
                     <p className="m-0 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-[var(--site-accent-on-dark)]">
-                        <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />{eyebrow}
+                        <RbBag className="h-3.5 w-3.5" aria-hidden="true" />{eyebrow}
                     </p>
                     <h1 className={cn(serif, 'm-0 break-words text-billboard leading-[0.95] md:text-[clamp(56px,5.6vw,84px)]')}>
                         Paket <em className="italic text-[var(--site-accent-on-dark)]">sipariş</em>
@@ -639,9 +638,9 @@ function DeliveryInfoStrip({ zone, hasZones, onPick, pickup }: {
 }) {
     if (pickup) {
         const cells = [
-            { icon: <Clock className="h-5 w-5" aria-hidden="true" />, label: 'Hazır olma', value: pickupEtaText(pickup) },
-            { icon: <Store className="h-5 w-5" aria-hidden="true" />, label: 'Teslimat ücreti', value: 'Yok (gel al)' },
-            { icon: <MapPin className="h-5 w-5" aria-hidden="true" />, label: 'Alacağınız yer', value: pickup.pickupAddress || pickup.branchName },
+            { icon: <RbClock className="h-5 w-5" aria-hidden="true" />, label: 'Hazır olma', value: pickupEtaText(pickup) },
+            { icon: <RbStore className="h-5 w-5" aria-hidden="true" />, label: 'Teslimat ücreti', value: 'Yok (gel al)' },
+            { icon: <RbMapPin className="h-5 w-5" aria-hidden="true" />, label: 'Alacağınız yer', value: pickup.pickupAddress || pickup.branchName },
         ];
         return (
             <section aria-label="Gel al bilgileri" className="hidden grid-cols-[1fr_1fr_2fr] divide-x divide-[var(--site-border)] rounded-[20px] bg-[var(--site-bg)] py-3 lg:grid">
@@ -659,9 +658,9 @@ function DeliveryInfoStrip({ zone, hasZones, onPick, pickup }: {
     }
     const facts = zone ? zoneFacts(zone) : null;
     const cells = [
-        { icon: <Clock className="h-5 w-5" aria-hidden="true" />, label: 'Ortalama teslimat', value: facts?.time ?? '—' },
-        { icon: <Bike className="h-5 w-5" aria-hidden="true" />, label: 'Teslimat ücreti', value: facts?.fee ?? '—' },
-        { icon: <Wallet className="h-5 w-5" aria-hidden="true" />, label: 'En az sipariş', value: facts?.minimum ?? '—' },
+        { icon: <RbClock className="h-5 w-5" aria-hidden="true" />, label: 'Ortalama teslimat', value: facts?.time ?? '—' },
+        { icon: <RbCourier className="h-5 w-5" aria-hidden="true" />, label: 'Teslimat ücreti', value: facts?.fee ?? '—' },
+        { icon: <RbWallet className="h-5 w-5" aria-hidden="true" />, label: 'En az sipariş', value: facts?.minimum ?? '—' },
     ];
     return (
         <section aria-label="Teslimat bilgileri" className="hidden grid-cols-4 divide-x divide-[var(--site-border)] rounded-[20px] bg-[var(--site-bg)] py-3 lg:grid">
@@ -675,7 +674,7 @@ function DeliveryInfoStrip({ zone, hasZones, onPick, pickup }: {
                 </div>
             ))}
             <div className="flex min-w-0 items-center gap-3 px-4">
-                <MapPin className="h-5 w-5 shrink-0 text-[var(--site-sub)]" aria-hidden="true" />
+                <RbMapPin className="h-5 w-5 shrink-0 text-[var(--site-sub)]" aria-hidden="true" />
                 <span className="min-w-0">
                     <span className="block text-xs text-[var(--site-sub)]">Teslimat bölgesi</span>
                     {zone ? <span className="block truncate text-body font-semibold" title={zone.name}>{zone.name}</span>
@@ -697,8 +696,8 @@ function FulfillmentCard({ data, pickup, onPickupChange, zone, onPick, flat = fa
 }) {
     if (!data.pickupEnabled) return <ZoneCard zones={data.zones} zone={zone} onPick={onPick} flat={flat} compact={compact} />;
     const options = [
-        { value: false, label: 'Adrese teslim', icon: Bike },
-        { value: true, label: 'Gel al', icon: Store },
+        { value: false, label: 'Adrese teslim', icon: RbCourier },
+        { value: true, label: 'Gel al', icon: RbStore },
     ];
     return (
         <div className={cn('flex flex-col gap-4', !flat && zoneShellBox)}>
@@ -730,13 +729,13 @@ function PickupCard({ data, compact }: { data: OnlineOrdering; compact: boolean 
             {address && (
                 <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`} target="_blank" rel="noreferrer"
                     className="mt-0.5 flex min-h-11 items-center gap-1.5 text-label text-[var(--site-sub)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
-                    <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <RbMapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span className="min-w-0 break-words">{address}</span>
                 </a>
             )}
             {data.pickupDirections && <p className="mt-1 text-label text-[var(--site-sub)]">{data.pickupDirections}</p>}
             <p className="mt-2 flex items-center gap-1.5 text-body font-semibold">
-                <Clock className="h-4 w-4 shrink-0 text-[var(--site-sub)]" aria-hidden="true" />
+                <RbClock className="h-4 w-4 shrink-0 text-[var(--site-sub)]" aria-hidden="true" />
                 {data.pickupEtaMinutes ? `Onaydan sonra yaklaşık ${data.pickupEtaMinutes} dk'da hazır` : 'Hazır olunca takip sayfasında görürsünüz'}
             </p>
             <p className="mt-1 text-label text-[var(--site-sub)]">Teslimat ücreti yok. Ödemeyi siparişi alırken restoranda yaparsınız.</p>
@@ -756,7 +755,7 @@ function ZoneCard({ zones, zone, onPick, flat = false, compact = false }: {
     if (zones.length === 0) {
         return (
             <section aria-label="Teslimat mahallesi" className={zoneShell}>
-                <p className="flex items-center gap-2 text-body font-semibold"><MapPin className="h-4 w-4 text-[var(--site-accent)]" aria-hidden="true" />Teslimat</p>
+                <p className="flex items-center gap-2 text-body font-semibold"><RbMapPin className="h-4 w-4 text-[var(--site-accent)]" aria-hidden="true" />Teslimat</p>
                 <p className="mt-2 text-label text-[var(--site-sub)]">Restoran henüz teslimat bölgesi tanımlamadı.</p>
             </section>
         );
@@ -767,7 +766,7 @@ function ZoneCard({ zones, zone, onPick, flat = false, compact = false }: {
                 <button type="button" onClick={onPick}
                     className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-dashed border-[var(--site-border-strong)] px-4 py-2 text-left transition-colors hover:border-[var(--site-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--site-raised)]">
-                        <MapPin className="h-5 w-5 text-[var(--site-accent)]" aria-hidden="true" />
+                        <RbMapPin className="h-5 w-5 text-[var(--site-accent)]" aria-hidden="true" />
                     </span>
                     <span className="min-w-0 flex-1">
                         <span className="block text-body font-semibold">Nereye gelsin?</span>
@@ -798,9 +797,9 @@ function ZoneCard({ zones, zone, onPick, flat = false, compact = false }: {
             </div>
             <dl className={cn('mt-4 hidden grid-cols-3 gap-3 border-t border-[var(--site-border)] pt-4', !compact && 'md:grid')}>
                 {[
-                    { icon: <Clock className="h-4 w-4" aria-hidden="true" />, label: 'Süre', value: facts.time },
-                    { icon: <Bike className="h-4 w-4" aria-hidden="true" />, label: 'Ücret', value: facts.fee },
-                    { icon: <Wallet className="h-4 w-4" aria-hidden="true" />, label: 'En az', value: facts.minimum },
+                    { icon: <RbClock className="h-4 w-4" aria-hidden="true" />, label: 'Süre', value: facts.time },
+                    { icon: <RbCourier className="h-4 w-4" aria-hidden="true" />, label: 'Ücret', value: facts.fee },
+                    { icon: <RbWallet className="h-4 w-4" aria-hidden="true" />, label: 'En az', value: facts.minimum },
                 ].map(item => (
                     <div key={item.label} className="min-w-0">
                         <dt className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--site-sub)]">{item.icon}{item.label}</dt>
@@ -820,7 +819,7 @@ function EmptyCart({ suggestions = [], restaurant = '', onAdd }: {
         <div className="py-8">
             <div className="flex flex-col items-center text-center">
                 <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--site-raised)] text-[var(--site-sub)]">
-                    <ShoppingBag className="h-6 w-6" aria-hidden="true" />
+                    <RbBag className="h-6 w-6" aria-hidden="true" />
                 </span>
                 <p className="mt-3 text-body font-semibold">Sepetiniz boş</p>
                 <p className="mt-0.5 text-label text-[var(--site-sub)]">Menüden beğendiklerinizi ekleyin.</p>
@@ -908,7 +907,7 @@ function CartLines({ lines, quote, restaurant, imageOf, round = false, limit, on
                         {line.kind === 'product' && !line.note && !noteOpen.has(line.key) && (
                             <button type="button" onClick={() => setNoteOpen(prev => new Set(prev).add(line.key))}
                                 className="mt-1 inline-flex min-h-11 items-center gap-1 text-label font-semibold text-[var(--site-sub)] underline-offset-2 hover:text-[var(--site-text)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
-                                <Plus className="h-3.5 w-3.5" aria-hidden="true" />Not ekle<span className="sr-only">: {line.name}</span>
+                                <RbPlus className="h-3.5 w-3.5" aria-hidden="true" />Not ekle<span className="sr-only">: {line.name}</span>
                             </button>
                         )}
                         {line.kind === 'product' && (line.note || noteOpen.has(line.key)) && (
@@ -994,7 +993,7 @@ function ClosedCard({ data, onBrowse, slim = false }: { data: OnlineOrdering; on
     if (slim) {
         return (
             <section role="status" aria-label="Sipariş durumu" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-[var(--site-paper)] px-4 py-3 text-[var(--site-on-paper)]">
-                <Clock className="h-4 w-4 shrink-0 text-[var(--site-accent-on-dark)]" aria-hidden="true" />
+                <RbClock className="h-4 w-4 shrink-0 text-[var(--site-accent-on-dark)]" aria-hidden="true" />
                 <p className="m-0 min-w-0 flex-1 text-body">
                     <span className="font-semibold">{title}</span>{' '}
                     <span className="text-[var(--site-on-paper-sub)]">{data.state !== 'disabled' ? 'Sepetinizi şimdiden hazırlayabilirsiniz.' : (!opens && data.message) || ''}</span>
@@ -1002,7 +1001,7 @@ function ClosedCard({ data, onBrowse, slim = false }: { data: OnlineOrdering; on
                 {data.restaurantPhone && (
                     <a href={telHref(data.restaurantPhone)}
                         className="flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-white/30 px-3.5 text-body font-semibold text-[var(--site-on-paper)] no-underline transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-on-paper)]">
-                        <Phone className="h-3.5 w-3.5" aria-hidden="true" />Ara
+                        <RbPhone className="h-3.5 w-3.5" aria-hidden="true" />Ara
                     </a>
                 )}
             </section>
@@ -1011,7 +1010,7 @@ function ClosedCard({ data, onBrowse, slim = false }: { data: OnlineOrdering; on
     return (
         <section role="status" aria-label="Sipariş durumu" className={cn(siteCardDark, 'flex flex-col gap-3 p-5 md:p-6')}>
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--site-on-paper-sub)]">
-                <Clock className="h-3.5 w-3.5" aria-hidden="true" />{eyebrow}
+                <RbClock className="h-3.5 w-3.5" aria-hidden="true" />{eyebrow}
             </p>
             <p className={cn(serif, 'm-0 text-display leading-[1.02] md:text-hero')}>{title}</p>
             {!opens && data.message && <p className="text-body text-[var(--site-on-paper-sub)]">{data.message}</p>}
@@ -1028,7 +1027,7 @@ function ClosedCard({ data, onBrowse, slim = false }: { data: OnlineOrdering; on
                 {data.restaurantPhone && (
                     <a href={telHref(data.restaurantPhone)}
                         className="flex h-11 items-center gap-2 rounded-full border border-white/30 px-5 text-body font-semibold text-[var(--site-on-paper)] no-underline transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-on-paper)]">
-                        <Phone className="h-4 w-4" aria-hidden="true" />{data.state === 'disabled' ? data.restaurantPhone : 'Ara'}
+                        <RbPhone className="h-4 w-4" aria-hidden="true" />{data.state === 'disabled' ? data.restaurantPhone : 'Ara'}
                     </a>
                 )}
             </div>

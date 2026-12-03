@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, ChevronLeft, Gift, Lock, Tag, Users, X } from 'lucide-react';
+import { Check, ChevronLeft, Lock, X } from 'lucide-react';
+import { RbGift, RbTag, RbUsers } from '@/components/icons';
 import { toast } from 'sonner';
 import { shiftService } from '@/features/cashier/api/shiftService';
 import { paymentSettingsService, type BranchPaymentSettings } from '@/features/branches/api/paymentSettingsService';
@@ -235,7 +236,7 @@ export default function PaymentView({ table, order, canDiscount, openDiscount = 
                                     aria-label={`Bölme: ${chipText}. Değiştirmek için dokunun`}
                                     className="flex min-h-11 min-w-0 items-center gap-2 rounded-l-full pr-1 pl-4 text-body font-bold tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                                 >
-                                    <Users className="size-4 shrink-0" aria-hidden="true" />
+                                    <RbUsers className="size-4 shrink-0" aria-hidden="true" />
                                     <span className="truncate" aria-live="polite">{chipText}</span>
                                 </button>
                                 <button
@@ -255,18 +256,18 @@ export default function PaymentView({ table, order, canDiscount, openDiscount = 
 
                     <div className="flex gap-2">
                         <Button variant="secondary" size="touch" onClick={openSplit} disabled={lines.length === 0 || remainingNet <= 0} className="flex-1 px-3">
-                            <Users className="text-muted-foreground" aria-hidden="true" />Hesabı böl
+                            <RbUsers className="text-muted-foreground" aria-hidden="true" />Hesabı böl
                         </Button>
                         {canDiscount && (
                             <Button variant="secondary" size="touch" onClick={() => setSheet('discount')} disabled={lines.length === 0} className="flex-1 px-3">
-                                <Tag className="text-muted-foreground" aria-hidden="true" />İndirim / İkram
+                                <RbTag className="text-muted-foreground" aria-hidden="true" />İndirim / İkram
                             </Button>
                         )}
                     </div>
 
                     {isFree ? (
                         <p className="flex items-start gap-2.5 rounded-xl border border-border bg-card px-4 py-3.5 text-body text-foreground">
-                            <Gift className="mt-0.5 size-4.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                            <RbGift className="mt-0.5 size-4.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                             Ödenecek tutar 0 ₺: yöntem gerekmez, ikram olarak kaydedilir ve hesap kapanır.
                         </p>
                     ) : (

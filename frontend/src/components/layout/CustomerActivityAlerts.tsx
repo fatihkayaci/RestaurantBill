@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarCheck, CalendarX, MessageSquareText, UtensilsCrossed } from 'lucide-react';
+import { RbCalendarCheck, RbCalendarX, RbMessage, RbUtensils } from '@/components/icons';
 import { createHubConnection } from '@/lib/signalrConnection';
 import { notifyStaff, playStaffTone, type StaffAlertTone } from '@/lib/staffAlerts';
 import { formatDayMonth } from '@/lib/format';
@@ -43,7 +43,7 @@ function present(event: CustomerActivityEvent): Presentation {
             title: 'Yeni rezervasyon talebi',
             description: `${guest} · ${slot(event)} · onayınızı bekliyor`,
             tone: 'gold',
-            icon: <CalendarCheck aria-hidden="true" />,
+            icon: <RbCalendarCheck aria-hidden="true" />,
             persistent: true,
             actionLabel: 'Rezervasyonlar',
         }),
@@ -51,7 +51,7 @@ function present(event: CustomerActivityEvent): Presentation {
             title: 'Rezervasyon iptal edildi',
             description: `${guest} kendisi iptal etti · ${slot(event)}`,
             tone: 'red',
-            icon: <CalendarX aria-hidden="true" />,
+            icon: <RbCalendarX aria-hidden="true" />,
             persistent: false,
             actionLabel: 'Rezervasyonlar',
         }),
@@ -59,7 +59,7 @@ function present(event: CustomerActivityEvent): Presentation {
             title: 'Rezervasyona ön sipariş geldi',
             description: `${guest} · ${slot(event)}`,
             tone: 'gold',
-            icon: <UtensilsCrossed aria-hidden="true" />,
+            icon: <RbUtensils aria-hidden="true" />,
             persistent: true,
             actionLabel: 'Rezervasyonlar',
         }),
@@ -67,7 +67,7 @@ function present(event: CustomerActivityEvent): Presentation {
             title: 'Ön sipariş değişti',
             description: `${guest} · ${slot(event)}`,
             tone: 'gold',
-            icon: <UtensilsCrossed aria-hidden="true" />,
+            icon: <RbUtensils aria-hidden="true" />,
             persistent: false,
             actionLabel: 'Rezervasyonlar',
         }),
@@ -75,7 +75,7 @@ function present(event: CustomerActivityEvent): Presentation {
             title: 'Yeni şikayet / öneri mesajı',
             description: `${guest} restoran sitesinden yazdı`,
             tone: 'info',
-            icon: <MessageSquareText aria-hidden="true" />,
+            icon: <RbMessage aria-hidden="true" />,
             persistent: false,
             actionLabel: 'Oku',
         }),

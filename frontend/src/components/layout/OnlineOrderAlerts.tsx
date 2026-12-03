@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { BellRing, ShoppingBag, Volume2, VolumeX, X } from 'lucide-react';
+import { Volume2, VolumeX, X } from 'lucide-react';
+import { RbBag, RbServiceBell } from '@/components/icons';
 import { deliveryService } from '@/features/delivery/api/deliveryService';
 import {
     isOnlineOrderSeen, markOnlineOrderSeen, setNewOnlineOrderIds, subscribeNewOnlineOrders, subscribeOnlineOrders,
@@ -144,7 +145,7 @@ export default function OnlineOrderAlerts({ boardPath }: Props) {
             {showStrip && urgent && (
                 <div role="status" className="flex items-center gap-3 border-b border-rb-gold/40 bg-sidebar px-3 py-2.5 text-sidebar-foreground sm:px-5">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-rb-gold text-rb-gold-foreground" aria-hidden="true">
-                        <BellRing className="h-4 w-4" />
+                        <RbServiceBell className="h-4 w-4" />
                     </span>
                     <p className="min-w-0 flex-1 text-label leading-snug sm:text-body">
                         <b>
@@ -221,7 +222,7 @@ export default function OnlineOrderAlerts({ boardPath }: Props) {
                     newCount > 0 && 'border-rb-gold/60 bg-rb-gold/15 text-rb-gold hover:bg-rb-gold/25 hover:text-rb-gold'
                 )}
             >
-                <ShoppingBag aria-hidden="true" />
+                <RbBag aria-hidden="true" />
                 <span className="hidden whitespace-nowrap sm:inline">Paket</span>
                 {newCount > 0 && (
                     <span className="min-w-5 rounded-full bg-rb-gold px-1.5 text-center text-xs font-bold tabular-nums text-rb-gold-foreground">{newCount}</span>

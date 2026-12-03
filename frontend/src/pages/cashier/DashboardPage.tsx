@@ -1,7 +1,8 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
-import { ChevronRight, ReceiptText } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
+import { RbReceipt } from '@/components/icons';
 import { orderService } from '@/features/orders/api/orderService';
 import { shiftService } from '@/features/cashier/api/shiftService';
 import { tableService } from '@/features/tables/api/tableService';
@@ -246,7 +247,7 @@ export default function CashierDashboardPage() {
                         isEmpty={servedOrders.length === 0}
                         empty={(
                             <EmptyState
-                                icon={ReceiptText}
+                                icon={RbReceipt}
                                 title="Açık masa yok"
                                 description="Garson siparişi açtığında masa burada görünür; hesap istenen masalar en üstte."
                             />

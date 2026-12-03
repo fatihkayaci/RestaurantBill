@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Check, ChevronsUpDown, Landmark, Settings2 } from 'lucide-react';
+import { Check, ChevronsUpDown } from 'lucide-react';
+import { RbBank, RbSliders, RbStore } from '@/components/icons';
 import axios from 'axios';
 import { toast } from 'sonner';
 import {
@@ -36,7 +37,7 @@ export default function BranchSwitcher({ branches, isOwner, companyMode, singleB
         ? `Tümü · ${branches.length} şube`
         : (activeBranch?.branchName ?? activeBranchName ?? 'Şube');
     const caption = companyMode ? 'Görünüm' : 'Şube';
-    const Icon = companyMode ? Landmark : Building2;
+    const Icon = companyMode ? RbBank : RbStore;
 
     // Tek şubeli admin için seçecek bir şey yok; kutu yalnızca bilgi verir.
     const canSwitch = isOwner || branches.length > 1;
@@ -111,7 +112,7 @@ export default function BranchSwitcher({ branches, isOwner, companyMode, singleB
                             onSelect={() => switchTo(null)}
                             className={cn(itemClass, companyMode && selectedItem)}
                         >
-                            <Landmark aria-hidden="true" className="w-4 h-4 text-rb-gold" />
+                            <RbBank aria-hidden="true" className="w-4 h-4 text-rb-gold" />
                             <span className="flex-1 flex flex-col">
                                 <span>Tümü</span>
                                 <span className="text-xs text-sidebar-foreground/60">Şirket geneli · {branches.length} şube</span>
@@ -147,7 +148,7 @@ export default function BranchSwitcher({ branches, isOwner, companyMode, singleB
                             onSelect={() => navigate(companyMode ? '/owner/branches' : '/admin/branches')}
                             className={cn(itemClass, 'text-rb-gold focus:text-rb-gold')}
                         >
-                            <Settings2 aria-hidden="true" className="w-4 h-4" />
+                            <RbSliders aria-hidden="true" className="w-4 h-4" />
                             <span className="flex-1 flex flex-col">
                                 <span>Şubeleri yönet</span>
                                 <span className="text-xs text-sidebar-foreground/60">{singleBranch ? 'Yeni şube ekle veya düzenle' : 'Düzenle veya yeni şube ekle'}</span>

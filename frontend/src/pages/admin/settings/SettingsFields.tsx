@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react';
-import { cardVariants } from '@/components/ui/card';
+import { cardVariants, CardDescription, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -16,6 +16,19 @@ export function SettingsCard({ title, children }: { title: string; children: Rea
         <section className={cn(cardVariants({ padding: 'lg' }), 'gap-3')}>
             <h2 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">{title}</h2>
             {children}
+        </section>
+    );
+}
+
+// Başlıklı bölüm kartı (Restoranım, Marka ve site adresi): CardTitle + isteğe bağlı açıklama, altında alanlar.
+export function SettingsSection({ title, description, children, className }: { title: string; description?: string; children: ReactNode; className?: string }) {
+    return (
+        <section className={cn(cardVariants({ padding: 'none' }), 'gap-4 p-4 sm:p-5', className)}>
+            <div>
+                <CardTitle>{title}</CardTitle>
+                {description && <CardDescription className="mt-0.5">{description}</CardDescription>}
+            </div>
+            <div className="grid gap-4">{children}</div>
         </section>
     );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, Landmark, MessageCircle, Share2 } from 'lucide-react';
+import { Check, Copy, Share2 } from 'lucide-react';
+import { RbBank, RbMessageCircle } from '@/components/icons';
 import { copyText, waNumber, type TableIbanPayment } from '@/features/customerSite/tableIbanPayment';
 import { formatPrice } from '@/lib/format';
 import { resolveTransferDescription, templateNeedsOrder } from '@/lib/iban';
@@ -100,7 +101,7 @@ export default function DeliveryIbanCard({ payment, amount, orderNumber, classNa
         <section aria-label="IBAN ile ödeme bilgileri" className={cn('rounded-2xl border border-[var(--site-border-strong)] p-4', className)}>
             <div className="flex items-baseline justify-between gap-3">
                 <p className="m-0 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.16em] text-[var(--site-sub)]">
-                    <Landmark className="h-3.5 w-3.5" aria-hidden="true" />Havale / EFT
+                    <RbBank className="h-3.5 w-3.5" aria-hidden="true" />Havale / EFT
                 </p>
                 <p className="m-0 text-right">
                     <span className="block text-xs text-[var(--site-sub)]">Gönderilecek tutar</span>
@@ -156,7 +157,7 @@ export default function DeliveryIbanCard({ payment, amount, orderNumber, classNa
             {whatsapp && (
                 <a href={whatsapp} target="_blank" rel="noopener noreferrer"
                     className={cn(button, 'mt-1 w-full bg-[var(--site-accent)] text-[var(--site-on-accent)] no-underline', 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]')}>
-                    <MessageCircle className="h-4 w-4" aria-hidden="true" />Dekontu WhatsApp'tan gönder
+                    <RbMessageCircle className="h-4 w-4" aria-hidden="true" />Dekontu WhatsApp'tan gönder
                 </a>
             )}
         </section>

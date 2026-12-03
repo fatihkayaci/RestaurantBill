@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Search, ShieldBan } from 'lucide-react';
+import { ShieldBan } from 'lucide-react';
+import { RbSearch } from '@/components/icons';
 import {
     AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
@@ -94,7 +95,7 @@ export default function BlockedPhonesTab() {
                 <div className="flex gap-2">
                     <label className="relative flex-1">
                         <span className="sr-only">Numara ara veya ekle</span>
-                        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                        <RbSearch className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                         <Input
                             type="tel"
                             inputMode="tel"

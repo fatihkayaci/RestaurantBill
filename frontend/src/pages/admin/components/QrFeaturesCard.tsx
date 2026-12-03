@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { QrCode } from 'lucide-react';
+import { RbQrCode } from '@/components/icons';
 import { toast } from 'sonner';
 import { qrFeaturesService } from '@/features/branches/api/qrFeaturesService';
 import type { QrFeatures } from '@/features/customerSite/types';
@@ -77,7 +77,7 @@ export default function QrFeaturesCard() {
         <section aria-labelledby="qr-features-title" className={cardVariants({ padding: 'lg' })}>
             <div>
                 <div className="mb-1 flex items-center gap-1.5">
-                    <QrCode className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                    <RbQrCode className="size-3.5 text-muted-foreground" aria-hidden="true" />
                     <h2 id="qr-features-title" className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">QR menü özellikleri</h2>
                 </div>
                 <p className="text-label text-muted-foreground">

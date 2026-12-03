@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import {
-    AlertTriangle, Banknote, Bike, Check, ChefHat, ChevronDown, CreditCard, Landmark, Navigation, Phone, RefreshCw, Undo2,
-} from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, Navigation, RefreshCw, Undo2 } from 'lucide-react';
+import { RbBank, RbBanknote, RbChefHat, RbCourier, RbCreditCard, RbPhone } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, cardVariants } from '@/components/ui/card';
@@ -225,7 +224,7 @@ export default function CourierDashboardPage() {
                                 className="inline-flex h-11 items-center gap-2 rounded-full bg-rb-green-bg px-3.5 text-label font-bold tabular-nums text-rb-green"
                                 title="Kasaya teslim edeceğiniz nakit"
                             >
-                                <Banknote className="size-4" aria-hidden="true" />
+                                <RbBanknote className="size-4" aria-hidden="true" />
                                 {formatPrice(summary.outstandingCash)} ₺ üzerimde
                             </span>
                         )}
@@ -257,7 +256,7 @@ export default function CourierDashboardPage() {
                     />
                 ) : !current ? (
                     <EmptyState
-                        icon={Bike}
+                        icon={RbCourier}
                         title="Üzerinizde sipariş yok"
                         description="Kasiyer size paket sipariş atadığında burada görünür."
                     />
@@ -357,7 +356,7 @@ function StatusPill({ order, now }: { order: CourierOrder; now: number }) {
     if (order.canDeliver) {
         return (
             <Badge variant="info" size="lg">
-                <Bike aria-hidden="true" />Yolda{order.dispatchedAt ? ` · ${timeOf(order.dispatchedAt)}` : ''}
+                <RbCourier aria-hidden="true" />Yolda{order.dispatchedAt ? ` · ${timeOf(order.dispatchedAt)}` : ''}
             </Badge>
         );
     }
@@ -370,7 +369,7 @@ function StatusPill({ order, now }: { order: CourierOrder; now: number }) {
     }
     return (
         <Badge variant="warning" size="lg">
-            <ChefHat aria-hidden="true" />
+            <RbChefHat aria-hidden="true" />
             Mutfakta{order.acceptedAt ? ` · ${elapsedText(order.acceptedAt, now)}` : ''}
         </Badge>
     );
@@ -409,7 +408,7 @@ function NextJobCard({ order, now }: { order: CourierOrder; now: number }) {
                 </Button>
                 <Button asChild variant="secondary" size="touch" className="h-18 flex-col gap-1 border-2 border-foreground text-body font-bold">
                     <a href={telUrl(order.customerPhone)}>
-                        <Phone className="size-6" aria-hidden="true" />
+                        <RbPhone className="size-6" aria-hidden="true" />
                         Ara
                     </a>
                 </Button>
@@ -421,7 +420,7 @@ function NextJobCard({ order, now }: { order: CourierOrder; now: number }) {
             )}>
                 <div className="min-w-0">
                     <p className={cn('flex items-center gap-1.5 text-body font-bold', cash ? 'text-rb-green' : iban ? 'text-rb-purple' : 'text-foreground')}>
-                        {cash ? <Banknote className="size-4" aria-hidden="true" /> : iban ? <Landmark className="size-4" aria-hidden="true" /> : <CreditCard className="size-4" aria-hidden="true" />}
+                        {cash ? <RbBanknote className="size-4" aria-hidden="true" /> : iban ? <RbBank className="size-4" aria-hidden="true" /> : <RbCreditCard className="size-4" aria-hidden="true" />}
                         {cash ? 'Kapıda nakit al' : iban ? 'IBAN (havale) · para almayın' : 'Kapıda kart (POS)'}
                     </p>
                     {promise && <p className={cn('text-label tabular-nums', late ? 'font-bold text-rb-red' : 'text-muted-foreground')}>{promise}</p>}
@@ -504,7 +503,7 @@ function ActionBar({ order, ready, now, busy, bulkBusy, onDispatchAll, onDispatc
                 ) : order.canDispatch ? (
                     <>
                         <Button variant="primary" size="touch-lg" onClick={ready.length > 1 ? onDispatchAll : onDispatchOne} disabled={busy} className={main}>
-                            <Bike className="size-7" aria-hidden="true" />
+                            <RbCourier className="size-7" aria-hidden="true" />
                             {bulkBusy || busy ? 'Kaydediliyor…' : ready.length > 1 ? `Hepsiyle yola çık (${ready.length})` : 'Yola çıktım'}
                         </Button>
                         <p className="mt-2 text-center text-xs font-semibold text-muted-foreground">
@@ -522,7 +521,7 @@ function ActionBar({ order, ready, now, busy, bulkBusy, onDispatchAll, onDispatc
                 ) : (
                     <div className="flex min-h-17 flex-col items-center justify-center rounded-xl bg-muted px-3 py-2 text-center text-foreground">
                         <p className="flex items-center gap-2 text-title font-bold">
-                            <ChefHat className="size-5 shrink-0" aria-hidden="true" />
+                            <RbChefHat className="size-5 shrink-0" aria-hidden="true" />
                             {order.acceptedAt ? `Mutfakta · ${elapsedText(order.acceptedAt, now)}` : 'Mutfakta hazırlanıyor'}
                         </p>
                         <p className="text-label font-semibold text-muted-foreground">
@@ -572,9 +571,9 @@ function DeliverSheet({ order, busy, onClose, onConfirm }: DeliverSheetProps) {
     // IBAN yalnızca müşteri IBAN'ı seçtiyse kaydedilebilir (sunucu da öyle ister).
     const options3 = order.paymentPreference === DoorPayment.Iban;
     const methodOptions = [
-        [DoorPayment.Nakit, 'Nakit', Banknote],
-        [DoorPayment.Kart, 'Kart', CreditCard],
-        ...(options3 ? [[DoorPayment.Iban, 'IBAN', Landmark] as const] : []),
+        [DoorPayment.Nakit, 'Nakit', RbBanknote],
+        [DoorPayment.Kart, 'Kart', RbCreditCard],
+        ...(options3 ? [[DoorPayment.Iban, 'IBAN', RbBank] as const] : []),
     ] as const;
 
     const chip = (value: number, label: string) => (

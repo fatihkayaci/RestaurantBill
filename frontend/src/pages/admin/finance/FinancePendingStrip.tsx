@@ -1,4 +1,4 @@
-import { CalendarClock } from 'lucide-react';
+import { RbCalendarClock } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { recurringLabel, type FinancePending } from '@/features/finance/types';
 import { formatDayShort, formatPrice } from '@/lib/format';
@@ -18,7 +18,7 @@ export default function FinancePendingStrip({ pending, onConfirm, onSkip }: Prop
     return (
         <section aria-labelledby="finance-pending-title" className="rounded-xl border border-rb-amber/40 bg-rb-amber-bg/40 px-4 py-2">
             <h2 id="finance-pending-title" className="flex items-center gap-2 py-1 text-label font-semibold text-foreground">
-                <CalendarClock className="size-4 shrink-0 text-rb-amber" aria-hidden="true" />
+                <RbCalendarClock className="size-4 shrink-0 text-rb-amber" aria-hidden="true" />
                 Bekleyenler · {pending.length} kalem onay bekliyor
                 <span className="hidden font-normal text-muted-foreground sm:inline">· onaylanana kadar rapora girmez</span>
             </h2>

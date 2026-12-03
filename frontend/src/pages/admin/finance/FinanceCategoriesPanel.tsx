@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
+import { RbPencil, RbPlus, RbTrash } from '@/components/icons';
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -128,12 +129,12 @@ export default function FinanceCategoriesPanel({ categories, onClose, onChanged,
                                                 )}
                                                 <Button variant="ghost" size="icon" aria-label={`${c.name} kategorisini yeniden adlandır`} className="text-muted-foreground"
                                                     onClick={() => setEditing({ id: c.id, name: c.name })} disabled={busy !== null}>
-                                                    <Pencil aria-hidden="true" />
+                                                    <RbPencil aria-hidden="true" />
                                                 </Button>
                                                 <Button variant="ghost" size="icon" aria-label={`${c.name} kategorisini sil`}
                                                     className="text-muted-foreground hover:bg-rb-red-bg hover:text-rb-red"
                                                     onClick={() => setDeleteTarget(c)} disabled={busy !== null}>
-                                                    <Trash2 aria-hidden="true" />
+                                                    <RbTrash aria-hidden="true" />
                                                 </Button>
                                             </>
                                         )}
@@ -149,7 +150,7 @@ export default function FinanceCategoriesPanel({ categories, onClose, onChanged,
                                     onChange={e => setNewNames(n => ({ ...n, [section.type]: e.target.value }))}
                                 />
                                 <Button type="submit" variant="secondary" loading={busy === `add-${section.type}`} disabled={!newNames[section.type].trim()}>
-                                    <Plus aria-hidden="true" />Ekle
+                                    <RbPlus aria-hidden="true" />Ekle
                                 </Button>
                             </form>
                         </section>

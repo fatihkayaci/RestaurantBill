@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Gift, Minus, Plus, Tag, X } from 'lucide-react';
+import { Minus, Plus, X } from 'lucide-react';
+import { RbGift, RbTag } from '@/components/icons';
 import { describeLineDiscount, lineDiscountAmount, round2, type BillLine, type LineDiscount } from '@/features/cashier/billLines';
 import { parseMoney, type DiscountKind, type StagedBillDiscount, type StagedDiscount, type StagedDiscounts, type StagedLineDiscount } from '@/features/cashier/paymentMath';
 import { describeBillDiscount } from '@/features/cashier/usePaymentSession';
@@ -178,8 +179,8 @@ export default function PaymentDiscountEditor({ lines, billBase, maxDiscountPerc
 
 export function DiscountIcon({ ikram }: { ikram: boolean }) {
     return ikram
-        ? <Gift className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        : <Tag className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />;
+        ? <RbGift className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        : <RbTag className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />;
 }
 
 interface StagedListProps {

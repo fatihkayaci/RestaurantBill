@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Banknote, Check, CreditCard, QrCode, Timer } from "lucide-react";
+import { Check, Timer } from "lucide-react";
+import { RbBanknote, RbCreditCard, RbQrCode } from "@/components/icons";
 
 // Ürün ekranlarının sadeleştirilmiş, statik bir taklidi. Gerçek veriye bağlı değildir.
 // Önizleme her temada koyu çizilir; renkleri koyu temanın rb-* tonlarıyla aynıdır (C). İçerideki küçük yazılar bir ekran
@@ -255,9 +256,9 @@ function CashierMock() {
             </div>
             <div className="col-span-2 flex flex-col gap-1.5 min-w-0">
                 {[
-                    { icon: Banknote, label: "Nakit", on: true },
-                    { icon: CreditCard, label: "Kart" },
-                    { icon: QrCode, label: "QR" },
+                    { icon: RbBanknote, label: "Nakit", on: true },
+                    { icon: RbCreditCard, label: "Kart" },
+                    { icon: RbQrCode, label: "QR" },
                 ].map(({ icon: Icon, label, on }) => (
                     <div
                         key={label}

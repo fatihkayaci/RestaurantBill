@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import {
-    CalendarCheck, CalendarPlus, Check, ChefHat, Clock, MapPin, Minus, Navigation, Phone, Plus, ShoppingBag, X,
-} from 'lucide-react';
+import { Check, Minus, Navigation, Plus, X } from 'lucide-react';
+import { RbBag, RbCalendarCheck, RbCalendarPlus, RbChefHat, RbClock, RbMapPin, RbPhone } from '@/components/icons';
 import { toast } from 'sonner';
 import { publicService } from '@/features/customerSite/api/publicService';
 import {
@@ -268,7 +267,7 @@ export default function ReservationDetailPage() {
         return root(
             <main className="flex min-h-screen flex-col items-center justify-center px-6 text-center">
                 <span aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-full border border-[var(--site-border)] bg-[var(--site-card)] text-[var(--site-sub)]">
-                    <CalendarCheck className="h-6 w-6" />
+                    <RbCalendarCheck className="h-6 w-6" />
                 </span>
                 <h1 className={cn(serif, 'm-0 mt-5 text-[40px] leading-none tracking-[-0.02em]')}>Rezervasyon <span className="italic">açılamadı.</span></h1>
                 <p className="mt-3 max-w-sm text-body text-[var(--site-sub)]">{loadError}</p>
@@ -352,7 +351,7 @@ export default function ReservationDetailPage() {
                         {!preOrderNotYet && !showMenu && window_.enabled && !pending && preOrder?.status !== ORDER_REQUEST_APPROVED
                             && detail.status === RESERVATION_CONFIRMED && window_.reason && (
                             <p className={cn(card, 'm-0 flex items-start gap-2 p-5 text-body')}>
-                                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--site-sub)]" aria-hidden="true" />
+                                <RbClock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--site-sub)]" aria-hidden="true" />
                                 {window_.reason}
                             </p>
                         )}
@@ -390,7 +389,7 @@ export default function ReservationDetailPage() {
                             className={cn('flex h-14 w-full items-center justify-between rounded-full bg-[var(--site-accent)] px-6 text-[var(--site-on-accent)] transition-opacity hover:opacity-90', focusRing)}
                         >
                             <span className="flex items-center gap-2.5 text-body font-semibold">
-                                <ShoppingBag className="h-5 w-5" aria-hidden="true" />
+                                <RbBag className="h-5 w-5" aria-hidden="true" />
                                 Sepeti gör · {itemCount} ürün
                             </span>
                             <span className={cn(headingFont, 'text-title font-bold')}>{formatPrice(total)} ₺</span>
@@ -566,7 +565,7 @@ function ReservationCard({ detail, now, address, onCalendar, children }: {
                 <div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
                     <button type="button" onClick={onCalendar}
                         className={cn('flex h-[54px] items-center justify-center gap-2 rounded-full bg-[var(--site-paper)] px-5 font-extrabold text-[var(--site-on-paper)] transition-opacity hover:opacity-90', focusRing)}>
-                        <CalendarPlus className="h-[17px] w-[17px]" aria-hidden="true" />Takvime ekle
+                        <RbCalendarPlus className="h-[17px] w-[17px]" aria-hidden="true" />Takvime ekle
                     </button>
                     {address && (
                         <a href={directionsUrl(address)} target="_blank" rel="noopener noreferrer"
@@ -577,7 +576,7 @@ function ReservationCard({ detail, now, address, onCalendar, children }: {
                     {phone && (
                         <a href={telHref(phone)} aria-label={`Restoranı ara: ${phone}`}
                             className={cn('flex h-[54px] items-center justify-center gap-2 rounded-full bg-[var(--site-bg)] px-5 font-extrabold text-[var(--site-text)] no-underline transition-opacity hover:opacity-90', focusRing)}>
-                            <Phone className="h-4 w-4" aria-hidden="true" />Ara
+                            <RbPhone className="h-4 w-4" aria-hidden="true" />Ara
                         </a>
                     )}
                 </div>
@@ -651,7 +650,7 @@ function RejectedNext({ detail, slots, failed, phone }: { detail: ReservationDet
             )}
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <Link to={reservationHref()} className={primaryButton}>Yeni saat seç</Link>
-                {phone && <a href={telHref(phone)} className={secondaryButton}><Phone className="h-4 w-4" aria-hidden="true" />Restoranı ara</a>}
+                {phone && <a href={telHref(phone)} className={secondaryButton}><RbPhone className="h-4 w-4" aria-hidden="true" />Restoranı ara</a>}
             </div>
         </section>
     );
@@ -675,7 +674,7 @@ function CodeCard({ detail, address, restaurant }: { detail: ReservationDetail; 
             )}
             {address && (
                 <div className={cn('flex items-start gap-3', detail.code && 'border-t border-[var(--site-paper-line-strong)] pt-4')}>
-                    <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[var(--site-mustard-text)]" aria-hidden="true" />
+                    <RbMapPin className="mt-0.5 h-5 w-5 shrink-0 text-[var(--site-mustard-text)]" aria-hidden="true" />
                     <div className="min-w-0">
                         <p className="m-0 font-extrabold">{restaurant}</p>
                         <p className="m-0 mt-0.5 text-body leading-snug text-[var(--site-on-paper-sub)]">{address}</p>
@@ -790,7 +789,7 @@ function PreOrderPromise({ detail, site }: { detail: ReservationDetail; site: Pu
     return (
         <section aria-labelledby="on-siparis-vaat" className={cn(card, 'flex flex-col gap-4 p-5')}>
             <div className="flex items-start gap-3">
-                <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--site-bg)]"><ChefHat className="h-5 w-5" /></span>
+                <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--site-bg)]"><RbChefHat className="h-5 w-5" /></span>
                 <div className="min-w-0">
                     <p className={cn(eyebrowClass, 'm-0')}>Ön sipariş</p>
                     <h2 id="on-siparis-vaat" className={cn(serif, 'm-0 mt-1 text-[26px] leading-tight')}>{opens} itibarıyla açılır.</h2>
@@ -826,11 +825,11 @@ function PreOrderSummary({ detail, productsById, restaurant, onEdit, onCancel, c
     const heading = status === ORDER_REQUEST_PENDING
         ? { icon: <Check className="h-5 w-5 text-[var(--site-ok)]" strokeWidth={2.5} aria-hidden="true" />, title: 'Ön siparişiniz hazır bekliyor.', text: `${detail.tableName} masasına oturduğunuzda mutfağa gidecek. Ödeme restoranda, masa hesabınızla.` }
         : status === ORDER_REQUEST_APPROVED
-            ? { icon: <ChefHat className="h-5 w-5 text-[var(--site-ok)]" aria-hidden="true" />, title: 'Ön siparişiniz mutfağa iletildi.', text: 'Afiyet olsun.' }
+            ? { icon: <RbChefHat className="h-5 w-5 text-[var(--site-ok)]" aria-hidden="true" />, title: 'Ön siparişiniz mutfağa iletildi.', text: 'Afiyet olsun.' }
             : status === ORDER_REQUEST_CANCELLED
                 ? { icon: <X className="h-5 w-5 text-[var(--site-sub)]" aria-hidden="true" />, title: 'Ön sipariş iptal edildi', text: detail.preOrderWindow.canPreOrder ? 'İsterseniz aşağıdan yeniden verebilirsiniz.' : '' }
                 : status === ORDER_REQUEST_EXPIRED
-                    ? { icon: <Clock className="h-5 w-5 text-[var(--site-sub)]" aria-hidden="true" />, title: 'Ön siparişin süresi doldu', text: 'Rezervasyon saatinden sonra masaya oturulmadığı için mutfağa gönderilmedi.' }
+                    ? { icon: <RbClock className="h-5 w-5 text-[var(--site-sub)]" aria-hidden="true" />, title: 'Ön siparişin süresi doldu', text: 'Rezervasyon saatinden sonra masaya oturulmadığı için mutfağa gönderilmedi.' }
                     : null;
     if (!heading) return null;
     const active = status === ORDER_REQUEST_PENDING || status === ORDER_REQUEST_APPROVED;

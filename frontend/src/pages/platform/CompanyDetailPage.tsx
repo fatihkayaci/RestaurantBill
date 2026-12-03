@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { toast } from 'sonner';
-import { CalendarPlus, ExternalLink, Mail, TriangleAlert, UserRound, Phone, PauseCircle, PlayCircle, ShoppingBag, Store, Users, LayoutGrid, XCircle } from 'lucide-react';
+import { ExternalLink, Mail, TriangleAlert, PauseCircle, PlayCircle, XCircle } from 'lucide-react';
+import { RbBag, RbCalendarPlus, RbPhone, RbStore, RbTable, RbUser, RbUsers } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { PageError, PageLoading } from '@/components/ui/page-state';
 import { getApiErrorMessage } from '@/lib/apiError';
@@ -108,13 +109,13 @@ export default function PlatformCompanyDetailPage() {
             )}
 
             <div className="grid gap-4 lg:grid-cols-3">
-                <Card title="Sahip" icon={UserRound} tone="teal" bodyClassName="py-2">
+                <Card title="Sahip" icon={RbUser} tone="teal" bodyClassName="py-2">
                     {company.owner ? (
                         <dl className="divide-y divide-border">
                             <InfoRow label="Ad">{company.owner.name ?? '—'}</InfoRow>
                             <InfoRow label="Telefon">
                                 {company.owner.phone
-                                    ? <a href={`tel:${company.owner.phone.replace(/\s+/g, '')}`} className="inline-flex items-center gap-1.5 tabular-nums text-rb-accent underline-offset-4 hover:underline"><Phone className="h-3.5 w-3.5" aria-hidden="true" />{company.owner.phone}</a>
+                                    ? <a href={`tel:${company.owner.phone.replace(/\s+/g, '')}`} className="inline-flex items-center gap-1.5 tabular-nums text-rb-accent underline-offset-4 hover:underline"><RbPhone className="h-3.5 w-3.5" aria-hidden="true" />{company.owner.phone}</a>
                                     : '—'}
                             </InfoRow>
                             <InfoRow label="E-posta">
@@ -215,14 +216,14 @@ function BranchCard({ branch, now, onChanged }: { branch: CompanyBranch; now: nu
     return (
         <article className="flex min-w-0 flex-col rounded-lg border border-border bg-card shadow-[var(--pf-shadow)]">
             <header className="flex min-h-12 items-center gap-2 border-b border-border px-4 py-2 sm:px-5">
-                <IconBadge icon={Store} tone="teal" size="sm" />
+                <IconBadge icon={RbStore} tone="teal" size="sm" />
                 <h3 className="truncate text-sm font-semibold text-foreground">{branch.name}</h3>
             </header>
 
             <dl className="grid grid-cols-2 gap-x-4 gap-y-4 px-4 py-4 text-sm sm:px-5">
-                <Metric icon={Users} label="Personel" value={fmtNumber(branch.staffCount)} />
-                <Metric icon={LayoutGrid} label="Masa" value={fmtNumber(branch.tableCount)} />
-                <Metric icon={ShoppingBag} label="Sipariş (30 gün)" value={fmtNumber(branch.ordersLast30Days)} />
+                <Metric icon={RbUsers} label="Personel" value={fmtNumber(branch.staffCount)} />
+                <Metric icon={RbTable} label="Masa" value={fmtNumber(branch.tableCount)} />
+                <Metric icon={RbBag} label="Sipariş (30 gün)" value={fmtNumber(branch.ordersLast30Days)} />
                 <Metric label="Ciro (30 gün)" value={fmtMoney(branch.revenueLast30Days)} />
                 <div className="col-span-2 border-t border-border pt-3 text-[13px] text-muted-foreground">
                     Son sipariş: <span className="text-foreground" title={branch.lastOrderAt ? fmtDateTime(branch.lastOrderAt) : undefined}>{fmtRelative(branch.lastOrderAt, now, 'hiç yok')}</span>
@@ -243,7 +244,7 @@ function BranchCard({ branch, now, onChanged }: { branch: CompanyBranch; now: nu
                         <div className="flex flex-wrap gap-2">
                             {m.status !== 'Cancelled' && (
                                 <Button size="sm" variant="primary" onClick={() => setExtendOpen(true)}>
-                                    <CalendarPlus aria-hidden="true" />Uzat
+                                    <RbCalendarPlus aria-hidden="true" />Uzat
                                 </Button>
                             )}
                             {m.status === 'Active' && (
@@ -253,7 +254,7 @@ function BranchCard({ branch, now, onChanged }: { branch: CompanyBranch; now: nu
                             )}
                             {m.status === 'Cancelled' && (
                                 <Button size="sm" variant="primary" onClick={() => setCreateOpen(true)}>
-                                    <CalendarPlus aria-hidden="true" />Yeni üyelik başlat
+                                    <RbCalendarPlus aria-hidden="true" />Yeni üyelik başlat
                                 </Button>
                             )}
                         </div>
@@ -262,7 +263,7 @@ function BranchCard({ branch, now, onChanged }: { branch: CompanyBranch; now: nu
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-sm text-muted-foreground">Üyelik yok</span>
                         <Button size="sm" variant="primary" onClick={() => setCreateOpen(true)}>
-                            <CalendarPlus aria-hidden="true" />Üyelik başlat
+                            <RbCalendarPlus aria-hidden="true" />Üyelik başlat
                         </Button>
                     </div>
                 )}
@@ -289,7 +290,7 @@ function BranchCard({ branch, now, onChanged }: { branch: CompanyBranch; now: nu
     );
 }
 
-function Metric({ label, value, icon: Icon }: { label: string; value: string; icon?: typeof Users }) {
+function Metric({ label, value, icon: Icon }: { label: string; value: string; icon?: typeof RbUsers }) {
     return (
         <div>
             <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">

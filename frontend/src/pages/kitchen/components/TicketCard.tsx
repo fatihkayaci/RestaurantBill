@@ -1,4 +1,5 @@
-import { AlarmClock, Check } from 'lucide-react';
+import { Check } from 'lucide-react';
+import { RbAlarmClock } from '@/components/icons';
 import type { OrderItem } from '@/features/orders/types';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -72,7 +73,7 @@ export default function TicketCard({ ticket, now, busy, onToggleItem, onPass }: 
                     <div className="shrink-0 px-4 pb-1 pt-2">
                         <div className={cn('flex justify-between text-label font-bold', barText)}>
                             <span className="flex items-center gap-1">
-                                {late && <AlarmClock className="size-4" strokeWidth={2.6} aria-hidden="true" />}
+                                {late && <RbAlarmClock className="size-4" aria-hidden="true" />}
                                 {late ? `Gecikti +${timer.minutes} dk` : soon ? 'Az kaldı' : 'Süre'}
                             </span>
                             <span>{late ? `hedef ${ticket.prepMinutes} dk` : `${timer.minutes} dk kaldı`}</span>

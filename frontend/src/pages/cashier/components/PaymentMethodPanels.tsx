@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
-import { Banknote, Check, Copy, CreditCard, Landmark, QrCode, type LucideIcon } from 'lucide-react';
+import { Check, Copy, type LucideIcon } from 'lucide-react';
+import { RbBank, RbBanknote, RbCreditCard, RbQrCode } from '@/components/icons';
 import { QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner';
 import type { BranchPaymentSettings } from '@/features/branches/api/paymentSettingsService';
@@ -10,10 +11,10 @@ import { resolveTransferDescription } from '@/lib/iban';
 import type { PaymentTone } from './paymentTone';
 
 const PAYMENT_METHODS: { key: PaymentMethod; label: string; icon: LucideIcon }[] = [
-    { key: 'nakit', label: 'Nakit', icon: Banknote },
-    { key: 'kart', label: 'Kart', icon: CreditCard },
-    { key: 'qr', label: 'QR', icon: QrCode },
-    { key: 'iban', label: 'IBAN', icon: Landmark },
+    { key: 'nakit', label: 'Nakit', icon: RbBanknote },
+    { key: 'kart', label: 'Kart', icon: RbCreditCard },
+    { key: 'qr', label: 'QR', icon: RbQrCode },
+    { key: 'iban', label: 'IBAN', icon: RbBank },
 ];
 
 interface MethodCardsProps {
@@ -128,7 +129,7 @@ export function CashPanel({ net, receivedInput, onReceivedChange, change, cashSh
     const received = parseMoney(receivedInput);
     const quick = cashQuickAmounts(net);
     return (
-        <PanelShell icon={Banknote} title="Nakit Ödeme" tone={tone}>
+        <PanelShell icon={RbBanknote} title="Nakit Ödeme" tone={tone}>
             <div className="space-y-1.5">
                 <label htmlFor="cash-received" className="block text-sm text-muted-foreground">{waiter ? 'Alınan para' : 'Alınan Para'} <span className="text-xs">· boşsa tam tutar</span></label>
                 <div className="relative">
@@ -189,16 +190,16 @@ export function CashPanel({ net, receivedInput, onReceivedChange, change, cashSh
 export function CardPanel({ net, tone = 'admin' }: { net: number; tone?: PaymentTone }) {
     if (tone === 'waiter') {
         return (
-            <PanelShell icon={CreditCard} title="Kart ile Ödeme" tone={tone}>
+            <PanelShell icon={RbCreditCard} title="Kart ile Ödeme" tone={tone}>
                 <p className="flex items-start gap-3 text-[15px] text-foreground">
-                    <CreditCard className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <RbCreditCard className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
                     <span>POS cihazından <strong className="tabular-nums">{formatPrice(net)} ₺</strong> çekin, onaylanınca alttaki butona basın.</span>
                 </p>
             </PanelShell>
         );
     }
     return (
-        <PanelShell icon={CreditCard} title="Kart ile Ödeme">
+        <PanelShell icon={RbCreditCard} title="Kart ile Ödeme">
             {amountBox(net)}
             <ol className="list-decimal space-y-1 pl-5 text-sm text-foreground marker:text-muted-foreground">
                 <li>Tutarı POS cihazından çekin.</li>
@@ -212,7 +213,7 @@ export function CardPanel({ net, tone = 'admin' }: { net: number; tone?: Payment
 /** QR: bağlı bir QR ödeme sağlayıcısı yok; ödeme kasiyer doğruladıktan sonra elle kaydedilir. */
 export function QrPanel({ net }: { net: number }) {
     return (
-        <PanelShell icon={QrCode} title="QR ile Ödeme">
+        <PanelShell icon={RbQrCode} title="QR ile Ödeme">
             {amountBox(net)}
             <p className="text-sm text-foreground">
                 Müşteri QR ile (banka uygulaması ya da POS cihazının QR'ı) ödedikten sonra ödemenin geldiğini kendi cihazınızda
@@ -257,12 +258,9 @@ export function IbanPanel({ net, settings, tableName, orderId, tone = 'admin' }:
     const reference = ibanTransferReference(settings, tableName, orderId);
     const note = settings.ibanPaymentNote?.trim() ?? '';
     const iban = settings.ibanFormatted || settings.iban;
-    const qrText = [
-        `IBAN: ${iban}`,
-        `Alıcı: ${settings.accountHolderName}`,
-        `Tutar: ${formatAmount(net)} TL`,
-        `Açıklama: ${reference}`,
-    ].join('\n');
+    // Bank apps' "scan IBAN" camera copies the whole QR text into the IBAN field, so the QR holds only the bare IBAN
+    // (no label, no spaces). Recipient, amount and description stay on screen with copy buttons.
+    const qrText = (settings.iban || iban).replace(/\s+/g, '').toUpperCase();
     const rows: { label: string; value: string; copy?: [string, string]; mono?: boolean; strong?: boolean }[] = [
         { label: 'IBAN', value: iban, copy: [settings.iban, 'IBAN'], mono: true },
         { label: 'Alıcı', value: settings.accountHolderName },
@@ -271,19 +269,24 @@ export function IbanPanel({ net, settings, tableName, orderId, tone = 'admin' }:
         { label: 'Açıklama', value: reference, copy: [reference, 'Açıklama'] },
     ];
     return (
-        <PanelShell icon={Landmark} title="IBAN ile Ödeme" tone={tone}>
-            <div className="flex flex-wrap items-start gap-4">
-                <div className="shrink-0 rounded-lg bg-white p-2">
-                    <QRCodeSVG value={qrText} size={112} aria-label="IBAN bilgisi QR kodu: müşteri telefonla tarayıp kopyalayabilir" />
+        <PanelShell icon={RbBank} title="IBAN ile Ödeme" tone={tone}>
+            <div className="flex flex-col items-center gap-4">
+                {/* QR üstte ve büyük: müşteri uzaktan da rahat okutsun. Bilgiler altında. */}
+                <div className="w-full max-w-60 rounded-xl bg-white p-3">
+                    <QRCodeSVG
+                        value={qrText}
+                        size={480}
+                        marginSize={0}
+                        style={{ width: '100%', height: 'auto', display: 'block' }}
+                        aria-label="IBAN QR kodu: müşteri banka uygulamasıyla okutabilir"
+                    />
+                </div>
+                <div className="flex flex-col items-center gap-0.5 text-center">
+                    <span className="text-[13px] text-muted-foreground">Müşteri banka uygulamasıyla okutsun</span>
+                    <span className="font-serif text-2xl font-bold tabular-nums text-foreground">{formatPrice(net)} ₺</span>
                 </div>
                 {/* Garson telefonunda satırlar dar: etiket üstte, değer ve kopyala altta tam genişlikte. */}
-                {waiter && (
-                    <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 self-stretch">
-                        <span className="text-[13px] text-muted-foreground">Müşteri telefonuyla okutsun</span>
-                        <span className="font-serif text-2xl font-bold tabular-nums text-foreground">{formatPrice(net)} ₺</span>
-                    </div>
-                )}
-                <dl className={`${waiter ? 'w-full' : 'min-w-56 flex-1'} divide-y divide-border text-sm`}>
+                <dl className="w-full divide-y divide-border text-sm">
                     {rows.map(row => (
                         <div key={row.label} className={waiter ? 'flex min-h-11 flex-col py-1' : 'flex min-h-11 items-center justify-between gap-2 py-1'}>
                             <dt className={`shrink-0 text-muted-foreground ${waiter ? 'text-xs' : ''}`}>{row.label}</dt>

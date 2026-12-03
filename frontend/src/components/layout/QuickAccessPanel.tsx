@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { QRCodeCanvas, QRCodeSVG } from 'qrcode.react';
-import { ArrowRight, Check, ChevronDown, Copy, Download, MessageCircle, PanelRightClose, Share2, X, Zap } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Copy, Download, PanelRightClose, Share2, X, Zap } from 'lucide-react';
+import { RbMessageCircle } from '@/components/icons';
 import { toast } from 'sonner';
 import { categoryService } from '@/features/categories/api/categoryService';
 import { productService } from '@/features/products/api/productService';
@@ -133,7 +134,7 @@ function AddressCard({ title, address, description, fileName }: AddressCardProps
                         onClick={() => setShareMenuOpen(false)}
                         className={cn(menuRowClass, 'flex')}
                     >
-                        <MessageCircle className="h-4 w-4 text-rb-green" aria-hidden="true" />
+                        <RbMessageCircle className="h-4 w-4 text-rb-green" aria-hidden="true" />
                         WhatsApp ile gönder
                     </a>
                     <button

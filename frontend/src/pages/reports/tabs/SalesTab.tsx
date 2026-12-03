@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { chartTooltipProps } from '@/lib/chartTheme';
-import { TrendingUp, ShoppingCart, ShoppingBag, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { RbBag, RbCart, RbIncome } from '@/components/icons';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { cn } from '@/lib/utils';
 import type { SalesReport } from '@/features/reports/types';
@@ -92,7 +93,7 @@ export default function SalesTab({ data, isSingleDay, showBranchComparison }: Pr
                     className="sm:col-span-2"
                     label="Ciro (KDV dahil)"
                     value={formatCurrency(data.totalRevenue, 2)}
-                    icon={TrendingUp}
+                    icon={RbIncome}
                     tone="success"
                     hint={
                         <span className="mt-1 flex flex-col gap-1 border-t border-dashed border-border pt-3 text-body">
@@ -112,8 +113,8 @@ export default function SalesTab({ data, isSingleDay, showBranchComparison }: Pr
                         </span>
                     }
                 />
-                <StatCard label="İşlem sayısı" value={data.transactionCount.toLocaleString('tr-TR')} icon={ShoppingCart} />
-                <StatCard label="Ort. sepet" value={formatCurrency(data.avgBasket, 2)} icon={ShoppingBag} tone="brand" />
+                <StatCard label="İşlem sayısı" value={data.transactionCount.toLocaleString('tr-TR')} icon={RbCart} />
+                <StatCard label="Ort. sepet" value={formatCurrency(data.avgBasket, 2)} icon={RbBag} tone="brand" />
             </div>
 
             <div className="grid gap-4 lg:grid-cols-3">

@@ -1,5 +1,6 @@
 import { createElement, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, Check, Minus, Package, Plus, Star } from 'lucide-react';
+import { ArrowRight, Check, Minus, Plus, Star } from 'lucide-react';
+import { RbPackage } from '@/components/icons';
 import { formatPrice } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { SkeletonImg } from '../components/SkeletonImg';
@@ -335,7 +336,7 @@ export function TakeawayToggle({ checked, onChange }: { checked: boolean; onChan
             checked ? 'border-[var(--site-accent)] bg-[var(--site-accent-soft)]' : 'border-[var(--site-border-mid)] bg-[var(--site-card)]')}>
             {input}
             <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--site-accent-soft)] text-[var(--site-accent-text)]">
-                <Package className="h-5 w-5" />
+                <RbPackage className="h-5 w-5" />
             </span>
             <span className="min-w-0 flex-1">
                 <span className="block text-body font-extrabold leading-tight">Paket olsun</span>

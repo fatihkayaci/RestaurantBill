@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import {
-    TrendingUp, ShoppingCart, ShoppingBag, Building2, RefreshCw,
-    ArrowUpRight, ArrowDownRight, ArrowRight, Table2,
-} from 'lucide-react';
+import { RefreshCw, ArrowUpRight, ArrowDownRight, ArrowRight } from 'lucide-react';
+import { RbBag, RbCart, RbIncome, RbStore, RbTable } from '@/components/icons';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { cn } from '@/lib/utils';
 import { chartTooltipProps } from '@/lib/chartTheme';
@@ -232,28 +230,28 @@ export default function DashboardPage() {
     const widgets: Record<OwnerWidgetId, ReactNode> = {
         revenue: (
             <StatCard
-                icon={TrendingUp} tone="success"
+                icon={RbIncome} tone="success"
                 label="Bugünkü ciro" value={formatCurrency(stats?.totalRevenue ?? 0, 2)}
                 hint={<ChangeCaption value={stats ? stats.totalRevenueChangePercent : 0} caption="düne göre" />}
             />
         ),
         orders: (
             <StatCard
-                icon={ShoppingCart}
+                icon={RbCart}
                 label="Bugünkü sipariş" value={(stats?.totalOrders ?? 0).toLocaleString('tr-TR')}
                 hint={<ChangeCaption value={stats ? stats.totalOrdersChangePercent : 0} caption="geçen haftaya göre" />}
             />
         ),
         avgBasket: (
             <StatCard
-                icon={ShoppingBag} tone="brand"
+                icon={RbBag} tone="brand"
                 label="Ortalama sepet" value={formatCurrency(stats?.avgOrderValue ?? 0, 2)}
                 hint={<ChangeCaption value={stats ? stats.avgOrderValueChangePercent : 0} caption="geçen haftaya göre" />}
             />
         ),
         branches: (
             <StatCard
-                icon={Building2} tone="warning"
+                icon={RbStore} tone="warning"
                 label="Aktif şube sayısı" value={`${stats?.activeBranchCount ?? 0} / ${stats?.totalBranchCount ?? 0}`}
                 hint={`%${activeRatio.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} aktiflik oranı`}
             />
@@ -441,7 +439,7 @@ export default function DashboardPage() {
                     ) : branchPerformance.filter(b => b.status !== 'expired').map(row => (
                         <div key={row.branchId} className="flex items-center justify-between text-body">
                             <div className="flex min-w-0 items-center gap-2">
-                                <Table2 className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                                <RbTable className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                                 <span className="truncate text-foreground">{row.branchName}</span>
                                 <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">{row.openTables}/{row.totalTables} masa</span>
                             </div>

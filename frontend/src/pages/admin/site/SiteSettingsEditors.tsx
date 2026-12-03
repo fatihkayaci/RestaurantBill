@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ImagePlus, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ImagePlus } from 'lucide-react';
+import { RbPlus, RbTrash } from '@/components/icons';
 import type { PublicSite, SiteDayHours, SiteHomeSection, SiteMilestone, SiteReview, SiteValue } from '@/features/customerSite/types';
 import { SortableList, SortableRow } from '@/components/dnd/SortableList';
 import { Button } from '@/components/ui/button';
@@ -756,7 +757,7 @@ export function GalleryManager({ urls, max, busy, onAdd, onRemove, onMove }: {
                                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                                 </button>
                                 <button type="button" aria-label={`Fotoğraf ${i + 1} kaldır`} disabled={busy} onClick={() => onRemove(i)} className={cn(smallButton, 'h-8 px-2 text-rb-red hover:bg-rb-red-bg')}>
-                                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                    <RbTrash className="h-3.5 w-3.5" aria-hidden="true" />
                                 </button>
                             </div>
                         </li>
@@ -792,13 +793,13 @@ function ListShell<T>({ items, max, empty, addLabel, onAdd, onRemove, render }: 
                 <div key={i} className="flex items-start gap-2 rounded-lg border border-border p-3">
                     <div className="min-w-0 flex-1 space-y-2">{render(item, i)}</div>
                     <button type="button" aria-label="Kaldır" onClick={() => onRemove(i)} className={cn(smallButton, 'h-9 px-2 text-rb-red hover:bg-rb-red-bg')}>
-                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        <RbTrash className="h-4 w-4" aria-hidden="true" />
                     </button>
                 </div>
             ))}
             {items.length < max && (
                 <button type="button" onClick={() => onAdd(empty)} className={smallButton}>
-                    <Plus className="h-4 w-4" aria-hidden="true" />{addLabel}
+                    <RbPlus className="h-4 w-4" aria-hidden="true" />{addLabel}
                 </button>
             )}
             <p className="text-xs text-muted-foreground">{items.length} / {max}</p>

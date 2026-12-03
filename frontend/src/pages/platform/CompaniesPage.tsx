@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { Store } from 'lucide-react';
+import { RbStore } from '@/components/icons';
 import { platformService } from '@/features/platform/api/platformService';
 import type { CompanyListItem, CompanyStatusFilter } from '@/features/platform/api/types';
 import {
@@ -103,7 +103,7 @@ export default function PlatformCompaniesPage() {
                     onRowClick={c => navigate(`/platform/customers/${c.id}`)}
                     filtered={filtered}
                     onClearFilters={() => set({ q: null, status: null, page: null })}
-                    empty={{ icon: Store, title: 'Henüz müşteri yok', description: 'Restoranlar kayıt oldukça burada listelenir.' }}
+                    empty={{ icon: RbStore, title: 'Henüz müşteri yok', description: 'Restoranlar kayıt oldukça burada listelenir.' }}
                     minWidth={980}
                     footer={data && data.total > 0 && (
                         <Pagination

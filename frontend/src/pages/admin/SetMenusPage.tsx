@@ -1,6 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
-import { Image as ImageIcon, Layers, Pencil, Plus, Star } from 'lucide-react';
+import { Image as ImageIcon, Star } from 'lucide-react';
+import { RbPencil, RbPlus, RbSetMenu } from '@/components/icons';
 import { setMenuService } from '@/features/setMenus/api/setMenuService';
 import { toSetMenuInput, type SetMenu } from '@/features/setMenus/types';
 import { marginText } from '@/features/setMenus/setMenuCost';
@@ -131,7 +132,7 @@ export default function SetMenusPage({ tabs }: { tabs: ReactNode }) {
                         {/* Liste boşken ana eylem boş durum kartında: ekranda tek primary. */}
                         {!sorting && menus.length > 0 && (
                             <Button variant="primary" size="lg" onClick={() => setEditing(null)} disabled={products.length === 0}>
-                                <Plus aria-hidden="true" />
+                                <RbPlus aria-hidden="true" />
                                 Menü ekle
                             </Button>
                         )}
@@ -177,7 +178,7 @@ export default function SetMenusPage({ tabs }: { tabs: ReactNode }) {
                     loading={<SkeletonCards count={8} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" cardClassName="h-80" />}
                     empty={
                         <EmptyState
-                            icon={Layers}
+                            icon={RbSetMenu}
                             title={products.length === 0 ? 'Önce yemek ekleyin' : 'Henüz menü yok'}
                             description={products.length === 0
                                 ? 'Set menüler Yemeklerimiz\'deki ürünlerden oluşur. Önce ürünleri ekleyin.'
@@ -227,7 +228,7 @@ export default function SetMenusPage({ tabs }: { tabs: ReactNode }) {
                                                     aria-label={`${menu.name} menüsünü düzenle`}
                                                     className="text-muted-foreground"
                                                 >
-                                                    <Pencil aria-hidden="true" />
+                                                    <RbPencil aria-hidden="true" />
                                                 </Button>
                                             </div>
                                         </div>

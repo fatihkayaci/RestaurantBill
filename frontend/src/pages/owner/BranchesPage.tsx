@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Plus, Store, Trash2 } from 'lucide-react';
+import { RbPlus, RbStore, RbTrash } from '@/components/icons';
 import { EmptyState } from '@/components/ui/empty-state';
 import axios from "axios";
 import { toast } from "sonner";
@@ -226,7 +226,7 @@ export default function BranchesPage() {
                 description={load.status === 'ready' ? `${branches.length} şube` : undefined}
                 actions={
                     <Button variant="primary" size="lg" onClick={openCreateModal}>
-                        <Plus aria-hidden="true" />
+                        <RbPlus aria-hidden="true" />
                         Şube Ekle
                     </Button>
                 }
@@ -239,7 +239,7 @@ export default function BranchesPage() {
                 loading={<SkeletonCards count={3} className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" cardClassName="h-48" />}
                 empty={
                     <EmptyState
-                        icon={Store}
+                        icon={RbStore}
                         title="Henüz şube yok"
                         description="Her şube kendi menüsü, masaları ve kasasıyla çalışır."
                         action={{ label: 'Yeni şube ekle', onClick: openCreateModal }}
@@ -522,7 +522,7 @@ export default function BranchesPage() {
                                             Şube listelerden ve müşteri sitesinden kalkar; geçmiş adisyon ve ödemeler raporlarda kalır.
                                         </p>
                                         <Button variant="destructive" size="lg" onClick={() => setDeleteTarget(editTarget)}>
-                                            <Trash2 aria-hidden="true" />
+                                            <RbTrash aria-hidden="true" />
                                             Şubeyi sil
                                         </Button>
                                     </div>

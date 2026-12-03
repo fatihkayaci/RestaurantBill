@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Crop, Image as ImageIcon, Images, Trash2, Upload } from 'lucide-react';
+import { Crop, Image as ImageIcon, Images, Upload } from 'lucide-react';
+import { RbTrash } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Field, FieldGroup } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -179,7 +180,7 @@ export default function CategoryEditorModal({ category, onClose, onSaved }: Prop
                                 )}
                                 {imageSrc && (
                                     <Button variant="ghost" size="sm" className="text-label text-muted-foreground" onClick={handleRemove}>
-                                        <Trash2 aria-hidden="true" />
+                                        <RbTrash aria-hidden="true" />
                                         {pendingImage || pendingStock ? 'Seçimi geri al' : 'Görseli kaldır'}
                                     </Button>
                                 )}

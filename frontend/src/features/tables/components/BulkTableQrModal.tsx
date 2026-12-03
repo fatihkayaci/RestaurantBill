@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
-import { Check, Download, Printer } from 'lucide-react';
+import { Check, Download } from 'lucide-react';
+import { RbPrinter } from '@/components/icons';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Modal, ModalBody, ModalFooter, ModalHeader, ModalPanel } from '@/components/ui/modal';
@@ -227,7 +228,7 @@ export default function BulkTableQrModal({ tables, regions, onClose }: Props) {
                 {ready && (
                     <ModalFooter>
                         <Button variant="secondary" size="lg" onClick={print} disabled={!selected.size}>
-                            <Printer aria-hidden="true" />
+                            <RbPrinter aria-hidden="true" />
                             Yazdır
                         </Button>
                         <Button variant="primary" size="lg" onClick={downloadZip} disabled={!selected.size} loading={busy}>

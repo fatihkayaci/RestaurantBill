@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Landmark } from 'lucide-react';
+import { Lock } from 'lucide-react';
+import { RbBank } from '@/components/icons';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { cardVariants } from '@/components/ui/card';
@@ -11,6 +12,7 @@ import { SwitchTrack } from '@/components/ui/switch';
 import { paymentSettingsService, type BranchPaymentSettings } from '@/features/branches/api/paymentSettingsService';
 import { onlineOrderingSettingsService } from '@/features/delivery/api/deliveryService';
 import { getApiErrorMessage } from '@/lib/apiError';
+import { getSession } from '@/lib/auth';
 import {
     formatIban, IBAN_PAYMENT_NOTE_MAX, IBAN_TRANSFER_DESCRIPTION_MAX, isValidTrIban, normalizeIban, resolveTransferDescription, TR_IBAN_LENGTH,
 } from '@/lib/iban';
@@ -62,7 +64,10 @@ function ibanProblem(value: string, touched: boolean): string | null {
 // olarak da gösterilir (varsayılan kapalı). Boşsa kasiyer IBAN seçeneğini kullanamaz ve QR'da hiçbir şey görünmez.
 // Online paket siparişte IBAN ile ödeme de buradan açılır: Online sipariş → Genel'deki anahtarla aynı ayardır
 // (OnlineOrderSettings.AcceptIban), formun Kaydet'ine bağlı değildir, hemen kaydedilir; kayıtlı geçerli IBAN ister.
+// IBAN, hesap sahibi ve banka adını yalnız restoran sahibi değiştirir (sunucu da reddeder); yönetici bunları okur,
+// QR menü anahtarını, ödeme notunu ve havale açıklamasını değiştirebilir.
 export default function IbanSettingsCard() {
+    const canEditAccount = getSession()?.role === 'Owner';
     const [form, setForm] = useState<Form>(EMPTY_FORM);
     const [saved, setSaved] = useState<Form>(EMPTY_FORM);
     const [ibanTouched, setIbanTouched] = useState(false);
@@ -120,6 +125,8 @@ export default function IbanSettingsCard() {
     };
 
     const save = async (next: Form) => {
+        const accountChanged = normalizeIban(next.iban) !== normalizeIban(saved.iban)
+            || next.holder.trim() !== saved.holder || next.bank.trim() !== saved.bank;
         setSaving(true);
         try {
             const result = await paymentSettingsService.update({
@@ -137,6 +144,7 @@ export default function IbanSettingsCard() {
             // IBAN değişince paket siparişte gösterilip gösterilemeyeceği de değişir.
             loadDelivery();
             toast.success(!result.iban ? 'IBAN kaldırıldı.'
+                : !accountChanged ? 'Ödeme ayarları kaydedildi.'
                 : result.showIbanOnTable ? 'IBAN kaydedildi. Kasada ve masa QR\'ında IBAN ile ödeme açık.'
                     : 'IBAN kaydedildi. Kasada IBAN ile ödeme alınabilir.');
         } catch (err) {
@@ -185,7 +193,7 @@ export default function IbanSettingsCard() {
         <form onSubmit={handleSubmit} className={cardVariants({ padding: 'lg' })} noValidate>
             <div>
                 <div className="mb-1 flex items-center gap-1.5">
-                    <Landmark className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                    <RbBank className="size-3.5 text-muted-foreground" aria-hidden="true" />
                     <h2 className={subHeading}>IBAN ile ödeme</h2>
                 </div>
                 <p className="text-label text-muted-foreground">
@@ -204,6 +212,12 @@ export default function IbanSettingsCard() {
                 }
             >
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    {!canEditAccount && (
+                        <div className="flex items-center gap-2 rounded-xl border border-rb-amber/20 bg-rb-amber-bg px-4 py-3 text-body text-rb-amber md:col-span-2">
+                            <Lock className="size-4 shrink-0" aria-hidden="true" />
+                            <span>IBAN bilgisini restoran sahibi değiştirir. QR menü, ödeme notu ve havale açıklamasını sen de değiştirebilirsin.</span>
+                        </div>
+                    )}
                     <Field
                         label="IBAN"
                         className="md:col-span-2"
@@ -219,6 +233,7 @@ export default function IbanSettingsCard() {
                             autoCapitalize="characters"
                             spellCheck={false}
                             maxLength={40}
+                            disabled={!canEditAccount}
                             value={form.iban}
                             onChange={onIbanChange}
                             onBlur={() => setIbanTouched(true)}
@@ -228,6 +243,7 @@ export default function IbanSettingsCard() {
                         <Input
                             placeholder="Ad Soyad / Şirket unvanı"
                             maxLength={HOLDER_MAX}
+                            disabled={!canEditAccount}
                             value={form.holder}
                             onChange={e => { setForm(f => ({ ...f, holder: e.target.value })); setErrors(prev => ({ ...prev, holder: undefined, show: undefined })); }}
                         />
@@ -236,6 +252,7 @@ export default function IbanSettingsCard() {
                         <Input
                             placeholder="Ör. Ziraat Bankası"
                             maxLength={BANK_MAX}
+                            disabled={!canEditAccount}
                             value={form.bank}
                             onChange={e => setForm(f => ({ ...f, bank: e.target.value }))}
                         />
@@ -325,7 +342,7 @@ export default function IbanSettingsCard() {
                     )}
 
                     <div className="flex flex-wrap items-center justify-end gap-2 md:col-span-2">
-                        {saved.iban && (
+                        {saved.iban && canEditAccount && (
                             <Button
                                 variant="destructive"
                                 onClick={() => { setErrors({}); save(EMPTY_FORM); }}

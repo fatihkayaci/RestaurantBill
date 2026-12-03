@@ -1,4 +1,5 @@
-import { Clock, Minus, Plus } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
+import { RbClock } from '@/components/icons';
 import type { PublicCategory, PublicProduct } from '@/features/customerSite/types';
 import { formatPrice } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -65,7 +66,7 @@ function PrepTime({ minutes, className }: { minutes: number | null | undefined; 
     if (minutes == null) return null;
     return (
         <span className={cn('inline-flex items-center gap-1 text-label font-medium text-[var(--site-sub)]', className)}>
-            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+            <RbClock className="h-3.5 w-3.5" aria-hidden="true" />
             <span><span className="sr-only">Hazırlanma süresi yaklaşık </span>~{minutes} dk</span>
         </span>
     );

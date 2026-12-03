@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlarmClock } from 'lucide-react';
+import { RbAlarmClock } from '@/components/icons';
 import { createHubConnection } from '@/lib/signalrConnection';
 import { formatMinutes } from '@/lib/format';
 import type { OverdueOrderItem } from '@/features/stats/types';
@@ -36,7 +36,7 @@ export default function OverdueAlerts() {
                 title,
                 description,
                 tone: 'orange',
-                icon: <AlarmClock aria-hidden="true" />,
+                icon: <RbAlarmClock aria-hidden="true" />,
                 // Bilgi amaçlı: Genel Bakış'taki "Geciken siparişler" kartı kalıcı listeyi tutar.
                 durationMs: 30_000,
                 sound: () => playStaffTone('info'),

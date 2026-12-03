@@ -24,7 +24,8 @@ import { QueryState } from '@/components/ui/query-state';
 import { Skeleton, SkeletonCards, SkeletonList } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLoader } from '@/lib/useLoader';
-import { Check, X, Pencil, QrCode, Image as ImageIcon, LayoutGrid, Trash2, Layers, Lock, Minus, Plus, MoreHorizontal, Receipt, BellRing, Clock, Search, Unlock, Ban } from 'lucide-react';
+import { Check, X, Image as ImageIcon, Layers, Lock, Minus, Plus, MoreHorizontal, Unlock, Ban } from 'lucide-react';
+import { RbClock, RbPencil, RbPlus, RbQrCode, RbReceipt, RbSearch, RbServiceBell, RbTable, RbTrash } from '@/components/icons';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { SortModeButton } from '@/components/dnd/SortMode';
 import { DraggableTable, TableDragTransferProvider } from '@/features/tables/components/TableDragTransfer';
@@ -114,7 +115,7 @@ function BillRequestedBar({ since, now, variant = 'card', hint, action }: {
     if (variant === 'card') {
         return (
             <div className="flex items-center gap-1.5 rounded-lg bg-rb-amber px-2.5 py-1.5 text-rb-amber-foreground" title={`Hesap istendi: ${formatTime(since)}`}>
-                <Receipt className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <RbReceipt className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate text-xs font-bold">Hesap istendi</span>
                 {hint}
                 <span className="shrink-0 text-xs font-bold tabular-nums">{elapsed}</span>
@@ -123,7 +124,7 @@ function BillRequestedBar({ since, now, variant = 'card', hint, action }: {
     }
     return (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-rb-amber px-4 py-3 text-rb-amber-foreground">
-            <Receipt className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <RbReceipt className="h-5 w-5 shrink-0" aria-hidden="true" />
             <div className="min-w-0 flex-1">
                 <p className="text-body font-bold">
                     Hesap istendi · <span className="tabular-nums">{elapsed} önce</span>
@@ -820,7 +821,7 @@ export default function Tables() {
                     {ready && canSort && <SortModeButton active={sorting} onToggle={() => setSorting(v => !v)} />}
                     {showBulkQr && (
                         <Button variant="secondary" size="lg" onClick={() => setBulkQrOpen(true)} className="hidden md:inline-flex">
-                            <QrCode aria-hidden="true" />
+                            <RbQrCode aria-hidden="true" />
                             Toplu QR
                         </Button>
                     )}
@@ -840,7 +841,7 @@ export default function Tables() {
                             <DropdownMenuContent align="end" sideOffset={6} className="w-52">
                                 {showBulkQr && (
                                     <DropdownMenuItem onSelect={() => setBulkQrOpen(true)} className="min-h-11 gap-2.5 cursor-pointer">
-                                        <QrCode className="w-4 h-4" aria-hidden="true" />
+                                        <RbQrCode className="w-4 h-4" aria-hidden="true" />
                                         Toplu QR
                                     </DropdownMenuItem>
                                 )}
@@ -855,7 +856,7 @@ export default function Tables() {
                     )}
                     {ready && !sorting && (
                         <Button variant="primary" size="lg" onClick={openCreateModal}>
-                            <Plus aria-hidden="true" />
+                            <RbPlus aria-hidden="true" />
                             Masa Ekle
                         </Button>
                     )}
@@ -937,7 +938,7 @@ export default function Tables() {
                                                 on ? "hover:bg-background/20" : "hover:bg-muted"
                                             )}
                                         >
-                                            <Pencil className="size-3.5" aria-hidden="true" />
+                                            <RbPencil className="size-3.5" aria-hidden="true" />
                                         </button>
                                         <button
                                             type="button"
@@ -948,7 +949,7 @@ export default function Tables() {
                                                 on ? "hover:bg-background/20" : "hover:bg-muted"
                                             )}
                                         >
-                                            <Trash2 className="size-3.5" aria-hidden="true" />
+                                            <RbTrash className="size-3.5" aria-hidden="true" />
                                         </button>
                                     </div>
                                 );
@@ -996,7 +997,7 @@ export default function Tables() {
                                     onClick={startAddRegion}
                                     className="rounded-full border-dashed px-3.5 text-body text-muted-foreground hover:text-foreground"
                                 >
-                                    <Plus aria-hidden="true" />
+                                    <RbPlus aria-hidden="true" />
                                     Bölge Ekle
                                 </Button>
                             )}
@@ -1016,7 +1017,7 @@ export default function Tables() {
 
                         {tables.length === 0 && (
                             <EmptyState
-                                icon={LayoutGrid}
+                                icon={RbTable}
                                 title={regions.length === 0 ? 'Önce bir bölge oluştur' : 'Henüz masa tanımlanmadı'}
                                 description={regions.length === 0
                                     ? 'Salon, Bahçe gibi masa grupları. Her masa bir bölgeye bağlıdır; sık kullanılanlardan tek tıkla başla ya da kendi bölgeni yaz.'
@@ -1129,7 +1130,7 @@ export default function Tables() {
                                                                     <div className="flex flex-wrap gap-1">
                                                                         {qrCount > 0 && (
                                                                             <span className="inline-flex items-center gap-1 rounded-full bg-rb-gold px-2 py-0.5 text-xs font-semibold text-rb-gold-foreground">
-                                                                                <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                                                                                <RbQrCode className="h-3.5 w-3.5" aria-hidden="true" />
                                                                                 {qrCount > 1 ? `${qrCount} yeni sipariş` : 'Yeni sipariş'}
                                                                             </span>
                                                                         )}
@@ -1141,7 +1142,7 @@ export default function Tables() {
                                                                         {/* Genel Bakış'taki "Masa durumu" etiketiyle aynı metin, simge ve renk (DashboardTablesShared: rb-info). */}
                                                                         {readyCount > 0 && (
                                                                             <Badge variant="info" className="max-w-full font-semibold tabular-nums">
-                                                                                <BellRing aria-hidden="true" />
+                                                                                <RbServiceBell aria-hidden="true" />
                                                                                 <span className="truncate">{readyCount} hazır, servis bekliyor</span>
                                                                             </Badge>
                                                                         )}
@@ -1178,7 +1179,7 @@ export default function Tables() {
                                                                             {/* Tek süre: masanın açık kaldığı süre; açılış saati ekran okuyucuya da okunur. */}
                                                                             {table.occupiedSince && (
                                                                                 <span className="inline-flex items-center gap-1 text-label tabular-nums text-muted-foreground">
-                                                                                    <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                                                                                    <RbClock className="h-3.5 w-3.5" aria-hidden="true" />
                                                                                     <span className="sr-only">Açılış {formatTime(table.occupiedSince)}, açık kalma süresi </span>
                                                                                     {formatElapsed(table.occupiedSince, now)}
                                                                                 </span>
@@ -1209,16 +1210,16 @@ export default function Tables() {
                                                                             </DropdownMenuTrigger>
                                                                             <DropdownMenuContent align="end" sideOffset={6} className="w-48" onClick={e => e.stopPropagation()}>
                                                                                 <DropdownMenuItem onSelect={() => setQrTable(table)} className="min-h-11 gap-2.5 cursor-pointer">
-                                                                                    <QrCode className="w-4 h-4" aria-hidden="true" />
+                                                                                    <RbQrCode className="w-4 h-4" aria-hidden="true" />
                                                                                     Müşteri QR kodu
                                                                                 </DropdownMenuItem>
                                                                                 <DropdownMenuItem onSelect={() => openEditModal(table)} className="min-h-11 gap-2.5 cursor-pointer">
-                                                                                    <Pencil className="w-4 h-4" aria-hidden="true" />
+                                                                                    <RbPencil className="w-4 h-4" aria-hidden="true" />
                                                                                     Düzenle
                                                                                 </DropdownMenuItem>
                                                                                 <DropdownMenuSeparator />
                                                                                 <DropdownMenuItem onSelect={() => setDeleteTargetId(table.id)} className="min-h-11 gap-2.5 cursor-pointer text-rb-red focus:text-rb-red">
-                                                                                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                                                                                    <RbTrash className="w-4 h-4" aria-hidden="true" />
                                                                                     Sil
                                                                                 </DropdownMenuItem>
                                                                             </DropdownMenuContent>
@@ -1518,7 +1519,7 @@ export default function Tables() {
                                     {/* Ürün araması: tüm kategorilerde, Türkçe harf/aksan duyarsız ("cay" → "Çay"); Esc temizler. */}
                                     <div className="shrink-0 px-4 pt-3">
                                         <div className="relative">
-                                            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                                            <RbSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                                             <Input
                                                 type="search"
                                                 value={productQuery}
@@ -1916,7 +1917,7 @@ export default function Tables() {
                                                                 onSelect={() => { noteFromMenuRef.current = item.id; startEditingItemNote(item.id, item.note); }}
                                                                 className="min-h-11 cursor-pointer gap-2.5"
                                                             >
-                                                                <Pencil className="h-4 w-4" aria-hidden="true" />
+                                                                <RbPencil className="h-4 w-4" aria-hidden="true" />
                                                                 {item.note ? 'Notu düzenle' : 'Not ekle'}
                                                             </DropdownMenuItem>
                                                             <DropdownMenuSeparator />
