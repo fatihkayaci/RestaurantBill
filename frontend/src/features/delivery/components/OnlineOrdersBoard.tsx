@@ -141,10 +141,21 @@ export default function OnlineOrdersBoard({ canBlockPhone, canMarkReady = canBlo
     const [rejectFor, setRejectFor] = useState<string | null>(null);
     const [deliveredOpen, setDeliveredOpen] = useState(false);
     /** Kurye kasası çekmecesi; courierId verilirse o kurye açık gelir. */
-    const [kasa, setKasa] = useState<{ courierId?: string } | null>(null);
+    const [kasa, setKasa] = useState<{ courierId?: string } | null>(() => (params.get('kasa') !== null ? {} : null));
     const reloadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const selectedId = params.get('siparis');
+
+    // "?kasa=1" ile gelinirse (ör. Verileri sil engelinden) kurye kasası açık başlar; parametre adresten silinir.
+    const openKasaParam = params.get('kasa') !== null;
+    useEffect(() => {
+        if (!openKasaParam) return;
+        setParams(prev => {
+            const next = new URLSearchParams(prev);
+            next.delete('kasa');
+            return next;
+        }, { replace: true });
+    }, [openKasaParam, setParams]);
 
     const load = useCallback(() => {
         Promise.all([deliveryService.getOrders('active'), deliveryService.getOrders('today')])
