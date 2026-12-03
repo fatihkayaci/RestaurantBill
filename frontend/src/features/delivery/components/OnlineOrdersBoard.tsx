@@ -1,26 +1,27 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { AlertTriangle, Check, ChevronDown, Columns3, List, StickyNote, X } from 'lucide-react';
-import { RbBank, RbBanknote, RbCashRegister, RbClock, RbCourier, RbCreditCard, RbMapPin, RbPhone, RbSearch, RbSettings, RbWallet } from '@/components/icons';
+import { ChevronDown, Columns3, List, MoreHorizontal, X } from 'lucide-react';
+import { RbBag, RbBank, RbCashRegister, RbChefHat, RbCourier, RbPackage, RbSearch, RbSettings } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { Modal, ModalTitle } from '@/components/ui/modal';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/chip';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { InlineError, PageError } from '@/components/ui/page-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
+import { SwitchTrack } from '@/components/ui/switch';
 import CourierCashPanel from '@/pages/cashier/components/CourierCashPanel';
-import { telUrl, type CourierCashSummary } from '@/features/courier/types';
+import type { CourierCashSummary } from '@/features/courier/types';
 import { getApiErrorMessage } from '@/lib/apiError';
-import { formatAmount, formatElapsed, formatMinutes, formatPrice, formatTime } from '@/lib/format';
+import { formatElapsed, formatMinutes, formatPrice, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { deliveryService, type OnlineOrderingStatus } from '../api/deliveryService';
 import {
-    ETA_CHOICES, PICKUP_ETA_CHOICES, boardColumnOf, countdownText, courierLoadText, deliveryLateness, mergeBoardOrders, orderTitle, type BoardColumnKey,
+    ETA_CHOICES, PICKUP_ETA_CHOICES, boardColumnOf, countdownText, deliveryLateness, mergeBoardOrders, orderTitle, type BoardColumnKey,
 } from '../deliveryStatus';
-import { onlineOrderSound } from '../onlineOrderSound';
 import { markOnlineOrderSeen, subscribeOnlineOrders } from '../onlineOrdersHub';
 import { DeliveryStatus, DoorPayment, doorPaymentWord, type DeliveryOrder } from '../types';
 import CourierPicker from './CourierPicker';
@@ -31,29 +32,33 @@ import LatenessBadge from './LatenessBadge';
 interface Props {
     /** Engelleme (telefon kara listesi) yalnızca Owner/Admin. */
     canBlockPhone: boolean;
+    /**
+     * Mutfaktaki siparişe "Hazır" denebilir mi (mutfak durumu ucu Owner/Admin'e açık, kasiyere kapalı). Verilmezse
+     * canBlockPhone ile aynı: ikisi de yalnız yönetici sayfasında açık.
+     */
+    canMarkReady?: boolean;
     /** Kök kutunun iç boşluğu; yönetici sayfası kendi boşluğunu verdiği için "" geçer. */
     className?: string;
     /** Yönetici sayfası: üst satırdaki büyük başlık (kasiyer sekmesinde yok). */
     title?: string;
-    /** Yönetici sayfası: "Ayarlar" bağlantısı (online sipariş ayarları). */
+    /** Yönetici sayfası: "⋯" menüsünde "Ayarlar" bağlantısı (online sipariş ayarları). */
     settingsHref?: string;
 }
 
 type View = 'board' | 'list';
 
-/** Akışın üç şeridi; onay bekleyenler soldaki gelen kutusunda, teslim edilenler altta katlanır. */
-type FlowLaneKey = 'preparing' | 'ready' | 'onTheWay';
+/** Panonun dört sütunu; teslim edilenler altta tek satırda katlanır, reddedilen/iptal edilen panoda yok. */
+type LaneKey = Exclude<BoardColumnKey, 'delivered'>;
 
-const FLOW_LANES: { key: FlowLaneKey; label: string; hint?: string }[] = [
-    { key: 'preparing', label: 'Mutfakta', hint: 'en acil üstte' },
-    { key: 'ready', label: 'Hazır · kurye bekliyor' },
-    { key: 'onTheWay', label: 'Yolda' },
+// Her sütunun ikonu ve tek satırlık "burada ne var" açıklaması: sütunlar boşken de ayırt edilsin.
+const LANES: { key: LaneKey; label: string; hint: string; empty: string; icon: typeof RbBag }[] = [
+    { key: 'new', label: 'Yeni', hint: 'Onay bekliyor', empty: 'Yeni sipariş yok', icon: RbBag },
+    { key: 'preparing', label: 'Mutfakta', hint: 'Hazırlanıyor', empty: 'Mutfakta sipariş yok', icon: RbChefHat },
+    { key: 'ready', label: 'Hazır', hint: 'Kurye ya da müşteri bekliyor', empty: 'Bekleyen sipariş yok', icon: RbPackage },
+    { key: 'onTheWay', label: 'Yolda', hint: 'Kuryede, teslim ediliyor', empty: 'Yolda sipariş yok', icon: RbCourier },
 ];
 
-/**
- * Durum rozetleri (şerit sayacı, liste rozeti) ortak Badge rol renkleriyle (DESIGN.md §1): Onay bekliyor bilgi
- * (rb-info), Mutfakta meşgul (turuncu), Hazır başarı (yeşil), Yolda ve Teslim nötr.
- */
+/** Liste görünümündeki durum rozetleri (DESIGN.md §1 rol renkleri). Pano kartlarında rozet yok. */
 const STATUS_TONE: Record<BoardColumnKey, { label: string; badge: 'info' | 'busy' | 'success' | 'neutral' }> = {
     new: { label: 'Onay bekliyor', badge: 'info' },
     preparing: { label: 'Mutfakta', badge: 'busy' },
@@ -62,18 +67,13 @@ const STATUS_TONE: Record<BoardColumnKey, { label: string; badge: 'info' | 'busy
     delivered: { label: 'Teslim edildi', badge: 'neutral' },
 };
 
-/**
- * Gecikme/kalan süre kısa yazılır ki rozet tek satırda kalsın: bir günü geçince yalnız gün ("13 gün"), altında
- * formatMinutes ("1 sa 5 dk"). Tam saat (söz verilen saat) rozetin title/aria-label'ında.
- */
+/** Gecikme kısa yazılır ki kartın sağ üstünde tek satırda kalsın: bir günü geçince yalnız gün ("13 gün"). */
 function shortDuration(minutes: number): string {
     return minutes >= 1440 ? `${Math.floor(minutes / 1440)} gün` : formatMinutes(minutes);
 }
 
 /** Klavye odağı: uygulamanın tek halkası (Button/Chip ile aynı). */
 const FOCUS = 'outline-none focus-visible:ring-3 focus-visible:ring-ring/50';
-/** Koyu gelen kutusunda da aynı halka ("dark" kapsamında ring rengi koyu temanınki). */
-const FOCUS_DARK = FOCUS;
 
 /** "Teslim edildi" bölümünde kasaya alınmışlardan kaç tanesi açık durur; gerisi "Tümünü göster" ile. */
 const SETTLED_VISIBLE = 6;
@@ -94,17 +94,8 @@ function itemCount(order: DeliveryOrder): number {
     return order.lines.reduce((sum, l) => sum + l.quantity, 0);
 }
 
-function initials(name: string): string {
-    return name.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]?.toLocaleUpperCase('tr-TR')).join('') || '?';
-}
-
-/** Otomatik rete kalan sürenin ne kadarı geçti (0–1). */
-function autoRejectProgress(order: DeliveryOrder, now: number): number {
-    if (!order.autoRejectAt) return 0;
-    const start = new Date(order.createdAt).getTime();
-    const end = new Date(order.autoRejectAt).getTime();
-    if (end <= start) return 1;
-    return Math.min(1, Math.max(0, (now - start) / (end - start)));
+function firstName(name: string): string {
+    return name.trim().split(/\s+/)[0] ?? name;
 }
 
 const isUrgent = (order: DeliveryOrder, now: number) =>
@@ -118,24 +109,6 @@ function etaChoicesFor(order: DeliveryOrder): number[] {
         : [...choices, suggested].sort((a, b) => a - b).slice(-4);
 }
 
-/**
- * Ödeme şekli: kuryenin kapıda ne tahsil edeceği; gel al'da kasada ne alınacağı. IBAN'da müşteri havale yapar, kurye
- * para almaz.
- */
-function paymentInfo(order: DeliveryOrder) {
-    // Gel al'da tercih yoksa müşteri restoranda öder; yöntem "Müşteri aldı"da seçilir.
-    if (order.paymentPreference == null)
-        return { Icon: RbWallet, label: 'Restoranda ödeyecek', note: null, tone: 'text-muted-foreground' };
-    const cash = order.paymentPreference === DoorPayment.Nakit;
-    const iban = order.paymentPreference === DoorPayment.Iban;
-    return {
-        Icon: cash ? RbBanknote : iban ? RbBank : RbCreditCard,
-        label: iban ? 'IBAN (havale)' : `${order.isPickup ? 'Kasada' : 'Kapıda'} ${cash ? 'nakit' : 'kart'}`,
-        note: iban ? (order.isPickup ? 'havaleyi kontrol edin' : 'kurye para almaz') : null,
-        tone: cash ? 'text-rb-green' : iban ? 'text-rb-info' : 'text-foreground',
-    };
-}
-
 /** Akış sırası: söz verilen saate en yakın (geciken) üstte; söz yoksa geliş sırası. */
 function byPromise(a: DeliveryOrder, b: DeliveryOrder, now: number): number {
     const pa = deliveryLateness(a, now)?.promisedAt.getTime() ?? Infinity;
@@ -144,11 +117,11 @@ function byPromise(a: DeliveryOrder, b: DeliveryOrder, now: number): number {
 }
 
 // Online paket siparişler panosu: kasiyer ekranında sekme, yöneticide /admin/online-orders sayfası.
-// Üst satır: bugünün özeti, satış açık/kapalı, görünüm, kurye kasası (ses üst çubuktaki tek ses menüsünde). "Pano": solda koyu "gelen kutusu" (onay
-// bekleyenler; en acili büyük açılır, kabul/ret ve süre orada; diğerleri altında nabız gibi atar), sağda akış (kurye
-// şeridi, Mutfakta / Hazır / Yolda satırları, teslim edilenler). "Liste": yoğun şube için tek liste, filtre ve arama.
-// "Kurye kasası" sağdan açılan çekmecede. Canlı olaylar uyarılarla aynı bağlantıdan.
-export default function OnlineOrdersBoard({ canBlockPhone, className, title, settingsHref }: Props) {
+// Üst satır: başlık, "Siparişe açık" anahtarı ve "⋯" menüsü (kurye kasası, liste görünümü, ayarlar). Ses üst çubuktaki
+// tek ses menüsünde. Pano dört sütun: Yeni → Mutfakta → Hazır → Yolda; her kartta yalnız numara, mahalle, tutar ve o
+// adımın tek işi. Renk yalnız uyarıda (gecikme, IBAN simgesi). Karta dokununca ayrıntı sağdan açılır. Teslim edilenler
+// altta tek satır. "Liste" görünümü (yoğun şube: filtre ve arama) menüden açılır. Canlı olaylar uyarılarla aynı bağlantıdan.
+export default function OnlineOrdersBoard({ canBlockPhone, canMarkReady = canBlockPhone, className, title, settingsHref }: Props) {
     const [params, setParams] = useSearchParams();
     const [orders, setOrders] = useState<DeliveryOrder[] | null>(null);
     const [couriers, setCouriers] = useState<CourierCashSummary[]>([]);
@@ -157,24 +130,19 @@ export default function OnlineOrdersBoard({ canBlockPhone, className, title, set
     const [view, setView] = useState<View>('board');
     const [now, setNow] = useState(() => Date.now());
     const [pausing, setPausing] = useState(false);
-    /** Satırın altında kurye seçicisi açık olan sipariş (aynı anda bir tane). */
+    /** Kartın altında kurye seçicisi açık olan sipariş (aynı anda bir tane). */
     const [pickerFor, setPickerFor] = useState<string | null>(null);
     const [assigning, setAssigning] = useState(false);
-    /** Kabul işlemi süren sipariş. */
+    /** Kabul ya da "Hazır" işlemi süren sipariş. */
     const [actingId, setActingId] = useState<string | null>(null);
     /** Seçilen teslim süresi (seçilmediyse bölgenin önerisi). */
     const [etaFor, setEtaFor] = useState<Record<string, number>>({});
-    /** Detay "Reddet" adımında açılsın (gelen kutusunun Reddet düğmesi). */
+    /** Detay "Reddet" adımında açılsın (liste görünümündeki Reddet düğmesi). */
     const [rejectFor, setRejectFor] = useState<string | null>(null);
     const [deliveredOpen, setDeliveredOpen] = useState(false);
-    /** Gelen kutusunda büyük açık sipariş (seçilmediyse otomatik rete en yakın). */
-    const [inboxId, setInboxId] = useState<string | null>(null);
-    /** Akışta ayrıntısı açık satır. */
-    const [expandedId, setExpandedId] = useState<string | null>(null);
     /** Kurye kasası çekmecesi; courierId verilirse o kurye açık gelir. */
     const [kasa, setKasa] = useState<{ courierId?: string } | null>(null);
     const reloadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const sound = useSyncExternalStore(onlineOrderSound.subscribe, onlineOrderSound.getState);
 
     const selectedId = params.get('siparis');
 
@@ -227,26 +195,11 @@ export default function OnlineOrdersBoard({ canBlockPhone, className, title, set
             const key = boardColumnOf(order.status);
             if (key) grouped[key].push(order);
         }
-        // Onay bekleyenler otomatik rete en yakın üstte; teslim edilenler en yeni üstte.
+        // Yeniler otomatik rete en yakın üstte; teslim edilenler en yeni üstte.
         grouped.new.sort((a, b) => (a.autoRejectAt ?? a.createdAt).localeCompare(b.autoRejectAt ?? b.createdAt));
         grouped.delivered.reverse();
         return grouped;
     }, [orders]);
-
-    const stats = useMemo(() => {
-        const delivered = columns.delivered;
-        const durations = delivered
-            .filter(o => o.deliveredAt)
-            .map(o => (new Date(o.deliveredAt!).getTime() - new Date(o.createdAt).getTime()) / 60_000);
-        const late = [...columns.preparing, ...columns.ready, ...columns.onTheWay]
-            .filter(o => deliveryLateness(o, now)?.level === 'late').length;
-        return {
-            late,
-            avgMinutes: durations.length ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length) : null,
-            todayCount: delivered.length,
-            todayTotal: delivered.reduce((sum, o) => sum + (o.collectedAmount ?? o.total), 0),
-        };
-    }, [columns, now]);
 
     const courierCash = couriers.reduce((sum, c) => sum + c.outstandingCash, 0);
 
@@ -319,36 +272,47 @@ export default function OnlineOrdersBoard({ canBlockPhone, className, title, set
         }
     };
 
-    const togglePicker = (id: string) => setPickerFor(prev => (prev === id ? null : id));
-
-    const pickInbox = (id: string) => {
-        setInboxId(id);
-        markOnlineOrderSeen(id);
+    const markReadyFromCard = async (order: DeliveryOrder) => {
+        if (!order.orderId) {
+            toast.error('Siparişin mutfak kaydı bulunamadı.');
+            return;
+        }
+        setActingId(order.id);
+        try {
+            await deliveryService.markReady(order.orderId);
+            toast.success(`${orderTitle(order)} hazır.`);
+        } catch (err) {
+            toast.error(getApiErrorMessage(err, 'Sipariş hazır olarak işaretlenemedi.'));
+        } finally {
+            setActingId(null);
+            load();
+        }
     };
+
+    const togglePicker = (id: string) => setPickerFor(prev => (prev === id ? null : id));
 
     // Teslim edilenler: kuryede duran (kasaya teslim edilmemiş) tahsilat ayrı ve açık; kasaya alınanlar tek satır.
     const unsettled = columns.delivered.filter(o => !o.settledAt);
     const settled = columns.delivered.filter(o => o.settledAt);
     const unsettledTotal = unsettled.reduce((sum, o) => sum + (o.collectedAmount ?? o.total), 0);
-
-    const inboxActive = columns.new.find(o => o.id === inboxId) ?? columns.new[0] ?? null;
+    const deliveredTotal = columns.delivered.reduce((sum, o) => sum + (o.collectedAmount ?? o.total), 0);
+    const paused = !!status?.enabled && status.paused;
 
     return (
-        <div className={cn('flex min-h-0 flex-1 flex-col gap-4', className ?? 'overflow-y-auto p-4 sm:p-6')}>
+        <div className={cn('flex min-h-0 flex-1 flex-col gap-5', className ?? 'overflow-y-auto p-4 sm:p-6')}>
             <BoardHeader
                 title={title}
                 settingsHref={settingsHref}
                 status={status}
                 pausing={pausing}
                 onSetOpen={setOpen}
-                stats={stats}
                 view={view}
                 onView={setView}
                 courierCash={courierCash}
                 onOpenKasa={() => setKasa({})}
             />
 
-            {status?.enabled && status.paused && (
+            {paused && (
                 <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-rb-red/40 bg-rb-red-bg px-4 py-2.5">
                     <p className="flex-1 text-body font-semibold text-rb-red">Online sipariş durduruldu · müşteriler şu an sipariş veremez.</p>
                     <Button variant="secondary" size="touch" onClick={() => setOpen(true)} loading={pausing}>
@@ -364,10 +328,9 @@ export default function OnlineOrdersBoard({ canBlockPhone, className, title, set
                 loadFailed ? (
                     <PageError size="touch" title="Paket siparişler yüklenemedi" onRetry={load} />
                 ) : (
-                    <div role="status" aria-label="Yükleniyor" className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(340px,420px)_minmax(0,1fr)]">
-                        <Skeleton className="h-96 rounded-2xl" />
-                        <div className="flex flex-col gap-4">
-                            {[0, 1, 2].map(i => <Skeleton key={i} className="h-28 rounded-xl" />)}
+                    <div role="status" aria-label="Yükleniyor" className="@container">
+                        <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2 @6xl:grid-cols-4">
+                            {[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-64 rounded-2xl" />)}
                         </div>
                     </div>
                 )
@@ -386,70 +349,64 @@ export default function OnlineOrdersBoard({ canBlockPhone, className, title, set
                     onOpen={openOrder}
                 />
             ) : (
-                <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(340px,420px)_minmax(0,1fr)]">
-                    <Inbox
-                        orders={columns.new}
-                        active={inboxActive}
-                        now={now}
-                        paused={!!status?.enabled && status.paused}
-                        soundOn={sound === 'on'}
-                        onPick={pickInbox}
-                        eta={inboxActive ? etaOf(inboxActive) : 0}
-                        onEta={m => inboxActive && setEtaFor(prev => ({ ...prev, [inboxActive.id]: m }))}
-                        busy={!!inboxActive && actingId === inboxActive.id}
-                        onAccept={() => inboxActive && acceptFromCard(inboxActive)}
-                        onReject={() => inboxActive && openOrder(inboxActive.id, true)}
-                        onOpen={() => inboxActive && openOrder(inboxActive.id)}
-                    />
-
-                    <section aria-label="Sipariş akışı" className="flex min-w-0 flex-col gap-5">
-                        {couriers.length > 0 && <CourierStrip couriers={couriers} onOpen={id => setKasa({ courierId: id })} />}
-
-                        {FLOW_LANES.map(lane => (
-                            <FlowLane
-                                key={lane.key}
-                                laneKey={lane.key}
-                                label={lane.label}
-                                hint={lane.key === 'ready'
-                                    ? (() => {
-                                        const waiting = columns.ready.filter(o => !o.isPickup && !o.courierUserId).length;
-                                        const pickups = columns.ready.filter(o => o.isPickup).length;
-                                        const parts = [waiting > 0 ? `${waiting} paket kuryesiz` : null, pickups > 0 ? `${pickups} gel al bekliyor` : null];
-                                        return parts.filter(Boolean).join(' · ') || undefined;
-                                    })()
-                                    : lane.hint}
-                                orders={[...columns[lane.key]].sort((a, b) => byPromise(a, b, now))}
-                                now={now}
-                                couriers={couriers}
-                                expandedId={expandedId}
-                                onToggleExpand={id => setExpandedId(prev => (prev === id ? null : id))}
-                                pickerFor={pickerFor}
-                                onTogglePicker={togglePicker}
-                                assigning={assigning}
-                                onAssign={assignFromCard}
-                                onOpen={openOrder}
-                            />
-                        ))}
-
-                        <div className="flex flex-col gap-3">
-                            <button
-                                type="button"
-                                onClick={() => setDeliveredOpen(v => !v)}
-                                aria-expanded={deliveredOpen}
-                                className={cn('flex min-h-12 w-full items-center justify-between gap-2 rounded-xl border border-dashed border-border px-4 py-2.5 text-left text-body text-muted-foreground hover:border-muted-foreground/50', FOCUS)}
-                            >
-                                <span>Bugün teslim: <b className="tabular-nums text-foreground">{columns.delivered.length}</b></span>
-                                <span className="flex items-center gap-2">
-                                    {unsettled.length > 0 && <span className="font-semibold text-rb-amber">{unsettled.length} kasaya teslim edilmedi</span>}
-                                    <ChevronDown className={cn('size-4 transition-transform', deliveredOpen && 'rotate-180')} aria-hidden="true" />
-                                </span>
-                            </button>
-                            {deliveredOpen && (
-                                <DeliveredSection unsettled={unsettled} unsettledTotal={unsettledTotal} settled={settled} now={now} onOpen={openOrder} wide />
-                            )}
+                <>
+                    {/* Sütun sayısı kapsayıcıya göre: geniş 4, kasiyer sekmesi/tablet 2, telefon 1. */}
+                    <div className="@container">
+                        <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2 @6xl:grid-cols-4">
+                            {LANES.map(lane => {
+                                const laneOrders = lane.key === 'new'
+                                    ? columns.new
+                                    : [...columns[lane.key]].sort((a, b) => byPromise(a, b, now));
+                                return (
+                                    <Lane key={lane.key} lane={lane} count={laneOrders.length} paused={paused}>
+                                        {laneOrders.map(order => (
+                                            <OrderCard
+                                                key={order.id}
+                                                order={order}
+                                                laneKey={lane.key}
+                                                now={now}
+                                                canMarkReady={canMarkReady}
+                                                couriers={couriers}
+                                                pickerOpen={pickerFor === order.id}
+                                                onTogglePicker={() => togglePicker(order.id)}
+                                                assigning={assigning}
+                                                onAssign={id => assignFromCard(order, id)}
+                                                busy={actingId === order.id}
+                                                eta={etaOf(order)}
+                                                onEta={m => setEtaFor(prev => ({ ...prev, [order.id]: m }))}
+                                                onAccept={() => acceptFromCard(order)}
+                                                onMarkReady={() => markReadyFromCard(order)}
+                                                onOpen={() => openOrder(order.id)}
+                                            />
+                                        ))}
+                                    </Lane>
+                                );
+                            })}
                         </div>
+                    </div>
+
+                    <section aria-label="Bugün teslim edilenler" className="flex flex-col gap-3">
+                        <button
+                            type="button"
+                            onClick={() => setDeliveredOpen(v => !v)}
+                            aria-expanded={deliveredOpen}
+                            className={cn('flex min-h-11 w-fit max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-border bg-card px-4 py-2 text-left text-body text-muted-foreground hover:border-muted-foreground/50', FOCUS)}
+                        >
+                            <span>
+                                Bugün teslim edilen:{' '}
+                                <b className="tabular-nums text-foreground">{columns.delivered.length} sipariş · {formatPrice(deliveredTotal)} ₺</b>
+                            </span>
+                            {unsettled.length > 0 && <span className="font-semibold text-rb-amber">· {unsettled.length} kasaya teslim edilmedi</span>}
+                            <span className="flex items-center gap-1">
+                                — {deliveredOpen ? 'gizle' : 'göster'}
+                                <ChevronDown className={cn('size-4 transition-transform', deliveredOpen && 'rotate-180')} aria-hidden="true" />
+                            </span>
+                        </button>
+                        {deliveredOpen && (
+                            <DeliveredSection unsettled={unsettled} unsettledTotal={unsettledTotal} settled={settled} now={now} onOpen={openOrder} />
+                        )}
                     </section>
-                </div>
+                </>
             )}
 
             {selected && (
@@ -458,6 +415,7 @@ export default function OnlineOrdersBoard({ canBlockPhone, className, title, set
                     order={selected}
                     couriers={couriers}
                     canBlockPhone={canBlockPhone}
+                    canMarkReady={canMarkReady}
                     now={now}
                     onClose={closeOrder}
                     onChanged={load}
@@ -492,39 +450,32 @@ interface HeaderProps {
     status: OnlineOrderingStatus | null;
     pausing: boolean;
     onSetOpen: (open: boolean) => void;
-    stats: { late: number; avgMinutes: number | null; todayCount: number; todayTotal: number };
     view: View;
     onView: (view: View) => void;
     courierCash: number;
     onOpenKasa: () => void;
 }
 
-// Solda başlık ve bugünün özeti (teslim, ciro, ortalama süre, geciken); sağda satış anahtarı, görünüm, kurye kasası,
-// ayarlar. Ses düğmesi yok: üst çubuktaki tek ses menüsü (HeaderSoundMenu). Elle yenileme yok: pano canlı olaylarla,
-// bağlantı geri gelince ve pencereye dönünce kendiliğinden yenilenir.
-// Denetimlerin hepsi 44 px yükseklikte ve aynı hizada; dar ekranda alt satıra sarar.
-// Yönetici sayfasında (title verilince) uygulamanın ortak sayfa başlığı (PageHeader); kasiyer sekmesinde başlıksız satır.
-function BoardHeader({ title, settingsHref, status, pausing, onSetOpen, stats, view, onView, courierCash, onOpenKasa }: HeaderProps) {
+// Solda başlık (yönetici sayfasında; kasiyer sekmesinde başlık yok), sağda "Siparişe açık" anahtarı ve "⋯" menüsü.
+// İkincil her şey (kurye kasası, liste görünümü, ayarlar) menüde. Ses düğmesi yok: üst çubuktaki tek ses menüsü
+// (HeaderSoundMenu). Elle yenileme yok: pano canlı olaylarla, bağlantı geri gelince ve pencereye dönünce yenilenir.
+function BoardHeader({ title, settingsHref, status, pausing, onSetOpen, view, onView, courierCash, onOpenKasa }: HeaderProps) {
     const open = !!status?.enabled && !status.paused;
-    const ctl = cn('inline-flex h-11 items-center gap-2 rounded-xl border px-3.5 text-body font-semibold whitespace-nowrap', FOCUS);
-
-    const summary = (
-        <>
-            Bugün <b className="tabular-nums text-foreground">{stats.todayCount} teslim</b>
-            {' · '}<b className="tabular-nums text-foreground">{formatPrice(stats.todayTotal)} ₺</b>
-            {stats.avgMinutes !== null && <>{' · '}ort. <b className="tabular-nums text-foreground">{formatMinutes(stats.avgMinutes)}</b></>}
-            {stats.late > 0 && <>{' · '}<b className="tabular-nums text-rb-red">{stats.late} geciken</b></>}
-        </>
-    );
+    const pill = 'inline-flex min-h-11 items-center gap-2.5 rounded-full border border-border bg-card px-4 text-body font-semibold whitespace-nowrap';
+    const itemClass = 'min-h-11 gap-2.5 px-3 text-body';
 
     const controls = (
         <>
+            {view === 'list' && (
+                <Button variant="secondary" size="touch" className="h-11" onClick={() => onView('board')}>
+                    <Columns3 aria-hidden="true" />Panoya dön
+                </Button>
+            )}
+
             {!status ? (
-                <span className={cn(ctl, 'border-border bg-card text-muted-foreground')}>Durum okunuyor…</span>
+                <span className={cn(pill, 'text-muted-foreground')}>Durum okunuyor…</span>
             ) : !status.enabled ? (
-                <span className={cn(ctl, 'border-border bg-card text-muted-foreground')}>
-                    <span aria-hidden="true" className="size-2 rounded-full bg-muted-foreground/50" />Ayarlarda kapalı
-                </span>
+                <span className={cn(pill, 'text-muted-foreground')}>Ayarlarda kapalı</span>
             ) : (
                 <button
                     type="button"
@@ -533,544 +484,274 @@ function BoardHeader({ title, settingsHref, status, pausing, onSetOpen, stats, v
                     disabled={pausing}
                     onClick={() => onSetOpen(!open)}
                     title={open ? 'Durdurmak için dokunun' : 'Yeniden açmak için dokunun'}
-                    className={cn(ctl, 'disabled:opacity-50', open ? 'border-rb-green/30 bg-rb-green-bg text-rb-green' : 'border-rb-red/30 bg-rb-red-bg text-rb-red')}
+                    className={cn(pill, 'text-foreground hover:border-muted-foreground/50 disabled:opacity-50', FOCUS)}
                 >
-                    <span aria-hidden="true" className={cn('size-2 rounded-full', open ? 'bg-rb-green motion-safe:animate-pulse' : 'bg-rb-red')} />
-                    {open ? 'Siparişe açık' : 'Siparişe kapalı'}
+                    <SwitchTrack checked={open} />
+                    Siparişe açık
                 </button>
             )}
 
-            <SegmentedControl
-                label="Görünüm"
-                size="touch"
-                value={view}
-                onChange={onView}
-                options={[
-                    { value: 'board', label: <><Columns3 aria-hidden="true" />Pano</> },
-                    { value: 'list', label: <><List aria-hidden="true" />Liste</> },
-                ]}
-            />
-
-            <Button variant="secondary" size="touch" onClick={onOpenKasa} className="h-11 whitespace-nowrap">
-                <RbCourier aria-hidden="true" />Kurye kasası · <b className="tabular-nums">{formatPrice(courierCash)} ₺</b>
-            </Button>
-
-            {settingsHref && (
-                <Button variant="secondary" size="touch" className="h-11" asChild>
-                    <Link to={settingsHref}>
-                        <RbSettings aria-hidden="true" />Ayarlar
-                    </Link>
-                </Button>
-            )}
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="secondary" size="icon-touch" aria-label="Diğer: kurye kasası, liste görünümü, ayarlar">
+                        <MoreHorizontal aria-hidden="true" />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" sideOffset={8} className="w-64">
+                    <DropdownMenuItem className={itemClass} onSelect={onOpenKasa}>
+                        <RbCourier aria-hidden="true" />
+                        <span className="flex-1">Kurye kasası</span>
+                        <span className="tabular-nums text-muted-foreground">{formatPrice(courierCash)} ₺</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem className={itemClass} onSelect={() => onView(view === 'board' ? 'list' : 'board')}>
+                        {view === 'board' ? <List aria-hidden="true" /> : <Columns3 aria-hidden="true" />}
+                        {view === 'board' ? 'Liste görünümü' : 'Pano görünümü'}
+                    </DropdownMenuItem>
+                    {settingsHref && (
+                        <DropdownMenuItem className={itemClass} asChild>
+                            <Link to={settingsHref}>
+                                <RbSettings aria-hidden="true" />Ayarlar
+                            </Link>
+                        </DropdownMenuItem>
+                    )}
+                </DropdownMenuContent>
+            </DropdownMenu>
         </>
     );
 
     if (title) {
-        return <PageHeader title={title} description={summary} actions={controls} />;
+        return <PageHeader title={title} actions={controls} />;
     }
 
+    return <div className="flex flex-wrap items-center justify-end gap-2">{controls}</div>;
+}
+
+// ── Sütun ─────────────────────────────────────────────────────────────────────────────────────
+
+// Sütun: her biri kendi çukur yüzeyinde (sütunlar arası ayrım net), başlıkta ikon + ad + sayı + kısa açıklama.
+// "Yeni" altın tonlu yüzeyde, sayısı altın (dikkat orada). Boş sütun ortalanmış sakin bir not gösterir; sütunlar
+// geniş ekranda eşit boyda uzar ve en az belli bir yükseklikte durur ki sayfa boş görünmesin.
+function Lane({ lane, count, paused, children }: {
+    lane: (typeof LANES)[number]; count: number; paused: boolean; children: ReactNode;
+}) {
+    const headingId = `lane-${lane.key}`;
+    const isNew = lane.key === 'new';
+    const Icon = lane.icon;
     return (
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-            <p className="min-w-0 text-body text-muted-foreground">{summary}</p>
-            <div className="flex flex-wrap items-center gap-2">{controls}</div>
-        </div>
+        <section
+            aria-labelledby={headingId}
+            className={cn(
+                'flex min-h-80 min-w-0 flex-col gap-3 rounded-2xl border p-3 @6xl:min-h-[calc(100vh-20rem)]',
+                isNew ? 'border-rb-gold/40 bg-rb-gold-bg' : 'border-border bg-muted/60',
+            )}
+        >
+            <div className="flex items-start gap-2.5 border-b border-border/70 px-1 pb-3 pt-1">
+                <span className={cn(
+                    'flex size-9 shrink-0 items-center justify-center rounded-lg',
+                    isNew ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground',
+                )}>
+                    <Icon className="size-[18px]" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                    <h2 id={headingId} className="flex items-center gap-2 text-title font-bold text-foreground">
+                        {lane.label}
+                        {isNew && count > 0 && <span aria-hidden="true" className="online-order-pulse online-order-pulse-fast size-2 rounded-full bg-primary" />}
+                    </h2>
+                    <p className="truncate text-label text-muted-foreground">{lane.hint}</p>
+                </div>
+                {isNew && count > 0 ? (
+                    <Badge variant="brand" className="mt-1 tabular-nums" aria-label={`${count} sipariş`}>{count}</Badge>
+                ) : (
+                    <span
+                        className="mt-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-card px-2 text-label font-semibold tabular-nums text-muted-foreground"
+                        aria-label={`${count} sipariş`}
+                    >
+                        {count}
+                    </span>
+                )}
+            </div>
+            {count === 0 ? (
+                <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border px-4 py-10 text-center">
+                    <Icon className="size-6 text-muted-foreground/60" aria-hidden="true" />
+                    <p className="text-label text-muted-foreground">
+                        {isNew && paused ? 'Online sipariş durduruldu.' : lane.empty}
+                    </p>
+                </div>
+            ) : (
+                <ul className="flex flex-col gap-3">{children}</ul>
+            )}
+        </section>
     );
 }
 
-// ── Gelen kutusu (onay bekleyenler) ───────────────────────────────────────────────────────────
+// ── Kart ──────────────────────────────────────────────────────────────────────────────────────
 
-interface InboxProps {
-    orders: DeliveryOrder[];
-    active: DeliveryOrder | null;
+interface CardProps {
+    order: DeliveryOrder;
+    laneKey: LaneKey;
     now: number;
-    paused: boolean;
-    soundOn: boolean;
-    onPick: (id: string) => void;
+    canMarkReady: boolean;
+    couriers: CourierCashSummary[];
+    pickerOpen: boolean;
+    onTogglePicker: () => void;
+    assigning: boolean;
+    onAssign: (courierUserId: string | null) => void;
+    busy: boolean;
     eta: number;
     onEta: (minutes: number) => void;
-    busy: boolean;
     onAccept: () => void;
-    onReject: () => void;
+    onMarkReady: () => void;
     onOpen: () => void;
 }
 
-// Bekleyen sipariş varken koyu panel: her iki temada da koyu kalsın diye "dark" kapsamıyla uygulamanın koyu tema
-// değişkenlerini kullanır. Boşken açık, sakin kart (dikkat çekecek bir şey yok).
-// En acil sipariş büyük açılır (geri sayım halkası, müşteri, kalemler, süre, kabul/ret); diğerleri altında nabız gibi atar.
-function Inbox({ orders, active, now, paused, soundOn, onPick, eta, onEta, busy, onAccept, onReject, onOpen }: InboxProps) {
-    const others = orders.filter(o => o !== active);
-    const hasOrders = orders.length > 0;
-    return (
-        <section
-            aria-label="Onay bekleyen siparişler"
-            className={cn(
-                'flex flex-col overflow-hidden rounded-2xl bg-card text-foreground xl:sticky xl:top-0 xl:max-h-[calc(100dvh-8rem)]',
-                hasOrders ? 'dark shadow-md ring-1 ring-rb-gold/25' : 'border border-border'
-            )}
-        >
-            <header className={cn('flex items-center justify-between gap-3 border-b px-5', hasOrders ? 'border-border/70 py-4' : 'border-border py-3')}>
-                <h2 className={cn('flex items-center gap-2.5 font-semibold', hasOrders ? 'text-body text-rb-gold' : 'text-title font-bold text-foreground')}>
-                    {hasOrders && <span aria-hidden="true" className="online-order-pulse online-order-pulse-fast size-2.5 rounded-full bg-rb-gold" />}
-                    Onay bekliyor
-                </h2>
-                <Badge variant={hasOrders ? 'brand' : 'neutral'} size="lg" className="tabular-nums" aria-label={`${orders.length} sipariş`}>
-                    {orders.length}
-                </Badge>
-            </header>
+// Kart: numara (ayrıntıyı açan düğme; "stretched link" deseniyle kartın tamamı dokunulabilir), sağ üstte kısa süre,
+// mahalle (gel alda "Gel al") ve tutar, altta o adımın TEK işi. İç içe düğme yok: kartın üstündeki görünmez yüzey
+// numara düğmesinin ::after'ı; süre çipleri, eylem düğmesi ve kurye seçicisi "relative" ile onun üstünde durur.
+// Renk yalnız uyarıda: gecikmiş kartta kalın kırmızı kenar ve "Gecikti · 12 dk"; IBAN ödemesinde küçük banka simgesi.
+// Yeni kart altın kenarlı ve nabız gibi atar (son 2 dakikada hızlı). "Kabul et" ekrandaki tek altın düğme türü.
+function OrderCard({
+    order, laneKey, now, canMarkReady, couriers, pickerOpen, onTogglePicker, assigning, onAssign, busy, eta, onEta, onAccept, onMarkReady, onOpen,
+}: CardProps) {
+    const isNew = laneKey === 'new';
+    const lateness = isNew ? null : deliveryLateness(order, now);
+    const late = lateness?.level === 'late';
+    const urgent = isNew && isUrgent(order, now);
+    const iban = order.paymentPreference === DoorPayment.Iban;
+    const titleId = `order-card-${order.id}`;
+    const etaLabelId = `order-card-eta-${order.id}`;
+    const place = order.isPickup ? 'Gel al' : order.zoneName || 'Adrese teslim';
 
-            <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-5">
-                {active ? (
-                    <>
-                        <InboxCard
-                            key={active.id}
-                            order={active}
-                            now={now}
-                            eta={eta}
-                            onEta={onEta}
-                            busy={busy}
-                            onAccept={onAccept}
-                            onReject={onReject}
-                            onOpen={onOpen}
-                        />
-                        {others.length > 0 && (
-                            <ul className="mt-2 flex flex-col gap-2.5" aria-label="Sırada bekleyenler">
-                                {others.map(o => {
-                                    const urgent = isUrgent(o, now);
-                                    return (
-                                        <li key={o.id}>
-                                            <button
-                                                type="button"
-                                                onClick={() => onPick(o.id)}
-                                                aria-label={`Sipariş #${o.number}, ${o.customerName}: büyük aç`}
-                                                className={cn(
-                                                    'online-order-pulse flex min-h-14 w-full items-center gap-3 rounded-xl border bg-foreground/[.04] px-4 py-3 text-left hover:bg-foreground/[.08]',
-                                                    urgent ? 'border-rb-red/60' : 'border-border',
-                                                    FOCUS_DARK
-                                                )}
-                                            >
-                                                <span className="text-title font-bold tabular-nums text-rb-gold">#{o.number}</span>
-                                                <span className="min-w-0 flex-1 text-body">
-                                                    <b className="block truncate">{o.customerName}</b>
-                                                    <span className="block truncate text-label text-muted-foreground">
-                                                        {[o.isPickup ? 'Gel al' : o.zoneName, `${itemCount(o)} ürün`, `${formatPrice(o.total)} ₺`].filter(Boolean).join(' · ')}
-                                                    </span>
-                                                </span>
-                                                {o.autoRejectAt && (
-                                                    <b className={cn('text-body tabular-nums', urgent && 'text-rb-red')}>{countdownText(o.autoRejectAt, now)}</b>
-                                                )}
-                                            </button>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        )}
-                    </>
-                ) : (
-                    <div className="flex flex-1 flex-col items-center justify-center gap-1 py-6 text-center">
-                        <p className="text-body font-semibold text-foreground">Yeni sipariş yok</p>
-                        <p className="max-w-64 text-label text-muted-foreground">
-                            {paused
-                                ? 'Online sipariş durduruldu; müşteriler şu an sipariş veremez.'
-                                : `Sipariş gelince burada büyük açılır${soundOn ? ' ve ses çalar' : ''}.`}
-                        </p>
-                    </div>
-                )}
-            </div>
-        </section>
-    );
-}
-
-// Otomatik rete kalan süre halkası (dolu = süre bol). Son 2 dakikada kırmızı.
-function CountdownRing({ order, now }: { order: DeliveryOrder; now: number }) {
-    const circumference = 2 * Math.PI * 36;
-    const has = !!order.autoRejectAt;
-    const left = has ? 1 - autoRejectProgress(order, now) : 1;
-    const urgent = isUrgent(order, now);
-    const text = has ? countdownText(order.autoRejectAt!, now) : formatElapsed(order.createdAt, now);
-    return (
-        <div
-            className="relative h-[84px] w-[84px] shrink-0"
-            role="img"
-            aria-label={has ? `Otomatik rete kalan süre ${text}` : `${text} önce geldi`}
-        >
-            <svg viewBox="0 0 84 84" className="h-full w-full -rotate-90" aria-hidden="true">
-                <circle cx="42" cy="42" r="36" fill="none" stroke="currentColor" strokeWidth="5" className="text-foreground/10" />
-                <circle
-                    cx="42" cy="42" r="36" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round"
-                    strokeDasharray={`${(circumference * left).toFixed(1)} ${circumference.toFixed(1)}`}
-                    className={cn('transition-[stroke-dasharray] duration-1000 ease-linear', urgent ? 'text-rb-red' : 'text-rb-gold')}
-                />
-            </svg>
-            <span className="absolute inset-0 flex flex-col items-center justify-center" aria-hidden="true">
-                <b className={cn('text-title tabular-nums', urgent && 'text-rb-red')}>{text}</b>
-                <span className="text-label text-muted-foreground">{has ? 'yanıtla' : 'bekliyor'}</span>
+    // Sağ üst: yeni → otomatik ret sayacı; diğerleri → (kurye adı ·) gecikme ya da geçen süre.
+    let meta: ReactNode;
+    if (isNew) {
+        meta = order.autoRejectAt ? (
+            <span className={cn('font-semibold tabular-nums', urgent ? 'font-bold text-rb-red' : 'text-rb-amber')}>
+                Otomatik ret {countdownText(order.autoRejectAt, now)}
             </span>
-        </div>
-    );
-}
+        ) : (
+            <span className="tabular-nums text-muted-foreground">{formatElapsed(order.createdAt, now)} önce</span>
+        );
+    } else {
+        const showCourier = (laneKey === 'onTheWay' || laneKey === 'ready') && !!order.courierName;
+        const since = laneKey === 'onTheWay'
+            ? order.dispatchedAt ?? order.acceptedAt ?? order.createdAt
+            : order.acceptedAt ?? order.createdAt;
+        const promised = lateness ? timeOf(lateness.promisedAt.toISOString()) : null;
+        meta = (
+            <span className="flex flex-wrap items-baseline justify-end gap-x-1 tabular-nums" title={promised ? `Müşteriye söz verilen teslim saati ${promised}` : undefined}>
+                {showCourier && <span className="text-muted-foreground">{firstName(order.courierName!)} ·</span>}
+                {late
+                    ? <b className="text-rb-red">Gecikti · {shortDuration(lateness!.minutes)}</b>
+                    : <span className="text-muted-foreground">{formatElapsed(since, now)}</span>}
+            </span>
+        );
+    }
 
-function InboxCard({ order, now, eta, onEta, busy, onAccept, onReject, onOpen }: {
-    order: DeliveryOrder; now: number; eta: number; onEta: (m: number) => void; busy: boolean;
-    onAccept: () => void; onReject: () => void; onOpen: () => void;
-}) {
-    const pay = paymentInfo(order);
-    const PayIcon = pay.Icon;
-    return (
-        <article aria-label={`Sipariş #${order.number} · onay bekliyor`} className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300">
-            <div className="flex items-center gap-4">
-                <CountdownRing order={order} now={now} />
-                <div className="min-w-0">
-                    <p className="text-label text-muted-foreground">
-                        #{order.number} · {timeOf(order.createdAt)} geldi{order.autoRejectAt ? ' · yanıtlamazsan otomatik reddedilir' : ''}
-                    </p>
-                    <p className="mt-1 break-words text-heading font-bold">{order.customerName}</p>
-                    <a href={telUrl(order.customerPhone)} className={cn('inline-flex min-h-11 items-center gap-1.5 rounded-md text-body font-semibold tabular-nums text-rb-gold', FOCUS_DARK)}>
-                        <RbPhone className="size-3.5" aria-hidden="true" />{order.customerPhone}
-                    </a>
-                </div>
-            </div>
-
-            {order.isPickup && (
-                <div className="mt-4 flex items-center gap-2 rounded-xl bg-foreground/[.06] px-3.5 py-3 text-body">
-                    <PickupBadge />
-                    <span className="min-w-0 break-words">Müşteri restorana gelip alacak · kurye yok</span>
-                </div>
-            )}
-            {!order.isPickup && (order.zoneName || order.address) && (
-                <div className="mt-4 flex items-start gap-2 rounded-xl bg-foreground/[.06] px-3.5 py-3 text-body">
-                    <RbMapPin className="mt-1 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                    <span className="min-w-0 break-words">
-                        {order.zoneName && <b className="text-rb-gold">{order.zoneName}</b>}
-                        {order.zoneName && order.address ? ' · ' : ''}{order.address}
-                        {order.addressDirections && <span className="block text-label text-muted-foreground">Tarif: {order.addressDirections}</span>}
-                    </span>
-                </div>
-            )}
-
-            <ul className="mt-3.5 flex flex-col gap-2">
-                {order.lines.map((line, i) => (
-                    <li key={i} className="flex items-baseline gap-2.5 text-body">
-                        <b className="w-7 shrink-0 tabular-nums text-rb-gold">{line.quantity}×</b>
-                        <span className="min-w-0 flex-1 break-words">
-                            {line.name}
-                            {line.selections.length > 0 && <span className="block text-label text-muted-foreground">{line.selections.join(', ')}</span>}
-                            {line.note && <span className="block text-label font-semibold text-rb-amber">Not: {line.note}</span>}
-                        </span>
-                        <span className="shrink-0 text-label tabular-nums text-muted-foreground">{formatAmount(line.lineTotal)} ₺</span>
-                    </li>
-                ))}
-            </ul>
-
-            {order.note && (
-                <p className="mt-3 flex items-start gap-2 rounded-r-xl border-l-4 border-rb-gold bg-rb-gold/[.12] px-3.5 py-2.5 text-body">
-                    <StickyNote className="mt-0.5 h-4 w-4 shrink-0 text-rb-gold" aria-hidden="true" />
-                    <span className="min-w-0 break-words"><span className="sr-only">Sipariş notu: </span>“{order.note}”</span>
-                </p>
-            )}
-
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3.5">
-                <span className="text-display font-bold tabular-nums">{formatPrice(order.total)} ₺</span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-foreground/20 px-2.5 py-1 text-label font-semibold">
-                    <PayIcon className={cn('h-3.5 w-3.5', pay.tone)} aria-hidden="true" />
-                    {pay.label}{pay.note && <span className="text-muted-foreground">· {pay.note}</span>}
-                </span>
-            </div>
-
-            <button type="button" onClick={onOpen}
-                className={cn('mt-2 min-h-11 rounded-md text-body font-semibold text-muted-foreground underline-offset-4 hover:text-foreground hover:underline', FOCUS_DARK)}>
-                Tüm ayrıntılar · numara engelleme
-            </button>
-
-            <p id={`eta-${order.id}`} className="mt-2 text-label font-semibold tracking-widest text-muted-foreground uppercase">Müşteriye söylenecek süre</p>
-            <div className="mt-2 flex gap-1.5" role="radiogroup" aria-labelledby={`eta-${order.id}`}>
-                {etaChoicesFor(order).map(m => (
-                    <button
-                        key={m}
-                        type="button"
-                        role="radio"
-                        aria-checked={eta === m}
-                        onClick={() => onEta(m)}
-                        className={cn(
-                            'flex h-11 flex-1 items-center justify-center rounded-lg border text-body font-semibold tabular-nums transition-colors',
-                            eta === m ? 'border-selected bg-selected text-selected-foreground' : 'border-foreground/20 text-foreground hover:border-foreground/50',
-                            FOCUS_DARK
-                        )}
-                    >
-                        {m} dk
-                    </button>
-                ))}
-            </div>
-            <div className="mt-3 flex gap-2.5">
-                <Button variant="secondary" size="touch-lg" onClick={onReject} disabled={busy}
-                    className="w-28 shrink-0 border-foreground/25 bg-transparent text-body hover:border-rb-red hover:text-rb-red">
-                    Reddet
-                </Button>
-                <Button variant="primary" size="touch-lg" onClick={onAccept} loading={busy} className="flex-1 text-body font-bold">
-                    {!busy && <Check aria-hidden="true" />}{busy ? 'Kabul ediliyor…' : `Kabul et · ${eta} dk`}
-                </Button>
-            </div>
-        </article>
-    );
-}
-
-// ── Akış ──────────────────────────────────────────────────────────────────────────────────────
-
-// Kurye şeridi: her kurye bir kutu; durumu (boşta / yolda), üzerindeki nakit; önceki günden kalan para amber bilgi notu
-// (hata değil, kasaya teslim hatırlatması).
-// Dokununca kurye kasası o kurye açık gelir.
-function CourierStrip({ couriers, onOpen }: { couriers: CourierCashSummary[]; onOpen: (id: string) => void }) {
-    const sorted = [...couriers].sort((a, b) => b.outstandingCash - a.outstandingCash || a.fullName.localeCompare(b.fullName, 'tr'));
-    return (
-        <ul className="-mx-1 flex gap-2.5 overflow-x-auto px-1 py-1" aria-label="Kuryeler">
-            {sorted.map(c => {
-                const onRoad = c.onTheWayCount > 0;
-                const free = c.openOrderCount === 0;
-                const old = c.previousDayCash > 0;
-                return (
-                    <li key={c.userId} className="max-w-[360px] min-w-[min(230px,85vw)] flex-1">
+    let action: ReactNode = null;
+    if (isNew) {
+        action = (
+            <>
+                <span id={etaLabelId} className="sr-only">Müşteriye söylenecek süre</span>
+                <div className="relative flex gap-1.5" role="radiogroup" aria-labelledby={etaLabelId}>
+                    {etaChoicesFor(order).map(m => (
                         <button
+                            key={m}
                             type="button"
-                            onClick={() => onOpen(c.userId)}
-                            aria-label={`${c.fullName} · kurye kasasını aç`}
+                            role="radio"
+                            aria-checked={eta === m}
+                            onClick={() => onEta(m)}
                             className={cn(
-                                'flex min-h-14 w-full items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5 text-left hover:border-muted-foreground/40',
+                                'flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-lg border px-1 text-body font-semibold tabular-nums transition-colors',
+                                eta === m ? 'border-selected bg-selected text-selected-foreground' : 'border-border bg-card text-foreground hover:border-muted-foreground/50',
                                 FOCUS
                             )}
                         >
-                            <span aria-hidden="true" className={cn(
-                                'flex size-9 shrink-0 items-center justify-center rounded-full text-label font-bold',
-                                onRoad ? 'bg-foreground text-rb-gold' : 'bg-rb-gold/25 text-foreground'
-                            )}>{initials(c.fullName)}</span>
-                            <span className="min-w-0 flex-1">
-                                <b className="block truncate text-body text-foreground">{c.fullName}</b>
-                                <span className={cn('block truncate text-label', onRoad ? 'text-rb-amber' : free ? 'text-rb-green' : 'text-muted-foreground')}>{courierLoadText(c)}</span>
-                            </span>
-                            <span className="shrink-0 text-right">
-                                <b className="block text-body tabular-nums text-foreground">{formatPrice(c.outstandingCash)} ₺</b>
-                                <span className={cn('text-label', old ? 'font-semibold text-rb-amber' : 'text-muted-foreground')}>
-                                    {old ? 'önceki günden kalan' : 'kuryede nakit'}
-                                </span>
-                            </span>
+                            {m} dk
                         </button>
-                    </li>
-                );
-            })}
-        </ul>
-    );
-}
-
-interface FlowLaneProps {
-    laneKey: FlowLaneKey;
-    label: string;
-    hint?: string;
-    orders: DeliveryOrder[];
-    now: number;
-    couriers: CourierCashSummary[];
-    expandedId: string | null;
-    onToggleExpand: (id: string) => void;
-    pickerFor: string | null;
-    onTogglePicker: (id: string) => void;
-    assigning: boolean;
-    onAssign: (order: DeliveryOrder, courierUserId: string | null) => void;
-    onOpen: (id: string) => void;
-}
-
-// Şerit başlığı: başlık + sayaç (ortak Badge, durum rengi) + kısa not. Boş şerit kutu çizmez; başlığın yanında
-// soluk "boş" yazar.
-function FlowLane({ laneKey, label, hint, orders, ...rowProps }: FlowLaneProps) {
-    const headingId = `lane-${laneKey}`;
-    const empty = orders.length === 0;
-    return (
-        <section aria-labelledby={headingId}>
-            <div className={cn('mx-1 flex flex-wrap items-center gap-x-2.5 gap-y-1', !empty && 'mb-2')}>
-                <h2 id={headingId} className="text-title font-bold text-foreground">{label}</h2>
-                {empty ? (
-                    <span className="text-label text-muted-foreground">boş</span>
-                ) : (
-                    <>
-                        <Badge variant={STATUS_TONE[laneKey].badge} size="lg" className="tabular-nums" aria-label={`${orders.length} sipariş`}>
-                            {orders.length}
-                        </Badge>
-                        {hint && <span className={cn('text-label', laneKey === 'ready' ? 'font-semibold text-rb-amber' : 'text-muted-foreground')}>{hint}</span>}
-                    </>
-                )}
-            </div>
-            {!empty && (
-                <div className="@container overflow-hidden rounded-xl border border-border bg-card">
-                    <ul className="divide-y divide-border">
-                        {orders.map(order => <FlowRow key={order.id} order={order} {...rowProps} />)}
-                    </ul>
+                    ))}
                 </div>
-            )}
-        </section>
-    );
-}
-
-// Söz verilen saate göre süre hapı: yeşil zamanında, sarı son dakikalar, kırmızı gecikti (açık dolgu). Söz yoksa geçen
-// süre. Tek satır ve kısa ("13 gün gecikti"); söz verilen saat title ve aria-label'da.
-function TimePill({ order, now }: { order: DeliveryOrder; now: number }) {
-    const lateness = deliveryLateness(order, now);
-    const base = 'inline-flex w-fit max-w-full items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-label font-semibold tabular-nums';
-    if (!lateness) {
-        return (
-            <span className={cn(base, 'bg-muted text-muted-foreground')} title={`Sipariş ${timeOf(order.createdAt)}`}>
-                <RbClock className="size-3.5 shrink-0" aria-hidden="true" />{formatElapsed(order.createdAt, now)}
-            </span>
+                <Button variant="primary" size="touch" className="relative w-full" onClick={onAccept} loading={busy}
+                    aria-label={`Sipariş #${order.number}: ${eta} dakikayla kabul et`}>
+                    {busy ? 'Kabul ediliyor…' : 'Kabul et'}
+                </Button>
+            </>
         );
-    }
-    const promised = timeOf(lateness.promisedAt.toISOString());
-    const late = lateness.level === 'late';
-    const text = `${shortDuration(lateness.minutes)} ${late ? 'gecikti' : 'kaldı'}`;
-    return (
-        <span
-            title={`Müşteriye söz verilen teslim saati ${promised}`}
-            aria-label={`${text} · söz verilen saat ${promised}`}
-            className={cn(base, late ? 'bg-rb-red-bg text-rb-red' : lateness.level === 'soon' ? 'bg-rb-amber-bg text-rb-amber' : 'bg-rb-green-bg text-rb-green')}
-        >
-            {late ? <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" /> : <RbClock className="size-3.5 shrink-0" aria-hidden="true" />}
-            {text}
-        </span>
-    );
-}
-
-type FlowRowProps = Omit<FlowLaneProps, 'laneKey' | 'label' | 'hint' | 'orders'> & { order: DeliveryOrder };
-
-// Akış satırı: süre hapı · numara, müşteri, bölge ve kalem özeti (dokununca ayrıntı) · tutar ve ödeme · o adımın işi.
-// Mutfakta: kurye atanabilir (isteğe bağlı). Hazır: kuryesizse "Kuryeye ver" ana iş. Yolda: kurye ve çıkış süresi.
-// Satır düğmeleri ikincil: ekranda tek altın düğme gelen kutusundaki "Kabul et".
-// "Hazır" mutfaktan, "Yolda" ve "Teslim" kuryenin ekranından gelir; burada düğmesi yoktur.
-function FlowRow({ order, now, couriers, expandedId, onToggleExpand, pickerFor, onTogglePicker, assigning, onAssign, onOpen }: FlowRowProps) {
-    const expanded = expandedId === order.id;
-    const pickerOpen = pickerFor === order.id;
-    const pay = paymentInfo(order);
-    const isReady = order.status === DeliveryStatus.Ready;
-    const onTheWay = order.status === DeliveryStatus.OnTheWay;
-    const needsCourier = isReady && !order.isPickup && !order.courierUserId;
-    const detailsId = `flow-${order.id}`;
-
-    const summary = [
-        order.lines.map(l => `${l.quantity}× ${l.name}`).join(', '),
-        order.status === DeliveryStatus.Accepted ? order.statusLabel : null,
-        !onTheWay && order.courierName ? `kurye ${order.courierName}` : null,
-    ].filter(Boolean).join(' · ');
-
-    let action: ReactNode = null;
-    if (onTheWay) {
+    } else if (laneKey === 'preparing' && canMarkReady) {
         action = (
-            <span className="flex min-h-11 items-center gap-2 text-body text-muted-foreground">
-                <RbCourier className="size-4 shrink-0" aria-hidden="true" />
-                <span className="min-w-0 truncate">
-                    <b className="font-semibold text-foreground">{order.courierName ?? 'Kurye'}</b>
-                    {order.dispatchedAt ? ` · ${formatElapsed(order.dispatchedAt, now)} önce çıktı` : ' · yolda'}
-                </span>
-            </span>
+            <Button variant="secondary" size="touch" className="relative w-full" onClick={onMarkReady} loading={busy}
+                aria-label={`Sipariş #${order.number}: hazır`}>
+                Hazır
+            </Button>
+        );
+    } else if (laneKey === 'onTheWay') {
+        // Tahsilat yöntemi ayrıntıda seçilir (kurye kartla almış olabilir); kart ayrıntıyı açar.
+        action = (
+            <Button variant="secondary" size="touch" className="relative w-full" onClick={onOpen}
+                aria-label={`Sipariş #${order.number}: teslim edildi`}>
+                Teslim edildi
+            </Button>
         );
     } else if (canHandOverPickup(order)) {
-        // Gel al: kurye yok; müşteri gelince ödemeyi alıp "Müşteri aldı" (detayda kasa ve ödeme seçilir).
+        // Gel al: kasa ve ödeme ayrıntıda seçilip "Müşteri aldı" denir.
         action = (
-            <Button variant="secondary" className="h-11 w-full" onClick={() => onOpen(order.id)}>
-                Müşteri aldı →
+            <Button variant="secondary" size="touch" className="relative w-full" onClick={onOpen}
+                aria-label={`Sipariş #${order.number}: müşteriye teslim et`}>
+                Teslim et
             </Button>
         );
     } else if (canAssignCourier(order)) {
+        const label = pickerOpen ? 'Vazgeç'
+            : order.courierUserId ? 'Kuryeyi değiştir'
+                : laneKey === 'ready' ? 'Kuryeye ver' : 'Kurye ata';
         action = (
-            <Button
-                variant="secondary"
-                className={cn('h-11 w-full', needsCourier && !pickerOpen && 'font-semibold text-foreground')}
-                onClick={() => onTogglePicker(order.id)}
-                aria-expanded={pickerOpen}
-            >
-                {pickerOpen ? 'Vazgeç'
-                    : needsCourier ? 'Kuryeye ver →'
-                        : order.courierName ? (
-                            <span className="flex min-w-0 items-center gap-1.5">
-                                <RbCourier className="shrink-0" aria-hidden="true" />
-                                <span className="truncate">{order.courierName}</span>
-                                <span className="shrink-0 font-normal text-muted-foreground">· değiştir</span>
-                            </span>
-                        ) : <><RbCourier aria-hidden="true" />Kurye ata</>}
-            </Button>
+            <>
+                <Button variant="secondary" size="touch" className="relative w-full" onClick={onTogglePicker} aria-expanded={pickerOpen}
+                    aria-label={pickerOpen ? 'Kurye seçimini kapat' : `Sipariş #${order.number}: ${label.toLocaleLowerCase('tr-TR')}`}>
+                    {!pickerOpen && <RbCourier aria-hidden="true" />}{label}
+                </Button>
+                {pickerOpen && (
+                    <div className="relative motion-safe:animate-in motion-safe:fade-in">
+                        <CourierPicker couriers={couriers} selectedId={order.courierUserId} disabled={assigning} onPick={onAssign} />
+                    </div>
+                )}
+            </>
         );
     }
 
     return (
-        <li className={cn((needsCourier || (order.isPickup && isReady)) && 'bg-rb-green-bg')}>
-            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2 px-4 py-3.5 transition-colors hover:bg-muted/40 @3xl:grid @3xl:grid-cols-[170px_minmax(0,1fr)_150px_200px]">
-                <span className="order-1 min-w-0"><TimePill order={order} now={now} /></span>
-                <span className="order-2 ml-auto text-right text-body leading-snug @3xl:order-3 @3xl:ml-0">
-                    <b className="block text-title tabular-nums text-foreground">{formatPrice(order.total)} ₺</b>
-                    <span className={cn('font-semibold', pay.tone)}>{pay.label}</span>
-                    {pay.note && <span className="block text-label text-muted-foreground">{pay.note}</span>}
-                </span>
-                <button
-                    type="button"
-                    onClick={() => onToggleExpand(order.id)}
-                    aria-expanded={expanded}
-                    aria-controls={detailsId}
-                    className={cn('order-3 min-h-11 w-full min-w-0 rounded-lg text-left @3xl:order-2', FOCUS)}
-                >
-                    <span className="block truncate text-title font-semibold text-foreground">
-                        <span className="mr-1.5 text-title font-bold tabular-nums">#{order.number}</span>
-                        {order.customerName}
-                        {order.isPickup
-                            ? <PickupBadge className="ml-1.5" />
-                            : order.zoneName && <span className="font-normal text-muted-foreground"> · {order.zoneName}</span>}
-                    </span>
-                    <span className="mt-0.5 flex items-center gap-1 text-body text-muted-foreground">
-                        <span className="min-w-0 truncate">{summary}</span>
-                        <ChevronDown className={cn('size-3.5 shrink-0 transition-transform', expanded && 'rotate-180')} aria-hidden="true" />
-                    </span>
-                </button>
-                <div className="order-4 w-full min-w-0 @3xl:w-auto">{action}</div>
-            </div>
-
-            {expanded && (
-                <div id={detailsId} className="grid gap-4 px-4 pb-4 text-body motion-safe:animate-in motion-safe:fade-in @3xl:grid-cols-2 @3xl:pl-[190px]">
-                    <div className="min-w-0">
-                        <p className="text-label font-semibold text-muted-foreground">{order.isPickup ? 'Teslim' : 'Adres'}</p>
-                        <p className="break-words text-foreground">
-                            {order.isPickup
-                                ? 'Gel al · müşteri restorandan alacak'
-                                : <>{order.zoneName && <b>{order.zoneName}</b>}{order.zoneName && order.address ? ' · ' : ''}{order.address}</>}
-                        </p>
-                        {order.addressDirections && <p className="text-muted-foreground">Tarif: {order.addressDirections}</p>}
-                        <a href={telUrl(order.customerPhone)} className={cn('inline-flex min-h-11 items-center gap-1.5 rounded-md font-semibold tabular-nums text-rb-gold', FOCUS)}>
-                            <RbPhone className="size-3.5" aria-hidden="true" />{order.customerPhone}
-                        </a>
-                        {order.note && (
-                            <p className="mt-1 rounded-r-lg border-l-4 border-rb-gold bg-rb-gold-bg px-3 py-2 text-foreground">
-                                <span className="sr-only">Sipariş notu: </span>“{order.note}”
-                            </p>
-                        )}
-                    </div>
-                    <div className="min-w-0">
-                        <p className="text-label font-semibold text-muted-foreground">Ürünler · {itemCount(order)}</p>
-                        <ul>
-                            {order.lines.map((line, i) => (
-                                <li key={i} className="break-words text-foreground">
-                                    <b>{line.quantity}×</b> {line.name}
-                                    {line.selections.length > 0 && <span className="block pl-5 text-label text-muted-foreground">{line.selections.join(', ')}</span>}
-                                    {line.note && <span className="block pl-5 text-label font-semibold text-rb-amber">Not: {line.note}</span>}
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                    <div className="@3xl:col-span-2">
-                        <Button variant="secondary" className="h-11 px-4" onClick={() => onOpen(order.id)}>
-                            Tüm ayrıntılar · iptal
-                        </Button>
-                    </div>
+        <li>
+            <article
+                aria-labelledby={titleId}
+                className={cn(
+                    'relative flex flex-col gap-3 rounded-xl bg-card transition-colors',
+                    isNew ? cn('border-2 border-primary p-3.5 online-order-pulse', urgent && 'online-order-pulse-fast')
+                        : late ? 'border-2 border-rb-red p-3.5'
+                            : 'border border-border p-4 hover:border-muted-foreground/50'
+                )}
+            >
+                <div className="flex items-baseline justify-between gap-3">
+                    <h3 className="text-title font-bold tabular-nums text-foreground">
+                        <button
+                            id={titleId}
+                            type="button"
+                            onClick={onOpen}
+                            aria-label={`Sipariş #${order.number}, ${place}: ayrıntıyı aç`}
+                            className="rounded-md outline-none after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+                        >
+                            #{order.number}
+                        </button>
+                    </h3>
+                    <span className="text-label">{meta}</span>
                 </div>
-            )}
-
-            {pickerOpen && canAssignCourier(order) && (
-                <div className="px-4 pb-4 motion-safe:animate-in motion-safe:fade-in @3xl:pl-[190px]">
-                    <p className="mb-2 text-label font-semibold text-muted-foreground">Kurye seç</p>
-                    <div className="max-w-md">
-                        <CourierPicker couriers={couriers} selectedId={order.courierUserId} disabled={assigning} onPick={id => onAssign(order, id)} />
-                    </div>
+                <div className="flex items-center justify-between gap-3">
+                    <span className="flex min-w-0 items-center gap-1.5 text-body text-muted-foreground">
+                        <span className="truncate">{place}</span>
+                        {iban && <RbBank role="img" aria-label="IBAN ile ödeme" className="size-4 shrink-0" />}
+                    </span>
+                    <span className="shrink-0 text-title font-bold tabular-nums text-foreground">{formatPrice(order.total)} ₺</span>
                 </div>
-            )}
+                {action}
+            </article>
         </li>
     );
 }
@@ -1083,15 +764,14 @@ interface DeliveredProps {
     settled: DeliveryOrder[];
     now: number;
     onOpen: (id: string) => void;
-    wide?: boolean;
 }
 
-function DeliveredSection({ unsettled, unsettledTotal, settled, now, onOpen, wide }: DeliveredProps) {
+function DeliveredSection({ unsettled, unsettledTotal, settled, now, onOpen }: DeliveredProps) {
     const [showAll, setShowAll] = useState(false);
     if (unsettled.length === 0 && settled.length === 0) {
         return <p className="rounded-xl border border-dashed border-border px-3 py-6 text-center text-body text-muted-foreground">Bugün teslim edilen yok.</p>;
     }
-    const grid = wide ? 'grid grid-cols-1 gap-2 md:grid-cols-2 2xl:grid-cols-3' : 'flex flex-col gap-2';
+    const grid = 'grid grid-cols-1 gap-2 md:grid-cols-2 2xl:grid-cols-3';
     return (
         <>
             {unsettled.length > 0 && (
@@ -1131,11 +811,12 @@ function DeliveredSection({ unsettled, unsettledTotal, settled, now, onOpen, wid
     );
 }
 
-// Teslim edilmiş sipariş: tek satır; dokununca detay açılır.
+// Teslim edilmiş sipariş: tek satır; dokununca detay açılır. Geç teslim kırmızı metin, gerisi sade.
 function DeliveredRow({ order, now, onOpen }: { order: DeliveryOrder; now: number; onOpen: () => void }) {
     const amount = order.collectedAmount ?? order.total;
     const paidWith = order.collectedMethod ?? order.paymentPreference;
     const method = paidWith == null ? '' : doorPaymentWord(paidWith);
+    const lateness = deliveryLateness(order, now);
     return (
         <button
             type="button"
@@ -1148,7 +829,7 @@ function DeliveredRow({ order, now, onOpen }: { order: DeliveryOrder; now: numbe
             </span>
             <span className="flex flex-wrap items-center justify-between gap-2 text-label text-muted-foreground">
                 <span className="min-w-0 truncate">{timeOf(order.deliveredAt)}{order.isPickup ? ' · müşteri aldı' : order.courierName ? ` · ${order.courierName}` : ''}</span>
-                <LatenessBadge order={order} now={now} className="py-0" />
+                {lateness?.level === 'late' && <b className="tabular-nums text-rb-red">{shortDuration(lateness.minutes)} geç</b>}
             </span>
         </button>
     );

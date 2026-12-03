@@ -35,6 +35,17 @@ export const deliveryService = {
     assignCourier: async (id: string, courierUserId: string | null) => {
         await api.post(`/delivery-orders/${id}/assign-courier`, { courierUserId });
     },
+    /**
+     * Mutfak "Hazır": paket siparişin mutfak siparişi (orderId) Hazır'a alınır; teslim durumu sunucuda kendiliğinden
+     * Hazır olur (DeliveryKitchenSync). Uç yalnız Owner/Admin/Mutfak/Garson'a açık; kasiyerde çağrılmaz.
+     */
+    markReady: async (orderId: string) => {
+        await api.post(`/order/${orderId}/status`, { status: 4 });
+    },
+    /** Yoldaki siparişi personel teslim edildi sayar; tahsilat yöntemi kaydedilir (kurye ekranındaki teslimle aynı). */
+    deliver: async (id: string, method: DoorPaymentMethod) => {
+        await api.post(`/delivery-orders/${id}/deliver`, { method });
+    },
     /** Gel al "Müşteri aldı": ödeme seçilen kasanın açık vardiyasına yazılır, sipariş kapanır. */
     completePickup: async (id: string, cashRegisterId: string, method: DoorPaymentMethod) => {
         await api.post(`/delivery-orders/${id}/complete-pickup`, { cashRegisterId, method });
