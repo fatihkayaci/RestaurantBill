@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Search, SlidersHorizontal, ChevronsLeft, ChevronLeft, ChevronRight, ChevronsRight, ScrollText } from 'lucide-react';
+import { ChevronsLeft, ChevronLeft, ChevronRight, ChevronsRight, ScrollText } from 'lucide-react';
+import { RbSearch, RbSliders } from '@/components/icons';
 import { EmptyState, EmptyStateRow, SearchEmptyState } from '@/components/ui/empty-state';
 import { auditLogService } from '@/features/auditLogs/api/auditLogService';
 import type { AuditLog } from '@/features/auditLogs/types';
@@ -169,7 +170,7 @@ export default function AuditLogPage() {
 
             <div className="flex flex-wrap items-center gap-2">
                 <div className="relative w-64">
-                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                    <RbSearch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                     <Input
                         type="search"
                         aria-label="Kullanıcı veya mesaj ara"
@@ -190,7 +191,7 @@ export default function AuditLogPage() {
                     aria-expanded={filtersOpen}
                     aria-controls="audit-filters"
                 >
-                    <SlidersHorizontal aria-hidden="true" />
+                    <RbSliders aria-hidden="true" />
                     Filtrele
                     {activeFilterCount > 0 && (
                         <Badge variant="solid" className="tabular-nums" aria-label={`${activeFilterCount} filtre etkin`}>

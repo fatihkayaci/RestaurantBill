@@ -1,4 +1,4 @@
-import { Calendar } from 'lucide-react';
+import { RbCalendar } from '@/components/icons';
 import type { VariantProps } from 'class-variance-authority';
 import { fieldControlVariants } from '@/components/ui/input';
 import { formatDate } from '@/lib/format';
@@ -39,7 +39,7 @@ export function DateInput({ value, onChange, min, max, size, placeholder = 'Tari
                 className,
             )}
         >
-            <Calendar className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <RbCalendar className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span aria-hidden="true" className={cn(!value && 'text-muted-foreground')}>{value ? formatDate(value) : placeholder}</span>
             <input
                 type="date"

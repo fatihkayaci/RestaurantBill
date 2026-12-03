@@ -10,7 +10,8 @@ import StockImagePickerModal from "@/features/stockImages/components/StockImageP
 import type { StockImage } from "@/features/stockImages/api/stockImageService";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { X, Check, Plus, Pencil, Image as ImageIcon, Images, Upload, Crop, UtensilsCrossed, Trash2 } from 'lucide-react';
+import { X, Check, Image as ImageIcon, Images, Upload, Crop } from 'lucide-react';
+import { RbPencil, RbPlus, RbTrash, RbUtensils } from '@/components/icons';
 import { EmptyState, SearchEmptyState } from '@/components/ui/empty-state';
 import { SuggestedChips } from '@/components/ui/suggested-chips';
 import { CATEGORY_SUGGESTIONS } from '@/features/categories/constants';
@@ -454,7 +455,7 @@ function ProductsTab({ tabs }: { tabs: ReactNode }) {
                 {categories.length > 0 && <SortModeButton active={sorting} onToggle={() => setSorting(v => !v)} />}
                 {!sorting && (
                     <Button variant="primary" size="lg" onClick={openCreateModal} className="px-4">
-                        <Plus aria-hidden="true" />
+                        <RbPlus aria-hidden="true" />
                         Ürün Ekle
                     </Button>
                 )}
@@ -627,7 +628,7 @@ function ProductsTab({ tabs }: { tabs: ReactNode }) {
                                 selectedCategory === cat.id ? "hover:bg-background/20" : "hover:bg-muted"
                             )}
                         >
-                            <Pencil className="size-3.5" aria-hidden="true" />
+                            <RbPencil className="size-3.5" aria-hidden="true" />
                         </button>
                         <button
                             type="button"
@@ -638,12 +639,12 @@ function ProductsTab({ tabs }: { tabs: ReactNode }) {
                                 selectedCategory === cat.id ? "hover:bg-background/20" : "hover:bg-muted"
                             )}
                         >
-                            <Trash2 className="size-3.5" aria-hidden="true" />
+                            <RbTrash className="size-3.5" aria-hidden="true" />
                         </button>
                     </div>
                 ))}
                 <Chip onClick={startAddCategory} className="border-dashed">
-                    <Plus aria-hidden="true" />
+                    <RbPlus aria-hidden="true" />
                     Kategori Ekle
                 </Chip>
             </div>}
@@ -683,7 +684,7 @@ function ProductsTab({ tabs }: { tabs: ReactNode }) {
             >
             {() => products.length === 0 ? (
                 <EmptyState
-                    icon={UtensilsCrossed}
+                    icon={RbUtensils}
                     title={categories.length === 0 ? 'Önce bir kategori oluştur' : 'Henüz yemek yok'}
                     description={categories.length === 0
                         ? 'Ana yemekler, içecekler gibi başlıklar. Ürünler bu başlıkların altında listelenir; sık kullanılanlardan tek tıkla başla ya da kendi başlığını yaz.'
@@ -748,7 +749,7 @@ function ProductsTab({ tabs }: { tabs: ReactNode }) {
                                         aria-label={`${product.name} ürününü düzenle`}
                                         className="text-muted-foreground"
                                     >
-                                        <Pencil className="size-3.5" aria-hidden="true" />
+                                        <RbPencil className="size-3.5" aria-hidden="true" />
                                     </Button>
                                 </div>
                             </div>

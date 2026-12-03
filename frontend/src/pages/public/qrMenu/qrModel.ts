@@ -1,7 +1,8 @@
 import {
-    Beef, Beer, CakeSlice, Coffee, Croissant, CupSoda, Drumstick, EggFried, Fish, Flame, IceCreamCone, Layers, Pizza, Salad,
-    Sandwich, Soup, UtensilsCrossed, Wheat, Wine, type LucideIcon,
+    Beef, Beer, CakeSlice, Croissant, CupSoda, Drumstick, EggFried, Fish, IceCreamCone, Pizza, Salad, Sandwich, Soup,
+    Wheat, Wine, type LucideIcon,
 } from 'lucide-react';
+import { RbCoffee, RbFlame, RbSetMenu, RbUtensils } from '@/components/icons';
 import type { PublicProduct, PublicSite } from '@/features/customerSite/types';
 import type { OnlineSetMenu } from '@/features/delivery/types';
 import { formatTime } from '@/lib/format';
@@ -203,7 +204,7 @@ export function parsePaidAt(paidAt: string | null | undefined): number | null {
 const ICON_RULES: [RegExp, LucideIcon][] = [
     [/corba/, Soup],
     [/kahvalt|yumurta|omlet|menemen/, EggFried],
-    [/izgara|mangal|ocakbas/, Flame],
+    [/izgara|mangal|ocakbas/, RbFlame],
     [/kebap|kebab|et yemek|kofte|biftek|steak|burger/, Beef],
     [/tavuk|kanat|pilic/, Drumstick],
     [/balik|deniz|fish/, Fish],
@@ -214,14 +215,14 @@ const ICON_RULES: [RegExp, LucideIcon][] = [
     [/makarna|pilav|manti|eriste/, Wheat],
     [/tatli|pasta|baklava|kunefe|dessert/, CakeSlice],
     [/dondurma/, IceCreamCone],
-    [/kahve|cay|sicak icecek|coffee/, Coffee],
+    [/kahve|cay|sicak icecek|coffee/, RbCoffee],
     [/bira|beer/, Beer],
     [/sarap|raki|alkol|kokteyl|wine/, Wine],
     [/icecek|soguk|mesrubat|limonata|meyve suyu|ayran|drink/, CupSoda],
 ];
 
 export function categoryIcon(category: { id: string; name: string }): LucideIcon {
-    if (category.id === SET_MENU_CATEGORY) return Layers;
+    if (category.id === SET_MENU_CATEGORY) return RbSetMenu;
     const name = fold(category.name);
-    return ICON_RULES.find(([pattern]) => pattern.test(name))?.[1] ?? UtensilsCrossed;
+    return ICON_RULES.find(([pattern]) => pattern.test(name))?.[1] ?? RbUtensils;
 }

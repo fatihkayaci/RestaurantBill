@@ -1,4 +1,5 @@
-import { Ban, CalendarClock, Circle, Users } from 'lucide-react';
+import { Ban, Circle } from 'lucide-react';
+import { RbCalendarClock, RbUsers } from '@/components/icons';
 import { formatCurrency, formatElapsed } from '@/lib/format';
 import type { LiveTable, TableKind } from './liveTables';
 
@@ -8,8 +9,8 @@ export const tableHref = (id: string) => `/admin/tables?table=${id}`;
 
 export const KIND_META: Record<TableKind, { label: string; icon: typeof Circle }> = {
     empty: { label: 'Boş', icon: Circle },
-    busy: { label: 'Dolu', icon: Users },
-    reserved: { label: 'Rezerve', icon: CalendarClock },
+    busy: { label: 'Dolu', icon: RbUsers },
+    reserved: { label: 'Rezerve', icon: RbCalendarClock },
     off: { label: 'Hizmet dışı', icon: Ban },
 };
 

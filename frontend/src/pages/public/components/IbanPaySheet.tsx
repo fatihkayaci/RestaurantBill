@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, Landmark, MessageCircle, Phone, X } from 'lucide-react';
+import { Check, Copy, X } from 'lucide-react';
+import { RbBank, RbMessageCircle, RbPhone } from '@/components/icons';
 import { copyText, receiptWhatsappUrl, telLink, type TableIbanPayment } from '@/features/customerSite/tableIbanPayment';
 import { formatPrice } from '@/lib/format';
 import { resolveTransferDescription } from '@/lib/iban';
@@ -93,7 +94,7 @@ export default function IbanPaySheet({ payment, tableName, amount, onClose }: Pr
                     {/* Hesap: IBAN (kopyala), hesap sahibi, banka. */}
                     <section aria-label="Hesap bilgileri" className="rounded-[20px] bg-[var(--site-bg)] p-4">
                         <p className="m-0 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.18em] text-[var(--site-sub)]">
-                            <Landmark className="h-3.5 w-3.5" aria-hidden="true" />IBAN
+                            <RbBank className="h-3.5 w-3.5" aria-hidden="true" />IBAN
                         </p>
                         <p ref={ibanRef} className="m-0 mt-1.5 select-all break-words font-mono text-body font-bold leading-snug min-[400px]:text-title min-[400px]:tracking-wide text-[var(--site-text)]">
                             {payment.ibanFormatted}
@@ -132,14 +133,14 @@ export default function IbanPaySheet({ payment, tableName, amount, onClose }: Pr
                         </p>
                         {whatsappUrl && (
                             <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className={cn(pillAccent, 'mt-3 h-12 w-full text-body')}>
-                                <MessageCircle className="h-4 w-4" aria-hidden="true" />Dekontu WhatsApp'tan gönder
+                                <RbMessageCircle className="h-4 w-4" aria-hidden="true" />Dekontu WhatsApp'tan gönder
                             </a>
                         )}
                         {payment.phone && (
                             <div className="mt-3 flex items-center justify-between gap-3">
                                 <span className="min-w-0 truncate text-body font-bold tabular-nums">{payment.phone}</span>
                                 <a href={telLink(payment.phone)} className="flex h-11 shrink-0 items-center gap-1.5 rounded-full border-2 border-[var(--site-border-strong)] px-4 text-body font-bold text-[var(--site-text)] no-underline hover:border-[var(--site-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)]">
-                                    <Phone className="h-4 w-4" aria-hidden="true" />Ara
+                                    <RbPhone className="h-4 w-4" aria-hidden="true" />Ara
                                 </a>
                             </div>
                         )}

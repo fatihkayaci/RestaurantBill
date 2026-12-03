@@ -332,6 +332,62 @@ html.theme-transition *::after {
   transition-timing-function: ease;
 }
 
+/* Sophram ikonları (components/icons, B stili çift ton): çizgi currentColor, altındaki dolgu katmanı (.icon-fill)
+   rengini --icon-fill, saydamlığını --icon-fill-opacity değişkeninden alır. Değişkenler miras kalır: bir kapsayıcıda
+   değiştirmek içindeki bütün ikonları etkiler. Durumlar: normal .3 · üzerine gelme .45 · aktif/seçili .6 · pasif .15
+   (pasifte ikonun tamamı %40). Lucide ikonlarının dolgu katmanı yok; bu kurallar onlara dokunmaz.
+   Renk --rb-gold'a bağlı: platform panelinde (html.platform-ui) kendiliğinden çivit olur. */
+:root {
+  --icon-fill: var(--rb-gold);
+  --icon-fill-opacity: 0.3;
+}
+/* Müşteri sayfaları (QR menü, paket sipariş, rezervasyon, restoran sitesi): kök stil --site-accent verir; dolgu
+   restoranın vurgu rengini alır, altın her temaya uymaz. */
+[style*="--site-accent:"] {
+  --icon-fill: var(--site-accent, var(--rb-gold));
+}
+.rb-icon .icon-fill {
+  transition: fill-opacity 150ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rb-icon .icon-fill { transition: none; }
+}
+/* Üzerine gelme: :where() ile özgüllük 0 kalır, aktif/seçili kuralı her zaman baskın gelir. */
+:where(a, button, summary, label, [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="link"]):hover {
+  --icon-fill-opacity: 0.45;
+}
+/* Aktif / seçili. Sol menü NavLink'leri etkin sayfada aria-current="page" alır (sınıf adı fonksiyonla verildiği için
+   "active" sınıfı eklenmez), bu yüzden menü için ayrı sınıf gerekmez. */
+[aria-current="page"],
+[aria-current="step"],
+[aria-pressed="true"],
+[aria-selected="true"],
+[data-state="active"],
+[data-state="on"] {
+  --icon-fill-opacity: 0.6;
+}
+/* Koyu yüzeylerde (sol menü, üst çubuk, .rb-on-dark) etkin öğenin çizgisi altındır (--rb-gold-text #C8A96E). Altın çizgi
+   altın dolgunun üstünde: .6'da çizgi/dolgu ayrımı ~1,9:1'e düşüyor, ikon tek leke gibi görünüyor. .45'te ~2,6:1,
+   normal .3'te ~3,3:1 (dolgu koyu zeminde #1C1510'a karışır). Etkin öğe zaten zemin ve renkle ayrıldığı için burada
+   .45'te kalınır. Açık temada text-rb-gold koyu kahve (#7A5A1E) olduğundan sorun yok; krem çizgi .6 dolgu üstünde ~3,9:1. */
+:is(.bg-sidebar, .rb-on-dark) :is([aria-current="page"], [aria-pressed="true"], [aria-selected="true"], [data-state="active"], [data-state="on"]) {
+  --icon-fill-opacity: 0.45;
+}
+/* Dolu düğme ve rozetler (altın / yeşil / kırmızı zemin): altın dolgu kendi zemininde kaybolur; dolgu yazı rengine döner. */
+[data-slot="button"]:is([data-variant="primary"], [data-variant="default"], [data-variant="success"], [data-variant="danger"]),
+:is(.bg-rb-gold, .bg-primary, .bg-rb-green-strong, .bg-rb-red) {
+  --icon-fill: currentColor;
+  --icon-fill-opacity: 0.2;
+}
+/* Gelir / gider ikonları her yerde durum renginde (rb-green / rb-red; koyu temada parlak tonları). */
+.rb-icon-income { --icon-fill: var(--rb-green); }
+.rb-icon-expense { --icon-fill: var(--rb-red); }
+/* Pasif: değişken ikonun kendisine yazılır; aradaki kapsayıcıların (dolu düğme, seçili sekme) değeri ezilemez. */
+:is(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])) .rb-icon {
+  --icon-fill-opacity: 0.15;
+  opacity: 0.4;
+}
+
 /* Sol menü (sidebar) nav scroll'u — ince, koyu temaya uygun */
 .sidebar-nav-scroll {
   scrollbar-width: thin;

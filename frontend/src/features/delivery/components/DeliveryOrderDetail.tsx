@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
-import { AlertTriangle, Ban, Banknote, CreditCard, Landmark, MapPin, Phone, Wallet, X, XCircle } from 'lucide-react';
+import { AlertTriangle, Ban, X, XCircle } from 'lucide-react';
+import { RbBank, RbBanknote, RbCreditCard, RbMapPin, RbPhone, RbWallet } from '@/components/icons';
 import { Modal, ModalTitle } from '@/components/ui/modal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -93,7 +94,7 @@ export default function DeliveryOrderDetail({ order, couriers, canBlockPhone, no
     const iban = order.paymentPreference === DoorPayment.Iban;
     // Gel al'da tercih yoksa müşteri restoranda öder; yöntem "Müşteri aldı"da seçilir.
     const atCounter = order.paymentPreference == null;
-    const PayIcon = atCounter ? Wallet : cash ? Banknote : iban ? Landmark : CreditCard;
+    const PayIcon = atCounter ? RbWallet : cash ? RbBanknote : iban ? RbBank : RbCreditCard;
     const column = boardColumnOf(order.status);
     const urgent = !!order.autoRejectAt && new Date(order.autoRejectAt).getTime() - now < 2 * 60_000;
     const hasLateness = !!deliveryLateness(order, now);
@@ -288,7 +289,7 @@ export default function DeliveryOrderDetail({ order, couriers, canBlockPhone, no
                         </p>
                         <a href={telUrl(order.customerPhone)}
                             className={cn('-ml-1 mt-0.5 inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-body font-semibold tabular-nums text-rb-gold hover:underline', FOCUS)}>
-                            <Phone className="size-4" aria-hidden="true" />{order.customerPhone}
+                            <RbPhone className="size-4" aria-hidden="true" />{order.customerPhone}
                         </a>
                         {isPickup ? (
                             <p className="flex min-h-11 items-center gap-2 text-body text-foreground">
@@ -297,7 +298,7 @@ export default function DeliveryOrderDetail({ order, couriers, canBlockPhone, no
                         ) : (
                         <a href={mapsUrl([order.address, order.zoneName].filter(Boolean).join(', '))} target="_blank" rel="noreferrer"
                             className={cn('-ml-1 flex min-h-11 items-start gap-2 rounded-lg px-1 py-1.5 text-body text-foreground hover:underline', FOCUS)}>
-                            <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                            <RbMapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                             <span className="min-w-0 break-words">
                                 {order.address}
                                 {order.addressDirections && <span className="mt-0.5 block text-muted-foreground">Tarif: {order.addressDirections}</span>}
@@ -438,7 +439,7 @@ export default function DeliveryOrderDetail({ order, couriers, canBlockPhone, no
                                 )}
                                 <div className="flex gap-1.5" role="radiogroup" aria-label="Ödeme şekli">
                                     {pickupMethods.map(m => {
-                                        const Icon = m === DoorPayment.Nakit ? Banknote : m === DoorPayment.Iban ? Landmark : CreditCard;
+                                        const Icon = m === DoorPayment.Nakit ? RbBanknote : m === DoorPayment.Iban ? RbBank : RbCreditCard;
                                         return (
                                             <button key={m} type="button" role="radio" aria-checked={pickupMethod === m} onClick={() => setPickupMethod(m)}
                                                 className={option(pickupMethod === m)}>

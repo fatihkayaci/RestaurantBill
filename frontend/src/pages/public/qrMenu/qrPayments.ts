@@ -1,4 +1,5 @@
-import { Landmark, type LucideIcon } from 'lucide-react';
+import { type LucideIcon } from 'lucide-react';
+import { RbBank } from '@/components/icons';
 
 // Hesabım'daki "Ödeme" bölümünün yöntemleri. Bölüm bu listeden çizilir; liste boşsa bölüm hiç görünmez.
 // Yeni yöntem (ör. online kart) eklemek için: aşağıdaki girdilere yeni bir alan ekleyip yöntem kullanılabilirken
@@ -23,7 +24,7 @@ export function buildPaymentMethods({ onIban }: QrPaymentOptions): QrPaymentMeth
     if (onIban) {
         methods.push({
             id: 'iban', title: 'IBAN ile öde', description: 'Havale / EFT ile ödeyin, dekontu garsona gösterin.',
-            icon: Landmark, onSelect: onIban,
+            icon: RbBank, onSelect: onIban,
         });
     }
     return methods;

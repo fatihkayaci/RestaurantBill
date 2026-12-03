@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
-import { Check, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Copy, Search, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Copy, X } from 'lucide-react';
+import { RbSearch } from '@/components/icons';
 import { copyText } from '../lib/clipboard';
 import { sectionFor } from '../lib/sections';
 import {
@@ -211,7 +212,7 @@ export function SearchInput({ value, onChange, placeholder, className }: {
 }) {
     return (
         <div className={cn('relative w-full sm:w-72', className)}>
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <RbSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <input
                 type="search"
                 aria-label={placeholder}

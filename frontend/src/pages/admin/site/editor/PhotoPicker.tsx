@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type DragEvent } from 'react';
-import { Camera, Check, ImageOff, Loader2, Search } from 'lucide-react';
+import { Camera, Check, ImageOff, Loader2 } from 'lucide-react';
+import { RbSearch } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Chip, SegmentedControl } from '@/components/ui/chip';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -54,7 +55,7 @@ export function StockGrid({ currentUrl, markLabel, actionHint, busy, onPick, lar
     return (
         <div className="flex flex-col gap-2.5">
             <label className="flex h-10 items-center gap-2 rounded-lg border border-input bg-field px-2.5 text-muted-foreground focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30">
-                <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <RbSearch className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="sr-only">Görsel ara</span>
                 <input type="search" value={query} autoFocus={autoFocus} onChange={e => { setQuery(e.target.value); setGroup(null); }} placeholder="Ara: avlu, mangal, çay…"
                     className="min-w-0 flex-1 border-0 bg-transparent text-base text-foreground outline-none md:text-body" />

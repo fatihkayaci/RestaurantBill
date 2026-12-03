@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
-import { Banknote, Check, Copy, CreditCard, Landmark, QrCode, type LucideIcon } from 'lucide-react';
+import { Check, Copy, type LucideIcon } from 'lucide-react';
+import { RbBank, RbBanknote, RbCreditCard, RbQrCode } from '@/components/icons';
 import { QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner';
 import type { BranchPaymentSettings } from '@/features/branches/api/paymentSettingsService';
@@ -10,10 +11,10 @@ import { resolveTransferDescription } from '@/lib/iban';
 import type { PaymentTone } from './paymentTone';
 
 const PAYMENT_METHODS: { key: PaymentMethod; label: string; icon: LucideIcon }[] = [
-    { key: 'nakit', label: 'Nakit', icon: Banknote },
-    { key: 'kart', label: 'Kart', icon: CreditCard },
-    { key: 'qr', label: 'QR', icon: QrCode },
-    { key: 'iban', label: 'IBAN', icon: Landmark },
+    { key: 'nakit', label: 'Nakit', icon: RbBanknote },
+    { key: 'kart', label: 'Kart', icon: RbCreditCard },
+    { key: 'qr', label: 'QR', icon: RbQrCode },
+    { key: 'iban', label: 'IBAN', icon: RbBank },
 ];
 
 interface MethodCardsProps {
@@ -128,7 +129,7 @@ export function CashPanel({ net, receivedInput, onReceivedChange, change, cashSh
     const received = parseMoney(receivedInput);
     const quick = cashQuickAmounts(net);
     return (
-        <PanelShell icon={Banknote} title="Nakit Ödeme" tone={tone}>
+        <PanelShell icon={RbBanknote} title="Nakit Ödeme" tone={tone}>
             <div className="space-y-1.5">
                 <label htmlFor="cash-received" className="block text-sm text-muted-foreground">{waiter ? 'Alınan para' : 'Alınan Para'} <span className="text-xs">· boşsa tam tutar</span></label>
                 <div className="relative">
@@ -189,16 +190,16 @@ export function CashPanel({ net, receivedInput, onReceivedChange, change, cashSh
 export function CardPanel({ net, tone = 'admin' }: { net: number; tone?: PaymentTone }) {
     if (tone === 'waiter') {
         return (
-            <PanelShell icon={CreditCard} title="Kart ile Ödeme" tone={tone}>
+            <PanelShell icon={RbCreditCard} title="Kart ile Ödeme" tone={tone}>
                 <p className="flex items-start gap-3 text-[15px] text-foreground">
-                    <CreditCard className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <RbCreditCard className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
                     <span>POS cihazından <strong className="tabular-nums">{formatPrice(net)} ₺</strong> çekin, onaylanınca alttaki butona basın.</span>
                 </p>
             </PanelShell>
         );
     }
     return (
-        <PanelShell icon={CreditCard} title="Kart ile Ödeme">
+        <PanelShell icon={RbCreditCard} title="Kart ile Ödeme">
             {amountBox(net)}
             <ol className="list-decimal space-y-1 pl-5 text-sm text-foreground marker:text-muted-foreground">
                 <li>Tutarı POS cihazından çekin.</li>
@@ -212,7 +213,7 @@ export function CardPanel({ net, tone = 'admin' }: { net: number; tone?: Payment
 /** QR: bağlı bir QR ödeme sağlayıcısı yok; ödeme kasiyer doğruladıktan sonra elle kaydedilir. */
 export function QrPanel({ net }: { net: number }) {
     return (
-        <PanelShell icon={QrCode} title="QR ile Ödeme">
+        <PanelShell icon={RbQrCode} title="QR ile Ödeme">
             {amountBox(net)}
             <p className="text-sm text-foreground">
                 Müşteri QR ile (banka uygulaması ya da POS cihazının QR'ı) ödedikten sonra ödemenin geldiğini kendi cihazınızda
@@ -271,7 +272,7 @@ export function IbanPanel({ net, settings, tableName, orderId, tone = 'admin' }:
         { label: 'Açıklama', value: reference, copy: [reference, 'Açıklama'] },
     ];
     return (
-        <PanelShell icon={Landmark} title="IBAN ile Ödeme" tone={tone}>
+        <PanelShell icon={RbBank} title="IBAN ile Ödeme" tone={tone}>
             <div className="flex flex-wrap items-start gap-4">
                 <div className="shrink-0 rounded-lg bg-white p-2">
                     <QRCodeSVG value={qrText} size={112} aria-label="IBAN bilgisi QR kodu: müşteri telefonla tarayıp kopyalayabilir" />

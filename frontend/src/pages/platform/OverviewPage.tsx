@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Bug, CalendarCheck2, CalendarClock, Gauge, GitBranch, HeartPulse, ShieldAlert, Store, StoreIcon, TriangleAlert } from 'lucide-react';
+import { Bug, GitBranch, HeartPulse, ShieldAlert, TriangleAlert } from 'lucide-react';
+import { RbCalendarCheck, RbCalendarClock, RbGauge, RbStore } from '@/components/icons';
 import { PageError, PageLoading } from '@/components/ui/page-state';
 import { platformService } from '@/features/platform/api/platformService';
 import CountBarChart from '@/features/platform/components/CountBarChart';
@@ -43,7 +44,7 @@ export default function PlatformOverviewPage() {
 
             <StatGroup>
                 <Stat
-                    icon={Store}
+                    icon={RbStore}
                     color="teal"
                     label="Müşteriler"
                     value={fmtNumber(companies.active)}
@@ -52,7 +53,7 @@ export default function PlatformOverviewPage() {
                 />
                 <Stat icon={GitBranch} color="indigo" label="Şubeler" value={fmtNumber(branches)} hint={`${fmtNumber(memberships.active)} aktif üyelik`} />
                 <Stat
-                    icon={CalendarClock}
+                    icon={RbCalendarClock}
                     color="amber"
                     label="7 günde biten"
                     tone={memberships.expiringIn7Days > 0 ? 'amber' : 'neutral'}
@@ -78,7 +79,7 @@ export default function PlatformOverviewPage() {
                     to="/platform/errors"
                 />
                 <Stat
-                    icon={Gauge}
+                    icon={RbGauge}
                     color="amber"
                     label="Yavaş istek"
                     tone={slowRequests.last24h > 0 ? 'amber' : 'green'}
@@ -130,9 +131,9 @@ export default function PlatformOverviewPage() {
             </div>
 
             <div className="grid gap-4 lg:grid-cols-2">
-                <Card title="Yakında biten üyelikler" icon={CalendarClock} tone="amber" bodyClassName="p-0">
+                <Card title="Yakında biten üyelikler" icon={RbCalendarClock} tone="amber" bodyClassName="p-0">
                     {data.expiringMemberships.length === 0 ? (
-                        <InlineEmpty icon={CalendarCheck2}>Önümüzdeki 7 günde biten üyelik yok.</InlineEmpty>
+                        <InlineEmpty icon={RbCalendarCheck}>Önümüzdeki 7 günde biten üyelik yok.</InlineEmpty>
                     ) : (
                         <ul className="divide-y divide-border">
                             {data.expiringMemberships.map(m => {
@@ -146,7 +147,7 @@ export default function PlatformOverviewPage() {
                                             <div className="min-w-0">
                                                 <p className="truncate text-sm font-medium text-foreground">{m.companyName}</p>
                                                 <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
-                                                    <StoreIcon className="h-3.5 w-3.5" aria-hidden="true" />{m.branchName}
+                                                    <RbStore className="h-3.5 w-3.5" aria-hidden="true" />{m.branchName}
                                                 </p>
                                             </div>
                                             <div className="flex shrink-0 items-center gap-3">

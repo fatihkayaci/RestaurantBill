@@ -1,4 +1,5 @@
-import { Check, UserMinus } from 'lucide-react';
+import { Check } from 'lucide-react';
+import { RbUserMinus } from '@/components/icons';
 import type { CourierCashSummary } from '@/features/courier/types';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -63,7 +64,7 @@ export default function CourierPicker({ couriers, selectedId, disabled, onPick }
                     onClick={() => onPick(null)}
                     className="h-11 border-dashed border-border text-label text-muted-foreground hover:text-rb-red"
                 >
-                    <UserMinus aria-hidden="true" />Atamayı kaldır
+                    <RbUserMinus aria-hidden="true" />Atamayı kaldır
                 </Button>
             )}
         </div>

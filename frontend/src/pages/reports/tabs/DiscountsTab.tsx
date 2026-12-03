@@ -1,4 +1,5 @@
-import { Percent, TrendingDown, FileText } from 'lucide-react';
+import { TrendingDown, FileText } from 'lucide-react';
+import { RbPercent } from '@/components/icons';
 import type { DiscountReport } from '@/features/reports/types';
 import { formatCurrency, formatDateTime } from '@/lib/format';
 import { StatCard } from '@/components/ui/card';
@@ -26,7 +27,7 @@ export default function DiscountsTab({ data }: Props) {
                     label="Ciroya oranı"
                     value={`%${data.discountToRevenuePercent}`}
                     hint={`Brüt ciro ${formatCurrency(data.grossRevenue)}`}
-                    icon={Percent}
+                    icon={RbPercent}
                     tone="warning"
                 />
                 <StatCard

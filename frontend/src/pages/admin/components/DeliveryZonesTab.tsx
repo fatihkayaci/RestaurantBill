@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { ArrowDown, ArrowUp, ChevronRight, Plus, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronRight, X } from 'lucide-react';
+import { RbPlus, RbTrash } from '@/components/icons';
 import {
     AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
@@ -327,7 +328,7 @@ export default function DeliveryZonesTab({ onDirtyChange }: Props) {
                                 <DataTableCell className="py-1.5 text-right">
                                     <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(row)} disabled={busyId === row.id || saving} aria-label={`${row.name} sil`}
                                         className="text-muted-foreground hover:bg-rb-red-bg hover:text-rb-red">
-                                        <Trash2 aria-hidden="true" />
+                                        <RbTrash aria-hidden="true" />
                                     </Button>
                                 </DataTableCell>
                             </DataTableRow>
@@ -369,7 +370,7 @@ export default function DeliveryZonesTab({ onDirtyChange }: Props) {
                             <tr className="border-t border-border">
                                 <td colSpan={7} className="px-3 py-1">
                                     <Button variant="link" onClick={() => setNewRowOpen(true)} className="min-h-10 px-2 text-body font-semibold">
-                                        <Plus aria-hidden="true" />Mahalle ekle
+                                        <RbPlus aria-hidden="true" />Mahalle ekle
                                     </Button>
                                 </td>
                             </tr>
@@ -404,7 +405,7 @@ export default function DeliveryZonesTab({ onDirtyChange }: Props) {
                     );
                 })}
                 <Button variant="secondary" size="touch" onClick={openCreateSheet} className="border-dashed text-muted-foreground hover:text-foreground">
-                    <Plus aria-hidden="true" />Mahalle ekle
+                    <RbPlus aria-hidden="true" />Mahalle ekle
                 </Button>
             </div>
 
@@ -491,7 +492,7 @@ export default function DeliveryZonesTab({ onDirtyChange }: Props) {
                                 {sheet.mode === 'edit' && sheetRow && (
                                     <Button variant="destructive" size="touch" onClick={() => { setDeleteTarget(sheetRow); setSheet(null); }} aria-label="Bölgeyi sil"
                                         className="w-12 px-0">
-                                        <Trash2 aria-hidden="true" />
+                                        <RbTrash aria-hidden="true" />
                                     </Button>
                                 )}
                                 <Button variant="primary" size="touch" onClick={() => void confirmSheet()} loading={adding} className="flex-1">

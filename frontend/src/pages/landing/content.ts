@@ -1,20 +1,6 @@
 import type { LucideIcon } from "lucide-react";
-import {
-    Building2,
-    CalendarClock,
-    ChartColumn,
-    ChefHat,
-    Crown,
-    HandPlatter,
-    History,
-    LayoutDashboard,
-    MonitorSmartphone,
-    QrCode,
-    Radio,
-    ShieldCheck,
-    Wallet,
-    Zap,
-} from "lucide-react";
+import { ChartColumn, Crown, LayoutDashboard, MonitorSmartphone, Radio, ShieldCheck, Zap } from "lucide-react";
+import { RbCalendarClock, RbCashRegister, RbChefHat, RbHistory, RbQrCode, RbStore, RbWaiter } from "@/components/icons";
 
 // Sayfadaki her iddia üründe karşılığı olan bir özelliğe dayanır; yeni madde eklerken bunu koru.
 
@@ -41,15 +27,15 @@ export const NAV_LINKS = [
 export const HIGHLIGHTS: { icon: LucideIcon; title: string; desc: string }[] = [
     { icon: Zap, title: "Gerçek zamanlı", desc: "Sipariş, mutfak ve kasa aynı anda güncellenir" },
     { icon: MonitorSmartphone, title: "Kurulum yok", desc: "Tablet, telefon veya bilgisayarda tarayıcıdan açılır" },
-    { icon: Building2, title: "Çok şubeli", desc: "Tüm şubelerinizi tek hesaptan yönetin" },
+    { icon: RbStore, title: "Çok şubeli", desc: "Tüm şubelerinizi tek hesaptan yönetin" },
     { icon: ShieldCheck, title: "Rol bazlı erişim", desc: "Herkes yalnızca kendi ekranını görür" },
 ];
 
 export const FLOW_STEPS: { icon: LucideIcon; tone: Tone; who: string; title: string; desc: string }[] = [
-    { icon: HandPlatter, tone: "accent", who: "Garson", title: "Siparişi alır", desc: "Masayı seçer, menüden ürünleri ve notları ekleyip gönderir." },
-    { icon: ChefHat, tone: "amber", who: "Mutfak", title: "Anında görür", desc: "Sipariş mutfak ekranına sırasıyla düşer; ürünler hazırlandıkça işaretlenir." },
+    { icon: RbWaiter, tone: "accent", who: "Garson", title: "Siparişi alır", desc: "Masayı seçer, menüden ürünleri ve notları ekleyip gönderir." },
+    { icon: RbChefHat, tone: "amber", who: "Mutfak", title: "Anında görür", desc: "Sipariş mutfak ekranına sırasıyla düşer; ürünler hazırlandıkça işaretlenir." },
     { icon: Radio, tone: "green", who: "Garson", title: "Hazır bildirimi alır", desc: "Ürün hazır olduğunda masa ekranında görünür, servis edilir." },
-    { icon: Wallet, tone: "purple", who: "Kasiyer", title: "Hesabı kapatır", desc: "Nakit, kart veya QR ile tahsil eder; masa otomatik boşalır." },
+    { icon: RbCashRegister, tone: "purple", who: "Kasiyer", title: "Hesabı kapatır", desc: "Nakit, kart veya QR ile tahsil eder; masa otomatik boşalır." },
 ];
 
 export const FEATURES: { icon: LucideIcon; tone: Tone; title: string; desc: string; points: string[] }[] = [
@@ -59,17 +45,17 @@ export const FEATURES: { icon: LucideIcon; tone: Tone; title: string; desc: stri
         points: ["Boş / dolu / rezerve durumları", "Rezervasyon kaydı", "Masa taşıma, birleştirme, değiştirme"],
     },
     {
-        icon: ChefHat, tone: "amber", title: "Mutfak ekranı",
+        icon: RbChefHat, tone: "amber", title: "Mutfak ekranı",
         desc: "Siparişler kâğıda gerek kalmadan, sırasıyla mutfağa ulaşır.",
         points: ["Siparişler geliş sırasıyla", "Ürün bazlı hazır işaretleme", "30 dk'yı geçen siparişlerde uyarı"],
     },
     {
-        icon: Wallet, tone: "green", title: "Kasa & ödeme",
+        icon: RbCashRegister, tone: "green", title: "Kasa & ödeme",
         desc: "Hesabı hızlı ve hatasız kapatın.",
         points: ["Nakit, kart ve QR ödeme", "Ürün bazlı bölünmüş ödeme", "Yüzde veya tutar iskonto"],
     },
     {
-        icon: CalendarClock, tone: "purple", title: "Vardiya & gün sonu",
+        icon: RbCalendarClock, tone: "purple", title: "Vardiya & gün sonu",
         desc: "Kasanın her kuruşu kayıt altında.",
         points: ["Gün başlatma ve kapanış sayımı", "Sayım farkı onay / red akışı", "Şube saatine göre otomatik gün sonu"],
     },
@@ -79,17 +65,17 @@ export const FEATURES: { icon: LucideIcon; tone: Tone; title: string; desc: stri
         points: ["Satış, ürün ve personel raporları", "İskonto ve KDV raporları", "Vardiya bazlı kasa özeti"],
     },
     {
-        icon: Building2, tone: "orange", title: "Çok şubeli yapı",
+        icon: RbStore, tone: "orange", title: "Çok şubeli yapı",
         desc: "Her şube kendi menüsü, masaları, personeli ve kasalarıyla ayrı çalışır.",
         points: ["Şube bazlı admin atama", "Tüm şubeleri tek panelden izleme", "Şubeler arası veri izolasyonu"],
     },
     {
-        icon: History, tone: "accent", title: "Denetim kaydı",
+        icon: RbHistory, tone: "accent", title: "Denetim kaydı",
         desc: "Kim, ne zaman, ne yaptı — hepsi kayıtlı.",
         points: ["Ödeme, iptal ve iskonto kayıtları", "Personel ve ürün değişiklikleri", "Kişi, tarih ve kategoriye göre filtre"],
     },
     {
-        icon: QrCode, tone: "green", title: "Size özel adres",
+        icon: RbQrCode, tone: "green", title: "Size özel adres",
         desc: "Ekibiniz restoranınıza ait adresten giriş yapar.",
         points: ["restoraniniz.sophram.com", "Personel girişi için QR kod", "Restoran adı ve marka ayarları"],
     },
@@ -112,19 +98,19 @@ export type Role = {
 
 export const ROLES: Role[] = [
     {
-        key: "waiter", icon: HandPlatter, tone: "accent", name: "Garson",
+        key: "waiter", icon: RbWaiter, tone: "accent", name: "Garson",
         tagline: "Masada, cebinde.",
         desc: "Telefon veya tabletten masaları görür, siparişi alır ve mutfağa gönderir.",
         points: ["Masa durumu ve açık hesap tutarı", "Kategori filtreli hızlı menü", "Ürün notu ve adet düzenleme", "Hazır ürünleri servis etme", "Rezervasyon kaydı"],
     },
     {
-        key: "kitchen", icon: ChefHat, tone: "amber", name: "Mutfak",
+        key: "kitchen", icon: RbChefHat, tone: "amber", name: "Mutfak",
         tagline: "Kâğıt fiş yok.",
         desc: "Gelen siparişleri sırasıyla görür, hazırlanan ürünleri işaretler; garson anında haberdar olur.",
         points: ["Bekleyen siparişler tek ekranda", "Ürün bazlı veya toplu hazır işaretleme", "Kategoriye göre filtre (ör. sadece içecekler)", "Bekleme süresi ve gecikme vurgusu", "Masa, sipariş notu ve siparişi alan kişi"],
     },
     {
-        key: "cashier", icon: Wallet, tone: "green", name: "Kasiyer",
+        key: "cashier", icon: RbCashRegister, tone: "green", name: "Kasiyer",
         tagline: "Hesap saniyeler içinde.",
         desc: "Açık hesapları görür, ödemeyi alır ve kasasını yönetir.",
         points: ["Nakit / kart / QR ödeme", "Ürün bazlı bölünmüş ödeme", "İskonto ve not", "Masa taşıma ve birleştirme", "Gün başlatma ve kapanış sayımı"],

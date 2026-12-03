@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Banknote, Check, CheckCircle2, ChevronDown, Clock, CreditCard, Landmark } from 'lucide-react';
+import { Check, CheckCircle2, ChevronDown } from 'lucide-react';
+import { RbBank, RbBanknote, RbClock, RbCreditCard } from '@/components/icons';
 import { courierCashService } from '@/features/courier/api/courierService';
 import { DoorPayment, doorPaymentWord, type CourierCashSummary, type CourierHandoverHistory } from '@/features/courier/types';
 import { useActiveShift } from '@/features/cashier/context/activeShiftStore';
@@ -455,16 +456,16 @@ function HandoverForm({ courier, cashRegisterId: ownRegisterId, cashRegisterName
                                     </span>
                                     {order.isFromPreviousDay && (
                                         <Badge variant="danger" className="mt-0.5">
-                                            <Clock aria-hidden="true" />Önceki gün
+                                            <RbClock aria-hidden="true" />Önceki gün
                                         </Badge>
                                     )}
                                 </span>
                                 <span className="flex shrink-0 items-center gap-1.5">
                                     {order.collectedMethod === DoorPayment.Nakit
-                                        ? <Banknote className="h-4 w-4 text-rb-green" aria-hidden="true" />
+                                        ? <RbBanknote className="h-4 w-4 text-rb-green" aria-hidden="true" />
                                         : order.collectedMethod === DoorPayment.Iban
-                                            ? <Landmark className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                                            : <CreditCard className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
+                                            ? <RbBank className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                                            : <RbCreditCard className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
                                     <span className="font-serif text-body font-bold tabular-nums text-foreground">{formatAmount(order.collectedAmount)} ₺</span>
                                 </span>
                             </button>

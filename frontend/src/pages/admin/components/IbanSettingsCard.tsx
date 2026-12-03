@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Landmark } from 'lucide-react';
+import { RbBank } from '@/components/icons';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { cardVariants } from '@/components/ui/card';
@@ -185,7 +185,7 @@ export default function IbanSettingsCard() {
         <form onSubmit={handleSubmit} className={cardVariants({ padding: 'lg' })} noValidate>
             <div>
                 <div className="mb-1 flex items-center gap-1.5">
-                    <Landmark className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                    <RbBank className="size-3.5 text-muted-foreground" aria-hidden="true" />
                     <h2 className={subHeading}>IBAN ile ödeme</h2>
                 </div>
                 <p className="text-label text-muted-foreground">

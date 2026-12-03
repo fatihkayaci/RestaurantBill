@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, SlidersHorizontal } from 'lucide-react';
+import { RbPlus, RbSliders } from '@/components/icons';
 import { toast } from 'sonner';
 import { statsService } from '@/features/stats/api/statsService';
 import type { DashboardCardId, DashboardStats } from '@/features/stats/types';
@@ -105,7 +105,7 @@ export default function OverViewPage() {
                         disabled={!cards}
                         extra={
                             <Button variant="secondary" size="lg" onClick={() => setCustomizeOpen(true)}>
-                                <SlidersHorizontal aria-hidden="true" />
+                                <RbSliders aria-hidden="true" />
                                 Kart ekle / gizle
                             </Button>
                         }
@@ -146,7 +146,7 @@ export default function OverViewPage() {
                                 onClick={() => setCustomizeOpen(true)}
                                 className="flex min-h-40 flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-border text-muted-foreground transition-colors outline-none hover:border-rb-gold/60 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 md:col-span-2 lg:col-span-3"
                             >
-                                <Plus className="size-6" aria-hidden="true" />
+                                <RbPlus className="size-6" aria-hidden="true" />
                                 <span className="text-body font-semibold text-foreground">{hiddenCount > 0 ? 'Kart ekle' : 'Paneli düzenle'}</span>
                                 <span className="text-xs">
                                     {hiddenCount > 0 ? `${hiddenCount} kart eklenebilir` : 'Kartların sırasını değiştirin ya da gizleyin'}

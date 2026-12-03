@@ -1,7 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { isAxiosError } from 'axios';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, CalendarPlus, Check, CircleAlert, Phone } from 'lucide-react';
+import { ArrowRight, Check, CircleAlert } from 'lucide-react';
+import { RbCalendarPlus, RbPhone } from '@/components/icons';
 import { publicService } from '@/features/customerSite/api/publicService';
 import {
     RESERVATION_CODE_LENGTH, compactReservationCode, formatReservationCodeInput, formatTurkishPhoneInput,
@@ -175,7 +176,7 @@ export default function ReservationLookupPage() {
                                 <p className="m-0 flex flex-wrap items-center gap-x-1.5 text-label">
                                     Kodunuzu bulamadınız mı?
                                     <a href={telHref(site.phone)} className="inline-flex min-h-11 items-center gap-1.5 rounded-sm font-extrabold text-[var(--site-on-terracotta)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-on-terracotta)]">
-                                        <Phone className="h-3.5 w-3.5" aria-hidden="true" />Bizi arayın · <span className="tabular-nums">{site.phone}</span>
+                                        <RbPhone className="h-3.5 w-3.5" aria-hidden="true" />Bizi arayın · <span className="tabular-nums">{site.phone}</span>
                                     </a>
                                 </p>
                             )}
@@ -192,7 +193,7 @@ export default function ReservationLookupPage() {
                             <Link to={RESERVATION_PATH}
                                 className="mt-auto flex min-h-[54px] items-center justify-between gap-3 rounded-full bg-[var(--site-bg)] py-2 pl-5 pr-2 text-[var(--site-text)] no-underline transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-text)]">
                                 <span className="text-body">Rezervasyonunuz yok mu? <span className="font-extrabold">Masa ayırtın</span></span>
-                                <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--site-paper)] text-[var(--site-on-paper)]"><CalendarPlus className="h-4 w-4" /></span>
+                                <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--site-paper)] text-[var(--site-on-paper)]"><RbCalendarPlus className="h-4 w-4" /></span>
                             </Link>
                         )}
                     </section>

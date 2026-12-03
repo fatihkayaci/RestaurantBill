@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Clock, Phone, Search } from 'lucide-react';
+import { RbClock, RbPhone, RbSearch } from '@/components/icons';
 import { foldSearch, listNames, zoneFacts } from '@/features/delivery/deliveryText';
 import type { DeliveryZone } from '@/features/delivery/types';
 import { formatPrice } from '@/lib/format';
@@ -29,7 +29,7 @@ function ZonePicker({ zones, selectedId, phone, onSelect, onBrowse, onClose }: {
             <div className="pb-3 pt-1">
                 <label htmlFor="mahalle-ara" className="sr-only">Mahallenizi arayın</label>
                 <div className="relative">
-                    <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--site-sub)]" aria-hidden="true" />
+                    <RbSearch className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--site-sub)]" aria-hidden="true" />
                     <input id="mahalle-ara" value={query} onChange={e => setQuery(e.target.value)} placeholder="Mahallenizi arayın"
                         autoComplete="off" enterKeyHint="search"
                         className="h-12 w-full rounded-xl border border-[var(--site-border-strong)] bg-[var(--site-bg)] pl-10 pr-3 text-body focus:outline-none focus:ring-2 focus:ring-[var(--site-accent)]" />
@@ -81,7 +81,7 @@ function ZonePicker({ zones, selectedId, phone, onSelect, onBrowse, onClose }: {
                     {phone && (
                         <a href={telHref(phone)}
                             className="flex h-12 items-center justify-center gap-2 rounded-full bg-[var(--site-paper)] text-body font-semibold text-[var(--site-on-paper)] no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
-                            <Phone className="h-4 w-4" aria-hidden="true" />{phone}
+                            <RbPhone className="h-4 w-4" aria-hidden="true" />{phone}
                         </a>
                     )}
                     <button type="button" onClick={onBrowse}
@@ -138,7 +138,7 @@ export function CartTotals({ subtotal, fee, total, zoneName, pickup = false, min
             )}
             {closedLabel ? (
                 <div role="status" className="flex min-h-[60px] w-full items-center justify-center gap-2 rounded-full border border-dashed border-[var(--site-border-strong)] px-4 text-center text-body font-semibold">
-                    <Clock className="h-4 w-4 shrink-0 text-[var(--site-sub)]" aria-hidden="true" />{closedLabel}
+                    <RbClock className="h-4 w-4 shrink-0 text-[var(--site-sub)]" aria-hidden="true" />{closedLabel}
                 </div>
             ) : (
                 <button type="button" disabled={!canCheckout} onClick={onCheckout}

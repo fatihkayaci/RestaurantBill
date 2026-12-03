@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Check, MessageSquareText, Trash2 } from 'lucide-react';
+import { Check } from 'lucide-react';
+import { RbMessage, RbTrash } from '@/components/icons';
 import { contactMessageService } from '@/features/contactMessages/api/contactMessageService';
 import { ContactMessageType, contactMessageTypeLabel, type ContactMessage } from '@/features/contactMessages/types';
 import { branchService } from '@/features/branches/api/branchService';
@@ -127,7 +128,7 @@ export default function ContactMessagesPage() {
                 isEmpty={items !== null && items.length === 0}
                 empty={
                     <EmptyState
-                        icon={MessageSquareText}
+                        icon={RbMessage}
                         title={filter === 'unread' ? 'Okunmamış mesaj yok' : 'Henüz mesaj yok'}
                         description="Ziyaretçiler sitenizin İletişim sayfasından öneri ve şikâyet bırakabilir."
                     />
@@ -172,7 +173,7 @@ export default function ContactMessagesPage() {
                                                 disabled={busyId === item.id}
                                                 aria-label={`${item.name} kişisinin mesajını sil`}
                                             >
-                                                <Trash2 aria-hidden="true" />Sil
+                                                <RbTrash aria-hidden="true" />Sil
                                             </Button>
                                         </div>
                                     </Card>

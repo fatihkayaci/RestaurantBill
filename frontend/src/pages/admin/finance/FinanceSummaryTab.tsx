@@ -1,4 +1,5 @@
-import { Scale, TrendingDown, TrendingUp } from 'lucide-react';
+import { Scale } from 'lucide-react';
+import { RbExpense, RbIncome } from '@/components/icons';
 import { Card, StatCard } from '@/components/ui/card';
 import { QueryState } from '@/components/ui/query-state';
 import { Skeleton, SkeletonCards } from '@/components/ui/skeleton';
@@ -65,10 +66,10 @@ export default function FinanceSummaryTab({ report, load }: Props) {
                             label="Toplam gelir"
                             value={money(report.totalIncome)}
                             hint={`Satış ${money(report.salesRevenue)} + diğer ${money(report.otherIncome)}`}
-                            icon={TrendingUp}
+                            icon={RbIncome}
                             tone="success"
                         />
-                        <StatCard label="Toplam gider" value={money(report.totalExpense)} hint={`${report.expenseCount} kayıt`} icon={TrendingDown} tone="danger" />
+                        <StatCard label="Toplam gider" value={money(report.totalExpense)} hint={`${report.expenseCount} kayıt`} icon={RbExpense} tone="danger" />
                         <StatCard
                             label="Net"
                             value={<span className={report.net < 0 ? 'text-rb-red' : undefined}>{report.net < 0 ? '−' : ''}{money(Math.abs(report.net))}</span>}

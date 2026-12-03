@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Clock, Minus, Plus } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
+import { RbClock } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { ImageSlot } from '../../SiteChrome';
 import { formatSitePrice } from '../../siteTheme';
@@ -83,7 +84,7 @@ function BahceItemCard({ item, restaurant }: { item: BahceItem; restaurant: stri
                 {soldOut ? (
                     <p className="m-0 text-[13px] font-bold text-[var(--site-sub)]">Bugünlük bitti</p>
                 ) : prep ? (
-                    <p className="m-0 flex items-center gap-1 text-[13px] text-[var(--site-sub)]"><Clock className="h-3.5 w-3.5" aria-hidden="true" />~{prep} dk<span className="sr-only"> hazırlanma süresi</span></p>
+                    <p className="m-0 flex items-center gap-1 text-[13px] text-[var(--site-sub)]"><RbClock className="h-3.5 w-3.5" aria-hidden="true" />~{prep} dk<span className="sr-only"> hazırlanma süresi</span></p>
                 ) : null}
                 <div className="mt-1 flex min-h-11 items-center justify-between gap-2">
                     <span className={cn('whitespace-nowrap text-[17px] font-extrabold tabular-nums', soldOut ? 'text-[var(--site-sub)] line-through decoration-1' : 'text-[var(--site-accent-text)]')}>

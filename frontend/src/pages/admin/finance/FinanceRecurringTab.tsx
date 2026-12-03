@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { CalendarClock, Pencil, Plus, Repeat, Trash2 } from 'lucide-react';
+import { Repeat } from 'lucide-react';
+import { RbCalendarClock, RbPencil, RbPlus, RbTrash } from '@/components/icons';
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -77,7 +78,7 @@ export default function FinanceRecurringTab({ items, load, pending, today, onAdd
             {pending.length > 0 && (
                 <Card padding="lg" className="border-rb-amber/40" role="region" aria-labelledby="finance-recurring-pending-title">
                     <div className="flex items-center gap-2">
-                        <CalendarClock className="size-5 shrink-0 text-rb-amber" aria-hidden="true" />
+                        <RbCalendarClock className="size-5 shrink-0 text-rb-amber" aria-hidden="true" />
                         <h2 id="finance-recurring-pending-title" className="text-title font-semibold text-foreground">Onayınızı bekleyen {pending.length} vade</h2>
                     </div>
                     <ul className="divide-y divide-border">
@@ -113,7 +114,7 @@ export default function FinanceRecurringTab({ items, load, pending, today, onAdd
                         <p className="text-label text-muted-foreground">Sabit: vadesinde kendiliğinden yazılır · Değişken: vadesinde onayınıza düşer.</p>
                     </div>
                     <Button variant="secondary" onClick={onAdd}>
-                        <Plus aria-hidden="true" />Tekrarlayan ekle
+                        <RbPlus aria-hidden="true" />Tekrarlayan ekle
                     </Button>
                 </div>
 
@@ -175,12 +176,12 @@ export default function FinanceRecurringTab({ items, load, pending, today, onAdd
                                             <Button variant="ghost" size="icon" className="text-muted-foreground"
                                                 aria-label={`${recurringLabel(item)} kalemini düzenle`}
                                                 onClick={() => onEdit(item)}>
-                                                <Pencil aria-hidden="true" />
+                                                <RbPencil aria-hidden="true" />
                                             </Button>
                                             <Button variant="ghost" size="icon" className="text-muted-foreground hover:bg-rb-red-bg hover:text-rb-red"
                                                 aria-label={`${recurringLabel(item)} kalemini sil`}
                                                 onClick={() => setDeleteTarget(item)}>
-                                                <Trash2 aria-hidden="true" />
+                                                <RbTrash aria-hidden="true" />
                                             </Button>
                                         </div>
                                     </li>

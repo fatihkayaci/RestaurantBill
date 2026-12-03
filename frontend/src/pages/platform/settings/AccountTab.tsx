@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
-import { KeyRound, LockKeyhole, UserRound } from 'lucide-react';
+import { KeyRound, LockKeyhole } from 'lucide-react';
+import { RbUser } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { getApiErrorMessage } from '@/lib/apiError';
@@ -18,7 +19,7 @@ export default function AccountTab() {
 
     return (
         <div className="grid gap-4 lg:grid-cols-2">
-            <Card title="Hesap bilgileri" icon={UserRound} tone="indigo" bodyClassName="py-2">
+            <Card title="Hesap bilgileri" icon={RbUser} tone="indigo" bodyClassName="py-2">
                 <dl className="divide-y divide-border">
                     <InfoRow label="Ad">{admin?.name ?? '—'}</InfoRow>
                     <InfoRow label="E-posta">{admin?.email ?? '—'}</InfoRow>

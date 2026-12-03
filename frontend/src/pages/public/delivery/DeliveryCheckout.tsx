@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { isAxiosError } from 'axios';
-import { Banknote, Clock, CreditCard, Landmark, MapPin } from 'lucide-react';
+import { RbBank, RbBanknote, RbClock, RbCreditCard, RbMapPin } from '@/components/icons';
 import { publicDeliveryService } from '@/features/delivery/api/publicDeliveryService';
 import { formatPhoneInput, isCompletePhone, toCartInput, type DeliveryCartLine } from '@/features/delivery/deliveryCart';
 import {
@@ -202,12 +202,12 @@ export default function DeliveryCheckout({ data, zone, pickup = false, lines, qu
                         <p><span className="font-semibold">Gel al</span> · {data.branchName} · teslimat ücreti yok</p>
                         {data.pickupAddress && (
                             <p className="mt-1 flex items-start gap-1.5 text-[var(--site-sub)]">
-                                <MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{data.pickupAddress}
+                                <RbMapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{data.pickupAddress}
                             </p>
                         )}
                         {(quote.estimatedMinutes || data.pickupEtaMinutes) ? (
                             <p className="mt-1 flex items-center gap-1.5 text-[var(--site-sub)]">
-                                <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />Onaydan sonra yaklaşık {quote.estimatedMinutes || data.pickupEtaMinutes} dk'da hazır
+                                <RbClock className="h-4 w-4 shrink-0" aria-hidden="true" />Onaydan sonra yaklaşık {quote.estimatedMinutes || data.pickupEtaMinutes} dk'da hazır
                             </p>
                         ) : null}
                     </div>
@@ -311,7 +311,7 @@ export default function DeliveryCheckout({ data, zone, pickup = false, lines, qu
                                     byIban ? 'border-[var(--site-paper)] bg-[var(--site-paper)] text-[var(--site-on-paper)]' : 'border-[var(--site-border-strong)]',
                                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]')}
                             >
-                                <Landmark className="h-5 w-5 shrink-0" aria-hidden="true" />
+                                <RbBank className="h-5 w-5 shrink-0" aria-hidden="true" />
                                 <span className="min-w-0 flex-1">
                                     <span className="block text-body font-semibold">IBAN ile önceden öde</span>
                                     <span className={cn('block text-xs', byIban ? 'opacity-80' : 'text-[var(--site-sub)]')}>
@@ -335,7 +335,7 @@ export default function DeliveryCheckout({ data, zone, pickup = false, lines, qu
                     <div role="radiogroup" aria-label="Ödeme yöntemi" className="mt-1.5 grid grid-cols-2 gap-2">
                         {methods.map((method, index) => {
                             const checked = payment === method;
-                            const Icon = method === DoorPayment.Nakit ? Banknote : method === DoorPayment.Iban ? Landmark : CreditCard;
+                            const Icon = method === DoorPayment.Nakit ? RbBanknote : method === DoorPayment.Iban ? RbBank : RbCreditCard;
                             const label = method === DoorPayment.Nakit ? 'Kapıda nakit' : method === DoorPayment.Iban ? 'IBAN ile öde' : 'Kapıda kart';
                             return (
                                 <button

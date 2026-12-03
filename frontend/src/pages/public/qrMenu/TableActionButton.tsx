@@ -1,4 +1,5 @@
-import { BellRing, Check, ReceiptText } from 'lucide-react';
+import { Check } from 'lucide-react';
+import { RbReceipt, RbServiceBell } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { formatClock } from '../useTableAction';
 import { isWaiting, type TableAction } from './tableAction';
@@ -23,7 +24,7 @@ export function WaiterCallButton({ action, variant = 'primary', className }: {
                 className={cn(variant === 'primary' ? primaryButton : outlineButton, 'w-full',
                     waiting && 'border-[var(--site-ok-line)] bg-[var(--site-ok-bg)] text-[var(--site-ok)] shadow-none disabled:opacity-100')}>
                 {waiting ? <Check className="h-5 w-5" strokeWidth={2.75} aria-hidden="true" />
-                    : <BellRing className={cn('h-5 w-5', countdown != null && 'motion-safe:animate-pulse')} aria-hidden="true" />}
+                    : <RbServiceBell className={cn('h-5 w-5', countdown != null && 'motion-safe:animate-pulse')} aria-hidden="true" />}
                 <span role="status" aria-hidden={countdown != null || undefined}>
                     {countdown != null ? <>Çağrılıyor… <span className="tabular-nums">{countdown}</span></>
                         : state.status === 'sending' ? 'Çağrılıyor…'
@@ -57,7 +58,7 @@ export function BillRequestButton({ action, variant = 'primary', compact = false
             <button type="button" onClick={() => void action.trigger()} disabled={state.status === 'sending' || waiting}
                 className={cn(variant === 'primary' ? primaryButton : outlineButton, 'w-full', compact && 'min-h-14 gap-1.5 px-2.5',
                     waiting && 'border-[var(--site-ok-line)] bg-[var(--site-ok-bg)] text-[var(--site-ok)] shadow-none disabled:opacity-100')}>
-                {waiting ? <Check className={compact ? 'h-4 w-4 shrink-0' : 'h-5 w-5'} strokeWidth={2.75} aria-hidden="true" /> : <ReceiptText className="h-5 w-5 shrink-0" aria-hidden="true" />}
+                {waiting ? <Check className={compact ? 'h-4 w-4 shrink-0' : 'h-5 w-5'} strokeWidth={2.75} aria-hidden="true" /> : <RbReceipt className="h-5 w-5 shrink-0" aria-hidden="true" />}
                 <span role="status" className={cn(compact && waiting && 'flex flex-col items-start text-left leading-tight')}>
                     {state.status === 'sending' ? 'İsteniyor…'
                         : waiting && compact ? <>{repeat ? 'Az önce istendi' : 'Hesap istendi'}<span className="text-xs font-semibold tabular-nums">{formatClock(remainingSeconds)} sonra tekrar</span></>

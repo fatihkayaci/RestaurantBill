@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, Check, ExternalLink, ImagePlus, Images, Loader2, RotateCcw, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ExternalLink, ImagePlus, Images, Loader2, RotateCcw } from 'lucide-react';
+import { RbTrash } from '@/components/icons';
 import { siteEditorService, type SiteDraftTexts } from '@/features/customerSite/api/siteEditorService';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -81,7 +82,7 @@ export function PhotoMenu({ ctx, target, onDone }: { ctx: EditorCtx; target: Sit
                 {p.hasOwn && p.remove && (
                     <Button variant="ghost" size="lg" disabled={busy} className={cn(menuButton, 'text-rb-red hover:bg-rb-red-bg hover:text-rb-red')}
                         onClick={() => void p.remove!().then(done)}>
-                        <Trash2 aria-hidden="true" />{p.removeLabel}
+                        <RbTrash aria-hidden="true" />{p.removeLabel}
                     </Button>
                 )}
             </div>
@@ -257,7 +258,7 @@ export function LogoFields({ ctx }: { ctx: EditorCtx }) {
                     {logoUrl && (
                         <Button variant="link" className={ed.link} disabled={busy}
                             onClick={() => void ctx.state.runPhoto('photo:logo', () => siteEditorService.removeImage('logo'))}>
-                            <Trash2 aria-hidden="true" />Kaldır
+                            <RbTrash aria-hidden="true" />Kaldır
                         </Button>
                     )}
                 </div>

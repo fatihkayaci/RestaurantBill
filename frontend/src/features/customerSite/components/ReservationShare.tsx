@@ -1,4 +1,5 @@
-import { Copy, MessageCircle } from 'lucide-react';
+import { Copy } from 'lucide-react';
+import { RbMessageCircle } from '@/components/icons';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { formatDateWeekday } from '@/lib/format';
@@ -48,7 +49,7 @@ export function ReservationShareActions({ reservation, className }: { reservatio
             {whatsApp && (
                 <Button variant="secondary" asChild className="h-11 px-3 no-underline">
                     <a href={whatsApp} target="_blank" rel="noopener noreferrer">
-                        <MessageCircle aria-hidden="true" />
+                        <RbMessageCircle aria-hidden="true" />
                         WhatsApp ile gönder
                     </a>
                 </Button>

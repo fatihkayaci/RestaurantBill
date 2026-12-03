@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { AlarmClock, BellRing, ChefHat, Circle, Clock, QrCode, Receipt, Users, Wallet } from 'lucide-react';
+import { Circle } from 'lucide-react';
+import { RbAlarmClock, RbChefHat, RbClock, RbQrCode, RbReceipt, RbServiceBell, RbUsers, RbWallet } from '@/components/icons';
 import type { DashboardStats } from '../../types';
 import { revenueParts } from '../../revenueBreakdown';
 import { formatCurrency, formatElapsed, formatMinutes } from '@/lib/format';
@@ -33,7 +34,7 @@ export function OverdueStrip({ table }: { table: LiveTable }) {
     const more = table.overdue.length - 1;
     return (
         <div className="flex items-start gap-1.5 rounded-md bg-rb-red px-2 py-1 text-xs text-rb-red-foreground">
-            <AlarmClock className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <RbAlarmClock className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="min-w-0 flex-1">
                 <span className="block truncate font-bold tabular-nums">
                     {first.lateMinutes > 0 ? `Gecikme ${formatMinutes(first.lateMinutes)}` : 'Süre doldu'}
@@ -76,14 +77,14 @@ export function ItemProgress({ counts }: { counts: ItemCounts }) {
 export function TableFlags({ table, now }: { table: LiveTable; now: number }) {
     const flags: { key: string; icon: typeof Circle; text: string; cls: string }[] = [];
     if (table.counts.ready > 0) {
-        flags.push({ key: 'ready', icon: BellRing, text: `${table.counts.ready} hazır, servis bekliyor`, cls: 'bg-rb-info-bg text-rb-info' });
+        flags.push({ key: 'ready', icon: RbServiceBell, text: `${table.counts.ready} hazır, servis bekliyor`, cls: 'bg-rb-info-bg text-rb-info' });
     }
     if (table.billRequestedAt) {
-        flags.push({ key: 'bill', icon: Receipt, text: `Hesap istendi · ${formatElapsed(table.billRequestedAt, now)}`, cls: 'bg-rb-gold-bg text-rb-amber' });
+        flags.push({ key: 'bill', icon: RbReceipt, text: `Hesap istendi · ${formatElapsed(table.billRequestedAt, now)}`, cls: 'bg-rb-gold-bg text-rb-amber' });
     }
-    if (table.qrRequest) flags.push({ key: 'qr', icon: QrCode, text: 'Yeni QR sipariş · onay bekliyor', cls: 'bg-rb-gold text-rb-gold-foreground' });
+    if (table.qrRequest) flags.push({ key: 'qr', icon: RbQrCode, text: 'Yeni QR sipariş · onay bekliyor', cls: 'bg-rb-gold text-rb-gold-foreground' });
     if (table.longOpen && table.overdue.length === 0) {
-        flags.push({ key: 'long', icon: Clock, text: 'Uzun açık', cls: 'bg-rb-orange-bg text-rb-orange' });
+        flags.push({ key: 'long', icon: RbClock, text: 'Uzun açık', cls: 'bg-rb-orange-bg text-rb-orange' });
     }
     if (flags.length === 0) return null;
     return (
@@ -133,31 +134,31 @@ export function SummaryBar({ summary, stats, now }: { summary: LiveSummary; stat
     return (
         <div className="@container flex flex-col gap-2">
             <div className="grid grid-cols-2 gap-2 text-foreground @lg:grid-cols-3 @[66rem]:grid-cols-6">
-                <Stat icon={Users} label="Dolu masa" value={<>{s.occupied}<span className="text-label text-muted-foreground">/{s.totalTables}</span></>} sub={`%${s.occupancyPct} doluluk`} />
-                <Stat icon={Receipt} label="Açık sipariş" value={s.openOrders} sub={`Masalarda ${formatCurrency(s.openTotal)}`} />
+                <Stat icon={RbUsers} label="Dolu masa" value={<>{s.occupied}<span className="text-label text-muted-foreground">/{s.totalTables}</span></>} sub={`%${s.occupancyPct} doluluk`} />
+                <Stat icon={RbReceipt} label="Açık sipariş" value={s.openOrders} sub={`Masalarda ${formatCurrency(s.openTotal)}`} />
                 <Stat
-                    icon={ChefHat}
+                    icon={RbChefHat}
                     label="Mutfakta"
                     value={s.kitchenPending}
                     sub={s.readyWaiting > 0 ? `${s.readyWaiting} ürün servis bekliyor` : 'Servis bekleyen yok'}
                     tone={s.kitchenPending > 0 ? 'bg-rb-orange-bg text-rb-orange' : undefined}
                 />
                 <Stat
-                    icon={AlarmClock}
+                    icon={RbAlarmClock}
                     label="Geciken"
                     value={s.overdueItems}
                     sub={s.overdueItems > 0 ? `${s.overdueTables} masada` : 'Gecikme yok'}
                     tone={s.overdueItems > 0 ? 'bg-rb-red text-rb-red-foreground' : undefined}
                 />
                 <Stat
-                    icon={BellRing}
+                    icon={RbServiceBell}
                     label="Hesap / istek"
                     value={s.billRequests + s.qrRequests}
                     sub={`${s.billRequests} hesap · ${s.qrRequests} QR`}
                     tone={s.billRequests + s.qrRequests > 0 ? 'bg-rb-gold-bg text-rb-amber' : undefined}
                 />
                 <Stat
-                    icon={Wallet}
+                    icon={RbWallet}
                     label="Bugünün cirosu"
                     value={formatCurrency(stats.revenue.today)}
                     wrapSub

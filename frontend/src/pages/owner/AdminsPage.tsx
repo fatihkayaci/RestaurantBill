@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Pencil, Plus, Store, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
+import { RbPencil, RbPlus, RbStore } from '@/components/icons';
 import { EmptyState } from '@/components/ui/empty-state';
 import { toast } from "sonner";
 import { userService } from "@/features/users/api/userService";
@@ -207,7 +208,7 @@ export default function AdminsPage() {
                 description={load.status === 'ready' ? `${admins.length} yönetici hesabı` : undefined}
                 actions={
                     <Button variant="primary" size="lg" onClick={openCreateModal}>
-                        <Plus aria-hidden="true" />
+                        <RbPlus aria-hidden="true" />
                         Yönetici Ekle
                     </Button>
                 }
@@ -254,13 +255,13 @@ export default function AdminsPage() {
                                                 aria-label={`${admin.fullName} düzenle`}
                                                 className="text-muted-foreground"
                                             >
-                                                <Pencil aria-hidden="true" />
+                                                <RbPencil aria-hidden="true" />
                                             </Button>
                                         </div>
                                     </div>
 
                                     <div className="flex items-center gap-1.5 text-label text-muted-foreground">
-                                        <Store className="size-3.5 shrink-0" aria-hidden="true" />
+                                        <RbStore className="size-3.5 shrink-0" aria-hidden="true" />
                                         <span className="truncate">{admin.branchName || '—'}</span>
                                     </div>
 

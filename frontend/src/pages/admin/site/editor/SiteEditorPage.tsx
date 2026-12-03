@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Check, ChevronDown, ChevronLeft, ChevronUp, ExternalLink, Eye, Loader2, Monitor, MoreHorizontal, Settings2, Smartphone, Sparkles, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronUp, ExternalLink, Eye, Loader2, Monitor, MoreHorizontal, Smartphone, Sparkles, X } from 'lucide-react';
+import { RbSliders } from '@/components/icons';
 import { toast } from 'sonner';
 import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -459,7 +460,7 @@ export default function SiteEditorPage() {
                 {stageNode}
                 {!previewMode && !sheetContent && !editingText && !stockTarget && (
                     <nav aria-label="Düzenleyici" className="rb-on-dark mx-3 mb-3 mt-2 grid h-16 shrink-0 grid-cols-3 rounded-2xl bg-sidebar text-xs font-semibold text-sidebar-foreground shadow-md">
-                        <DockButton icon={<Settings2 className="h-5 w-5" />} label="Genel ayarlar" onClick={() => setSettingsOpen(true)} />
+                        <DockButton icon={<RbSliders className="h-5 w-5" />} label="Genel ayarlar" onClick={() => setSettingsOpen(true)} />
                         <DockButton icon={<Eye className="h-5 w-5" />} label="Tamamını gör" onClick={() => { closePopover(); setPreviewMode(true); }} />
                         <DockButton icon={<Sparkles className="h-5 w-5" />} label={completeness ? `Eksikler · ${missing.length}` : 'Eksikler'} onClick={() => setSheet('score')} />
                     </nav>
@@ -523,7 +524,7 @@ export default function SiteEditorPage() {
                                 {publishing ? 'Yayınlanıyor…' : 'Yayınla'}
                             </Button>
                             <Button variant="ghost" size="icon" onClick={() => setSettingsOpen(true)} title="Genel ayarlar" aria-label="Genel ayarlar" className="text-muted-foreground">
-                                <Settings2 aria-hidden="true" />
+                                <RbSliders aria-hidden="true" />
                             </Button>
                             <div className="relative">
                                 <Button variant="ghost" size="icon" onClick={() => { setMenuView('main'); setMenuOpen(o => !o); }} aria-expanded={menuOpen} aria-label="Diğer"
@@ -541,7 +542,7 @@ export default function SiteEditorPage() {
                                             </>
                                         ) : (
                                             <div className="flex flex-col p-1.5">
-                                                <MenuItem icon={<Settings2 className="h-4 w-4" />} onClick={() => { setMenuOpen(false); setSettingsOpen(true); }}>Genel ayarlar</MenuItem>
+                                                <MenuItem icon={<RbSliders className="h-4 w-4" />} onClick={() => { setMenuOpen(false); setSettingsOpen(true); }}>Genel ayarlar</MenuItem>
                                                 {siteUrl && (
                                                     <MenuItem icon={<ExternalLink className="h-4 w-4" />} onClick={() => { setMenuOpen(false); window.open(siteUrl, '_blank', 'noopener'); }}>
                                                         Siteyi aç <span className="text-muted-foreground">({hostOf(siteUrl)})</span>

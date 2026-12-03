@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
-import { UserPlus, Users } from 'lucide-react';
+import { RbUserPlus, RbUsers } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { getApiErrorMessage } from '@/lib/apiError';
@@ -79,7 +79,7 @@ export default function AdminsTab() {
     return (
         <div className="space-y-3">
             <div className="flex justify-end">
-                <Button variant="primary" onClick={() => setAddOpen(true)}><UserPlus aria-hidden="true" />Yönetici ekle</Button>
+                <Button variant="primary" onClick={() => setAddOpen(true)}><RbUserPlus aria-hidden="true" />Yönetici ekle</Button>
             </div>
             <DataTable
                 columns={columns}
@@ -88,7 +88,7 @@ export default function AdminsTab() {
                 loading={loading}
                 error={error}
                 onRetry={reload}
-                empty={{ icon: Users, title: 'Yönetici yok' }}
+                empty={{ icon: RbUsers, title: 'Yönetici yok' }}
                 minWidth={860}
             />
             {addOpen && <AddAdminDialog onClose={() => setAddOpen(false)} onDone={() => void refresh()} />}

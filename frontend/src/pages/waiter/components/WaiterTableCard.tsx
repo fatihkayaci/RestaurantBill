@@ -1,4 +1,5 @@
-import { AlertCircle, BellRing, Clock, HandPlatter, Lock, NotebookPen, QrCode, Receipt } from 'lucide-react';
+import { AlertCircle, BellRing, HandPlatter, Lock, NotebookPen, QrCode, Receipt } from 'lucide-react';
+import { RbClock } from '@/components/icons';
 import type { Table } from '@/features/tables/types';
 import { formatMinutes, formatPrice } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -109,7 +110,7 @@ export default function WaiterTableCard({ table, now, selected, qrCount, reserva
             </span>
             <div className="mt-auto flex w-full items-end justify-between gap-2">
                 <span className={cn('inline-flex min-w-0 items-center gap-1 text-label font-medium tabular-nums', overdue ? 'text-rb-red' : 'text-muted-foreground')}>
-                    {busy && <Clock className="size-3.5 shrink-0" aria-hidden="true" />}
+                    {busy && <RbClock className="size-3.5 shrink-0" aria-hidden="true" />}
                     <span className="truncate">{meta}</span>
                 </span>
                 {amount && <span className="shrink-0 text-title font-bold tabular-nums">{amount}</span>}

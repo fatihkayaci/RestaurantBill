@@ -1,5 +1,6 @@
 import { useSyncExternalStore, type ReactNode } from 'react';
-import { BellRing, ShoppingBag, Volume2, VolumeX } from 'lucide-react';
+import { Volume2, VolumeX } from 'lucide-react';
+import { RbBag, RbServiceBell } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { SwitchTrack } from '@/components/ui/switch';
@@ -45,7 +46,7 @@ export default function HeaderSoundMenu({ includeOnline = true, labelClassName =
                     attribute="data-staff-alert-sound-toggle"
                     label="Masa bildirimleri"
                     hint="QR sipariş, garson çağrısı, hesap, rezervasyon"
-                    icon={<BellRing className="h-4 w-4 text-sidebar-foreground/60" aria-hidden="true" />}
+                    icon={<RbServiceBell className="h-4 w-4 text-sidebar-foreground/60" aria-hidden="true" />}
                 />
                 {includeOnline && (
                     <SoundMenuItem
@@ -53,7 +54,7 @@ export default function HeaderSoundMenu({ includeOnline = true, labelClassName =
                         attribute="data-online-order-sound-toggle"
                         label="Paket siparişler"
                         hint="Yeni online sipariş geldiğinde"
-                        icon={<ShoppingBag className="h-4 w-4 text-sidebar-foreground/60" aria-hidden="true" />}
+                        icon={<RbBag className="h-4 w-4 text-sidebar-foreground/60" aria-hidden="true" />}
                     />
                 )}
             </DropdownMenuContent>

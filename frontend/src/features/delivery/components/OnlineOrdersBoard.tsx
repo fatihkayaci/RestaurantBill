@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import {
-    AlertTriangle, Banknote, Bike, Check, ChevronDown, Clock, Columns3, CreditCard, Landmark, List, MapPin, Phone, Search,
-    Settings, StickyNote, Wallet, X,
-} from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, Columns3, List, StickyNote, X } from 'lucide-react';
+import { RbBank, RbBanknote, RbCashRegister, RbClock, RbCourier, RbCreditCard, RbMapPin, RbPhone, RbSearch, RbSettings, RbWallet } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { Modal, ModalTitle } from '@/components/ui/modal';
 import { Input } from '@/components/ui/input';
@@ -127,11 +125,11 @@ function etaChoicesFor(order: DeliveryOrder): number[] {
 function paymentInfo(order: DeliveryOrder) {
     // Gel al'da tercih yoksa müşteri restoranda öder; yöntem "Müşteri aldı"da seçilir.
     if (order.paymentPreference == null)
-        return { Icon: Wallet, label: 'Restoranda ödeyecek', note: null, tone: 'text-muted-foreground' };
+        return { Icon: RbWallet, label: 'Restoranda ödeyecek', note: null, tone: 'text-muted-foreground' };
     const cash = order.paymentPreference === DoorPayment.Nakit;
     const iban = order.paymentPreference === DoorPayment.Iban;
     return {
-        Icon: cash ? Banknote : iban ? Landmark : CreditCard,
+        Icon: cash ? RbBanknote : iban ? RbBank : RbCreditCard,
         label: iban ? 'IBAN (havale)' : `${order.isPickup ? 'Kasada' : 'Kapıda'} ${cash ? 'nakit' : 'kart'}`,
         note: iban ? (order.isPickup ? 'havaleyi kontrol edin' : 'kurye para almaz') : null,
         tone: cash ? 'text-rb-green' : iban ? 'text-rb-info' : 'text-foreground',
@@ -554,13 +552,13 @@ function BoardHeader({ title, settingsHref, status, pausing, onSetOpen, stats, v
             />
 
             <Button variant="secondary" size="touch" onClick={onOpenKasa} className="h-11 whitespace-nowrap">
-                <Bike aria-hidden="true" />Kurye kasası · <b className="tabular-nums">{formatPrice(courierCash)} ₺</b>
+                <RbCourier aria-hidden="true" />Kurye kasası · <b className="tabular-nums">{formatPrice(courierCash)} ₺</b>
             </Button>
 
             {settingsHref && (
                 <Button variant="secondary" size="touch" className="h-11" asChild>
                     <Link to={settingsHref}>
-                        <Settings aria-hidden="true" />Ayarlar
+                        <RbSettings aria-hidden="true" />Ayarlar
                     </Link>
                 </Button>
             )}
@@ -727,7 +725,7 @@ function InboxCard({ order, now, eta, onEta, busy, onAccept, onReject, onOpen }:
                     </p>
                     <p className="mt-1 break-words text-heading font-bold">{order.customerName}</p>
                     <a href={telUrl(order.customerPhone)} className={cn('inline-flex min-h-11 items-center gap-1.5 rounded-md text-body font-semibold tabular-nums text-rb-gold', FOCUS_DARK)}>
-                        <Phone className="size-3.5" aria-hidden="true" />{order.customerPhone}
+                        <RbPhone className="size-3.5" aria-hidden="true" />{order.customerPhone}
                     </a>
                 </div>
             </div>
@@ -740,7 +738,7 @@ function InboxCard({ order, now, eta, onEta, busy, onAccept, onReject, onOpen }:
             )}
             {!order.isPickup && (order.zoneName || order.address) && (
                 <div className="mt-4 flex items-start gap-2 rounded-xl bg-foreground/[.06] px-3.5 py-3 text-body">
-                    <MapPin className="mt-1 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <RbMapPin className="mt-1 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                     <span className="min-w-0 break-words">
                         {order.zoneName && <b className="text-rb-gold">{order.zoneName}</b>}
                         {order.zoneName && order.address ? ' · ' : ''}{order.address}
@@ -916,7 +914,7 @@ function TimePill({ order, now }: { order: DeliveryOrder; now: number }) {
     if (!lateness) {
         return (
             <span className={cn(base, 'bg-muted text-muted-foreground')} title={`Sipariş ${timeOf(order.createdAt)}`}>
-                <Clock className="size-3.5 shrink-0" aria-hidden="true" />{formatElapsed(order.createdAt, now)}
+                <RbClock className="size-3.5 shrink-0" aria-hidden="true" />{formatElapsed(order.createdAt, now)}
             </span>
         );
     }
@@ -929,7 +927,7 @@ function TimePill({ order, now }: { order: DeliveryOrder; now: number }) {
             aria-label={`${text} · söz verilen saat ${promised}`}
             className={cn(base, late ? 'bg-rb-red-bg text-rb-red' : lateness.level === 'soon' ? 'bg-rb-amber-bg text-rb-amber' : 'bg-rb-green-bg text-rb-green')}
         >
-            {late ? <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" /> : <Clock className="size-3.5 shrink-0" aria-hidden="true" />}
+            {late ? <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" /> : <RbClock className="size-3.5 shrink-0" aria-hidden="true" />}
             {text}
         </span>
     );
@@ -960,7 +958,7 @@ function FlowRow({ order, now, couriers, expandedId, onToggleExpand, pickerFor, 
     if (onTheWay) {
         action = (
             <span className="flex min-h-11 items-center gap-2 text-body text-muted-foreground">
-                <Bike className="size-4 shrink-0" aria-hidden="true" />
+                <RbCourier className="size-4 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 truncate">
                     <b className="font-semibold text-foreground">{order.courierName ?? 'Kurye'}</b>
                     {order.dispatchedAt ? ` · ${formatElapsed(order.dispatchedAt, now)} önce çıktı` : ' · yolda'}
@@ -986,11 +984,11 @@ function FlowRow({ order, now, couriers, expandedId, onToggleExpand, pickerFor, 
                     : needsCourier ? 'Kuryeye ver →'
                         : order.courierName ? (
                             <span className="flex min-w-0 items-center gap-1.5">
-                                <Bike className="shrink-0" aria-hidden="true" />
+                                <RbCourier className="shrink-0" aria-hidden="true" />
                                 <span className="truncate">{order.courierName}</span>
                                 <span className="shrink-0 font-normal text-muted-foreground">· değiştir</span>
                             </span>
-                        ) : <><Bike aria-hidden="true" />Kurye ata</>}
+                        ) : <><RbCourier aria-hidden="true" />Kurye ata</>}
             </Button>
         );
     }
@@ -1037,7 +1035,7 @@ function FlowRow({ order, now, couriers, expandedId, onToggleExpand, pickerFor, 
                         </p>
                         {order.addressDirections && <p className="text-muted-foreground">Tarif: {order.addressDirections}</p>}
                         <a href={telUrl(order.customerPhone)} className={cn('inline-flex min-h-11 items-center gap-1.5 rounded-md font-semibold tabular-nums text-rb-gold', FOCUS)}>
-                            <Phone className="size-3.5" aria-hidden="true" />{order.customerPhone}
+                            <RbPhone className="size-3.5" aria-hidden="true" />{order.customerPhone}
                         </a>
                         {order.note && (
                             <p className="mt-1 rounded-r-lg border-l-4 border-rb-gold bg-rb-gold-bg px-3 py-2 text-foreground">
@@ -1100,7 +1098,7 @@ function DeliveredSection({ unsettled, unsettledTotal, settled, now, onOpen, wid
                 <div className="flex flex-col gap-2 rounded-xl border border-rb-amber/40 bg-rb-amber-bg p-2.5">
                     <p className="flex items-center justify-between gap-2 px-1 text-label font-semibold text-rb-amber">
                         <span className="flex items-center gap-1">
-                            <Wallet className="size-3.5" aria-hidden="true" />Kasaya teslim edilmedi · {unsettled.length}
+                            <RbCashRegister className="size-3.5" aria-hidden="true" />Kasaya teslim edilmedi · {unsettled.length}
                         </span>
                         <span className="tabular-nums">{formatPrice(unsettledTotal)} ₺</span>
                     </p>
@@ -1256,7 +1254,7 @@ function ListView({ orders, now, couriers, pickerFor, onTogglePicker, assigning,
                     />
                 </div>
                 <div className="relative lg:ml-auto lg:w-64">
-                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                    <RbSearch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                     <Input
                         type="search"
                         value={query}
@@ -1369,7 +1367,7 @@ function ListRow({ order, now, couriers, pickerOpen, onTogglePicker, assigning, 
                             )}
                         >
                             <span className="flex min-w-0 items-center gap-1.5 truncate">
-                                <Bike className="size-3.5 shrink-0" aria-hidden="true" />{order.courierName ?? 'Kurye seç'}
+                                <RbCourier className="size-3.5 shrink-0" aria-hidden="true" />{order.courierName ?? 'Kurye seç'}
                             </span>
                             <ChevronDown className={cn('size-4 shrink-0 transition-transform', pickerOpen && 'rotate-180')} aria-hidden="true" />
                         </button>

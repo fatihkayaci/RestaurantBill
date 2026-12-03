@@ -1,4 +1,5 @@
 import { Minus, Plus } from 'lucide-react';
+import { RbPlus } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { Input } from '@/components/ui/input';
@@ -73,7 +74,7 @@ export default function LineNotesPanel({
                 </div>
             ))}
             <Button variant="secondary" onClick={onAddSeparate} className="h-11 self-start rounded-full border-dashed px-4 text-body font-semibold text-muted-foreground">
-                <Plus aria-hidden="true" />Ayrı notla 1 tane daha
+                <RbPlus aria-hidden="true" />Ayrı notla 1 tane daha
             </Button>
         </div>
     );

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowRight, CalendarPlus, Check, ChevronLeft, Clock, Copy, MapPin, Minus, Navigation, Phone, Plus, Users } from 'lucide-react';
+import { ArrowRight, Check, ChevronLeft, Copy, Minus, Navigation, Plus } from 'lucide-react';
+import { RbCalendarPlus, RbClock, RbMapPin, RbPhone, RbUsers } from '@/components/icons';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { publicService } from '@/features/customerSite/api/publicService';
@@ -657,24 +658,24 @@ export default function ReservationFlow({ site, restaurantName, mine, onSent, on
             <span className={eyebrowClass}>Bilmeniz gerekenler</span>
             <ul className="m-0 flex list-none flex-col gap-3.5 p-0 text-label leading-relaxed text-[var(--site-sub)]">
                 <InfoItem icon={<Check className="h-4 w-4" aria-hidden="true" />}>Talebiniz restorana iletilir; restoran onaylayınca kesinleşir.</InfoItem>
-                <InfoItem icon={<Clock className="h-4 w-4" aria-hidden="true" />}>Masa {formatDuration(rules.durationMinutes)} süreyle sizin için ayrılır.</InfoItem>
-                <InfoItem icon={<Users className="h-4 w-4" aria-hidden="true" />}>Online en fazla {maxParty} kişilik rezervasyon yapılabilir.</InfoItem>
+                <InfoItem icon={<RbClock className="h-4 w-4" aria-hidden="true" />}>Masa {formatDuration(rules.durationMinutes)} süreyle sizin için ayrılır.</InfoItem>
+                <InfoItem icon={<RbUsers className="h-4 w-4" aria-hidden="true" />}>Online en fazla {maxParty} kişilik rezervasyon yapılabilir.</InfoItem>
             </ul>
             {(address || site.phone || hours) && (
                 <div className="flex flex-col gap-3 border-t border-[var(--site-line)] pt-4 text-body">
                     {address && (
-                        <InfoItem icon={<MapPin className="h-4 w-4" aria-hidden="true" />}>
+                        <InfoItem icon={<RbMapPin className="h-4 w-4" aria-hidden="true" />}>
                             <span className="block text-[var(--site-text)]">{address}</span>
                             <a href={directionsUrl(address)} target="_blank" rel="noopener noreferrer" className={cn('inline-flex min-h-11 items-center font-semibold text-[var(--site-text)] underline decoration-[var(--site-border-mid)] underline-offset-4 hover:decoration-[var(--site-text)]', focusRing)}>Yol tarifi al</a>
                         </InfoItem>
                     )}
                     {site.phone && (
-                        <InfoItem icon={<Phone className="h-4 w-4" aria-hidden="true" />}>
+                        <InfoItem icon={<RbPhone className="h-4 w-4" aria-hidden="true" />}>
                             <a href={telHref(site.phone)} className={cn('inline-flex min-h-11 items-center font-semibold tabular-nums text-[var(--site-text)] no-underline hover:underline', focusRing)}>{site.phone}</a>
                         </InfoItem>
                     )}
                     {hours && (
-                        <InfoItem icon={<Clock className="h-4 w-4" aria-hidden="true" />}>
+                        <InfoItem icon={<RbClock className="h-4 w-4" aria-hidden="true" />}>
                             <span className="text-[var(--site-text)]">Her gün <span className="tabular-nums">{hours}</span></span>
                             {site.isOpenNow !== null && <span className="text-[var(--site-muted)]"> · {site.isOpenNow ? 'şu an açık' : 'şu an kapalı'}</span>}
                         </InfoItem>
@@ -885,7 +886,7 @@ function ConfirmationActions({ reservation, restaurantName, address, onNewReques
             </Link>
             <div className={cn('grid gap-2', address ? 'grid-cols-2' : 'grid-cols-1')}>
                 <button type="button" onClick={addToCalendar} className={cn(secondaryButton, focusRing)}>
-                    <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+                    <RbCalendarPlus className="h-4 w-4" aria-hidden="true" />
                     Takvime ekle
                 </button>
                 {address && (

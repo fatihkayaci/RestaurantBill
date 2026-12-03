@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarCheck, Phone, Users } from 'lucide-react';
+import { RbCalendarCheck, RbPhone, RbUsers } from '@/components/icons';
 import { toast } from 'sonner';
 import { customerRequestService } from '@/features/customerSite/api/customerRequestService';
 import { RESERVATION_PENDING, type StaffReservation } from '@/features/customerSite/types';
@@ -63,7 +63,7 @@ export default function WaiterReservations({ reservations, loading, error, onRet
     if (reservations.length === 0) {
         return (
             <div className="flex flex-col items-center gap-2 py-16 text-center">
-                <CalendarCheck className="size-10 text-muted-foreground" aria-hidden="true" />
+                <RbCalendarCheck className="size-10 text-muted-foreground" aria-hidden="true" />
                 <p className="font-serif text-heading font-bold text-foreground">Yaklaşan rezervasyon yok</p>
                 <p className="text-body text-muted-foreground">Bir masayı ayırmak için masayı açıp "…" menüsünden Rezervasyon'u seçin.</p>
             </div>
@@ -95,8 +95,8 @@ export default function WaiterReservations({ reservations, loading, error, onRet
                                         </div>
                                     </div>
                                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-foreground">
-                                        <span className="inline-flex items-center gap-1.5"><Users className="size-4 text-muted-foreground" aria-hidden="true" />{r.partySize} kişi</span>
-                                        {r.contact && <a href={`tel:${r.contact}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-md underline-offset-2 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"><Phone className="size-4 text-muted-foreground" aria-hidden="true" />{r.contact}</a>}
+                                        <span className="inline-flex items-center gap-1.5"><RbUsers className="size-4 text-muted-foreground" aria-hidden="true" />{r.partySize} kişi</span>
+                                        {r.contact && <a href={`tel:${r.contact}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-md underline-offset-2 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"><RbPhone className="size-4 text-muted-foreground" aria-hidden="true" />{r.contact}</a>}
                                         <ReservationCodeBadge code={r.code} />
                                     </div>
                                     {r.note && <p className="rounded-lg bg-muted px-3 py-2 text-body text-foreground">{r.note}</p>}

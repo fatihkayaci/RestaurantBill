@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { Gauge, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import { RbGauge } from '@/components/icons';
 import { platformService } from '@/features/platform/api/platformService';
 import type { SlowRequest, SlowRequestSummary } from '@/features/platform/api/types';
 import { DataTable, PageHeader, Pagination, Segmented, smallButtonClass, type Column } from '@/features/platform/components/PlatformUi';
@@ -99,7 +100,7 @@ export default function PlatformSlowRequestsPage() {
                     onRetry={summary.reload}
                     onRowClick={r => set({ path: r.path, detailPage: null })}
                     isRowSelected={r => r.path === selectedPath}
-                    empty={{ icon: Gauge, title: 'Yavaş istek yok', description: 'Bu aralıkta eşiği aşan istek görülmedi.' }}
+                    empty={{ icon: RbGauge, title: 'Yavaş istek yok', description: 'Bu aralıkta eşiği aşan istek görülmedi.' }}
                     minWidth={760}
                 />
             </div>
@@ -125,7 +126,7 @@ export default function PlatformSlowRequestsPage() {
                         loading={detail.loading}
                         error={detail.error}
                         onRetry={detail.reload}
-                        empty={{ icon: Gauge, title: 'Kayıt yok' }}
+                        empty={{ icon: RbGauge, title: 'Kayıt yok' }}
                         minWidth={720}
                         footer={detail.data && detail.data.total > 0 && (
                             <Pagination

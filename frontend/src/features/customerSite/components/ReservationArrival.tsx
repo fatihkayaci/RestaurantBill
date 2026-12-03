@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChefHat, ShoppingBag } from 'lucide-react';
+import { RbBag, RbChefHat } from '@/components/icons';
 import { toast } from 'sonner';
 import {
     AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -23,7 +23,7 @@ export function PreOrderBadge({ reservation, className }: { reservation: StaffRe
     if (!hasPendingPreOrder(reservation)) return null;
     return (
         <Badge size="lg" variant="brand" className={className}>
-            <ShoppingBag aria-hidden="true" />
+            <RbBag aria-hidden="true" />
             Ön sipariş
         </Badge>
     );
@@ -46,7 +46,7 @@ export function PreOrderPanel({ reservation }: { reservation: StaffReservation }
     return (
         <div className="flex flex-col gap-1.5 rounded-xl border border-rb-gold/50 bg-rb-gold-bg px-3 py-2.5 text-label text-foreground">
             <p className="flex items-center gap-1.5 font-semibold">
-                <ChefHat className="size-4 shrink-0" aria-hidden="true" />
+                <RbChefHat className="size-4 shrink-0" aria-hidden="true" />
                 {pending ? 'Ön sipariş · misafir gelince mutfağa gider' : 'Ön sipariş mutfağa gönderildi'}
             </p>
             <ul className="flex flex-col gap-0.5">
@@ -160,7 +160,7 @@ export function ReservationArrivalActions({ reservation, onChanged, disabled = f
                         disabled={off}
                         className="col-span-2 border-rb-gold bg-rb-gold-bg hover:bg-rb-gold-bg/70"
                     >
-                        <ChefHat aria-hidden="true" />
+                        <RbChefHat aria-hidden="true" />
                         Mutfağa şimdi gönder
                     </Button>
                 )}

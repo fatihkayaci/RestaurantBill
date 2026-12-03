@@ -1,4 +1,5 @@
-import { ChevronLeft, ChevronRight, Pencil, ReceiptText, Repeat, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Repeat } from 'lucide-react';
+import { RbPencil, RbReceipt, RbTrash } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -88,7 +89,7 @@ export default function FinanceEntriesTab({
                 empty={
                     <EmptyState
                         bare
-                        icon={ReceiptText}
+                        icon={RbReceipt}
                         title={typeFilter === 'all' && !categoryFilter ? 'Bu dönemde kayıt yok' : 'Süzgece uyan kayıt yok'}
                         description="Kira, maaş, fatura gibi giderleri ve satış dışı gelirleri buradan ekleyin."
                         action={{ label: 'Gider ekle', onClick: onAdd }}
@@ -137,12 +138,12 @@ export default function FinanceEntriesTab({
                                             <Button variant="ghost" size="icon" className="text-muted-foreground"
                                                 aria-label={`${item.categoryName} kaydını düzenle`}
                                                 onClick={() => onEdit(item)}>
-                                                <Pencil aria-hidden="true" />
+                                                <RbPencil aria-hidden="true" />
                                             </Button>
                                             <Button variant="ghost" size="icon" className="text-muted-foreground hover:bg-rb-red-bg hover:text-rb-red"
                                                 aria-label={`${item.categoryName} kaydını sil`}
                                                 onClick={() => onDelete(item)}>
-                                                <Trash2 aria-hidden="true" />
+                                                <RbTrash aria-hidden="true" />
                                             </Button>
                                         </div>
                                     </li>

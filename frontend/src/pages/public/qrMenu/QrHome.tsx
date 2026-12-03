@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Armchair, Flame, Globe, LayoutGrid, List, Search, SlidersHorizontal, Star, X } from 'lucide-react';
+import { LayoutGrid, List, Star, X } from 'lucide-react';
+import { RbChair, RbFlame, RbGlobe, RbSearch, RbSliders } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { applyFilters, searchItems, SET_MENU_CATEGORY, POPULAR_MIN, type BindItem, type QrCategory, type QrFilters, type QrItem } from './qrModel';
 import { BrandMark, CategoryGlyph, ItemCard, ItemRow, SectionHeader } from './QrParts';
@@ -142,10 +143,10 @@ export default function QrHome({
                     (üstte "Masa menüsüne dön" şeridi, paket sepeti kapalı). */}
                 <Link to="/" aria-label={`${restaurant} sitesine git`} title="Restoranın sitesi"
                     className={cn('flex h-11 shrink-0 items-center gap-1 rounded-full border border-[var(--site-border-mid)] bg-[var(--site-card)] px-3 text-label font-bold text-[var(--site-text)] no-underline', focusRing)}>
-                    <Globe className="h-4 w-4" aria-hidden="true" />Site
+                    <RbGlobe className="h-4 w-4" aria-hidden="true" />Site
                 </Link>
                 <p className="m-0 flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[var(--site-accent-soft)] px-3 text-label font-extrabold text-[var(--site-accent-text)]">
-                    <Armchair className="h-4 w-4" aria-hidden="true" />
+                    <RbChair className="h-4 w-4" aria-hidden="true" />
                     <span className="sr-only">Masanız: </span>{tableName}
                     {regionName && <span className="sr-only">, {regionName}</span>}
                 </p>
@@ -154,7 +155,7 @@ export default function QrHome({
             <div className="flex items-center gap-2">
                 <label className="relative min-w-0 flex-1">
                     <span className="sr-only">{category ? `${category.name} içinde ara` : 'Menüde ara'}</span>
-                    <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[var(--site-muted)]" aria-hidden="true" />
+                    <RbSearch className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[var(--site-muted)]" aria-hidden="true" />
                     <input
                         type="search"
                         value={query}
@@ -173,7 +174,7 @@ export default function QrHome({
                 <button type="button" onClick={onOpenFilters} aria-label={filterCount > 0 ? `Süzgeç, ${filterCount} seçili` : 'Süzgeç ve sıralama'}
                     className={cn('relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border transition-colors', focusRing,
                         filterCount > 0 ? 'border-[var(--site-accent)] bg-[var(--site-accent-soft)] text-[var(--site-accent-text)]' : 'border-[var(--site-border-mid)] bg-[var(--site-card)] text-[var(--site-text)]')}>
-                    <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />
+                    <RbSliders className="h-5 w-5" aria-hidden="true" />
                     {filterCount > 0 && (
                         <span aria-hidden="true" className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--site-accent)] px-1 text-xs font-extrabold text-[var(--site-on-accent)]">{filterCount}</span>
                     )}
@@ -257,7 +258,7 @@ function HomeSections({ categories, featured, popular, filters, filterCount, onC
                 <Showcase id="bolum-oneriler" title="Öneriler" icon={<Star className="h-5 w-5 fill-current" />} items={featured} bind={bind} eager />
             )}
             {showcases && popularShown.length > 0 && (
-                <Showcase id="bolum-populer" title="Popüler Lezzetler" icon={<Flame className="h-5 w-5" />} items={popularShown} bind={bind} />
+                <Showcase id="bolum-populer" title="Popüler Lezzetler" icon={<RbFlame className="h-5 w-5" />} items={popularShown} bind={bind} />
             )}
 
             {filtered.length === 0 && (

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, Pencil, Plus, Users } from 'lucide-react';
+import { RbPencil, RbPlus, RbSearch, RbUsers } from '@/components/icons';
 import { EmptyState, SearchEmptyState } from '@/components/ui/empty-state';
 import { toast } from "sonner";
 import { userService } from "@/features/users/api/userService";
@@ -395,7 +395,7 @@ export default function StaffPage() {
                 description={load.status === 'ready' ? `${users.length} çalışan` : undefined}
                 actions={
                     <Button variant="primary" size="lg" onClick={openCreateModal}>
-                        <Plus aria-hidden="true" />Çalışan ekle
+                        <RbPlus aria-hidden="true" />Çalışan ekle
                     </Button>
                 }
             />
@@ -406,7 +406,7 @@ export default function StaffPage() {
                 isEmpty={users.length === 0}
                 empty={
                     <EmptyState
-                        icon={Users}
+                        icon={RbUsers}
                         title="Henüz çalışan yok"
                         description="Garson, mutfak ve kasiyer hesapları oluştur. Her biri kullanıcı adıyla giriş yapar."
                         action={{ label: 'İlk çalışanı ekle', onClick: openCreateModal }}
@@ -418,7 +418,7 @@ export default function StaffPage() {
                 {() => (
                     <div className="space-y-5">
                         <div className="relative w-full sm:w-72">
-                            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                            <RbSearch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                             <Input
                                 className="pl-9"
                                 placeholder="Çalışan ara..."
@@ -459,7 +459,7 @@ export default function StaffPage() {
                                                         aria-label={`Düzenle: ${user.fullName}`}
                                                         className="text-muted-foreground"
                                                     >
-                                                        <Pencil aria-hidden="true" />
+                                                        <RbPencil aria-hidden="true" />
                                                     </Button>
                                                 </div>
                                             </div>

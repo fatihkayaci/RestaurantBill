@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CalendarRange, ChevronDown, ChevronLeft, ChevronRight, Plus, Repeat, Settings2, TrendingDown, TrendingUp } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Repeat } from 'lucide-react';
+import { RbCalendar, RbExpense, RbIncome, RbPlus, RbSliders } from '@/components/icons';
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { DateInput } from '@/components/ui/date-input';
@@ -195,20 +196,20 @@ export default function FinancePage() {
                     <>
                         <Button variant="ghost" size="icon-lg" aria-label="Kategoriler" title="Kategoriler" className="text-muted-foreground"
                             onClick={() => openPanel({ kind: 'categories' })}>
-                            <Settings2 aria-hidden="true" />
+                            <RbSliders aria-hidden="true" />
                         </Button>
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button variant="primary" size="lg">
-                                    <Plus aria-hidden="true" />Ekle<ChevronDown aria-hidden="true" />
+                                    <RbPlus aria-hidden="true" />Ekle<ChevronDown aria-hidden="true" />
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" sideOffset={6} className="w-56">
                                 <DropdownMenuItem onSelect={() => addEntry(FinanceEntryType.Gider)} className="min-h-11 cursor-pointer gap-2.5">
-                                    <TrendingDown aria-hidden="true" />Gider
+                                    <RbExpense aria-hidden="true" />Gider
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onSelect={() => addEntry(FinanceEntryType.Gelir)} className="min-h-11 cursor-pointer gap-2.5">
-                                    <TrendingUp aria-hidden="true" />Gelir
+                                    <RbIncome aria-hidden="true" />Gelir
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem onSelect={addRecurring} className="min-h-11 cursor-pointer gap-2.5">
@@ -238,7 +239,7 @@ export default function FinancePage() {
                         )}
                         <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
                         <Button variant="ghost" onClick={() => changePeriod(() => setMode('custom'))}>
-                            <CalendarRange aria-hidden="true" />Özel aralık
+                            <RbCalendar aria-hidden="true" />Özel aralık
                         </Button>
                     </>
                 ) : (

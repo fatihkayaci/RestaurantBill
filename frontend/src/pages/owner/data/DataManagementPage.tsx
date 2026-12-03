@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { DoorOpen, RotateCcw, Trash2, type LucideIcon } from 'lucide-react';
+import { RotateCcw, type LucideIcon } from 'lucide-react';
+import { RbDoor, RbTrash } from '@/components/icons';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription } from '@/components/ui/card';
@@ -37,7 +38,7 @@ export default function DataManagementPage() {
                 <div className="space-y-4">
 
             <FlowCard
-                icon={Trash2}
+                icon={RbTrash}
                 title="Seçerek sil"
                 text="Satış geçmişi, menü, masalar gibi seçtiğiniz verileri siler."
                 isOpen={open === 'delete'}
@@ -57,7 +58,7 @@ export default function DataManagementPage() {
             </FlowCard>
 
             <FlowCard
-                icon={DoorOpen}
+                icon={RbDoor}
                 title="Hesabı kapat"
                 text={`Restoran hemen durur. ${overview.closureGraceDays} gün sonra her şey kalıcı olarak silinir.`}
                 isOpen={open === 'close'}

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { HandPlatter, QrCode } from 'lucide-react';
+import { RbQrCode, RbWaiter } from '@/components/icons';
 import { createHubConnection } from '@/lib/signalrConnection';
 import { notifyStaff, playStaffTone, setStaffAlertCount } from '@/lib/staffAlerts';
 import { clearBlockingAlerts, pushBlockingAlert, useBlockingAlerts, type BlockingAlert, type BlockingAlertKind } from '@/lib/blockingAlerts';
@@ -41,7 +41,7 @@ const KIND_UI: Record<BlockingAlertKind, { label: string; ring: string; chip: st
 };
 
 function KindIcon({ kind, className }: { kind: BlockingAlertKind; className?: string }) {
-    return kind === 'call' ? <HandPlatter className={className} aria-hidden="true" /> : <QrCode className={className} aria-hidden="true" />;
+    return kind === 'call' ? <RbWaiter className={className} aria-hidden="true" /> : <RbQrCode className={className} aria-hidden="true" />;
 }
 
 // Müşteri masadaki QR menüden sipariş gönderince (ve WaiterCallAlerts'ten garson çağrısı gelince): ses + ekranın
@@ -69,7 +69,7 @@ export default function OrderRequestAlerts({ variant }: Props) {
                     title: `${event.tableName} · yeni QR sipariş`,
                     description: `${items}${event.regionName ? ` · ${event.regionName}` : ''} · onay bekliyor`,
                     tone: 'gold',
-                    icon: <QrCode aria-hidden="true" />,
+                    icon: <RbQrCode aria-hidden="true" />,
                     durationMs: 60_000,
                     action: { label: 'Siparişi gör', onClick: () => navigate(`/admin/tables?table=${event.tableId}`) },
                 });

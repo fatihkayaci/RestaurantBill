@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { CalendarDays, ChevronLeft, Repeat, Search } from 'lucide-react';
+import { ChevronLeft, Repeat } from 'lucide-react';
+import { RbCalendar, RbSearch } from '@/components/icons';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -249,14 +250,14 @@ function AddItemsScreen({ table, order, onBack, backLabel, onReserve, onSent, on
                         </HeaderButton>
                     )}
                     {onReserve && (
-                        <HeaderButton onClick={onReserve} icon={<CalendarDays className="size-4.5" aria-hidden="true" />}>
+                        <HeaderButton onClick={onReserve} icon={<RbCalendar className="size-4.5" aria-hidden="true" />}>
                             Rezerve et
                         </HeaderButton>
                     )}
                 </div>
                 <label className="relative block">
                     <span className="sr-only">Ürün ara</span>
-                    <Search className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                    <RbSearch className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                     <Input
                         size="touch"
                         type="search"

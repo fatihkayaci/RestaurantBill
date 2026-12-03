@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Armchair, ArrowLeft, Check, Info, Minus, Pencil, Plus, Send, ShoppingBag, Trash2, Wallet, X } from 'lucide-react';
+import { ArrowLeft, Check, Info, Minus, Plus, Send, X } from 'lucide-react';
+import { RbBag, RbChair, RbPencil, RbTrash, RbWallet } from '@/components/icons';
 import { ORDER_REQUEST_APPROVED, ORDER_REQUEST_REJECTED } from '@/features/customerSite/types';
 import type { DeliveryCartLine } from '@/features/delivery/deliveryCart';
 import { formatPrice } from '@/lib/format';
@@ -55,7 +56,7 @@ export default function QrCart(props: Props) {
                 </button>
                 <h1 className={cn(displayTitle, 'text-display')}>Sepetim</h1>
                 <p className="m-0 mt-2.5 inline-flex max-w-full items-center gap-2 rounded-full border border-[var(--site-border-mid)] bg-[var(--site-card)] px-4 py-1.5 text-body font-semibold">
-                    <Armchair className="h-4 w-4 shrink-0 text-[var(--site-accent-text)]" aria-hidden="true" />
+                    <RbChair className="h-4 w-4 shrink-0 text-[var(--site-accent-text)]" aria-hidden="true" />
                     <span className="truncate">{tableLabel}</span>
                 </p>
             </header>
@@ -96,7 +97,7 @@ function MyCart({ lines, total, itemsById, orderNote, onOrderNote, onChange, onR
         return (
             <div className="flex flex-col items-center pb-[calc(96px+env(safe-area-inset-bottom))] pt-8 text-center">
                 <span aria-hidden="true" className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--site-alt)] text-[var(--site-sub)]">
-                    <ShoppingBag className="h-7 w-7" />
+                    <RbBag className="h-7 w-7" />
                 </span>
                 <p className="m-0 mt-5 text-title font-extrabold">Sepetiniz boş</p>
                 <p className="m-0 mt-1 max-w-xs text-body text-[var(--site-sub)]">Menüden beğendiklerinizi ekleyin, buradan garsona gönderin.</p>
@@ -139,7 +140,7 @@ function CheckoutPanel({ count, total, orderNote, onOrderNote, onSend, sending, 
             {noteOpen ? (
                 <div className="flex items-center gap-2 py-0.5">
                     <label htmlFor="siparis-notu" className="sr-only">Masa için not (isteğe bağlı, bütün sipariş için)</label>
-                    <Pencil className="h-[18px] w-[18px] shrink-0 text-[var(--site-accent-text)]" aria-hidden="true" />
+                    <RbPencil className="h-[18px] w-[18px] shrink-0 text-[var(--site-accent-text)]" aria-hidden="true" />
                     <input id="siparis-notu" value={orderNote} onChange={e => onOrderNote(e.target.value)} maxLength={500} autoFocus
                         placeholder="Örn. hepsi birlikte gelsin, yanında su…" enterKeyHint="done"
                         onKeyDown={e => { if (e.key === 'Enter') setNoteOpen(false); }}
@@ -153,7 +154,7 @@ function CheckoutPanel({ count, total, orderNote, onOrderNote, onSend, sending, 
                 <button type="button" onClick={() => setNoteOpen(true)} aria-expanded="false"
                     aria-label={note ? `Masa için notu düzenle: ${note}` : 'Masa için not ekle, isteğe bağlı'}
                     className={cn('flex min-h-11 w-full items-center gap-2.5 rounded-xl text-left text-body', focusRing)}>
-                    <Pencil className="h-[18px] w-[18px] shrink-0 text-[var(--site-accent-text)]" aria-hidden="true" />
+                    <RbPencil className="h-[18px] w-[18px] shrink-0 text-[var(--site-accent-text)]" aria-hidden="true" />
                     {note ? (
                         <>
                             <span className="min-w-0 flex-1 truncate"><span className="font-bold">Masa için not:</span> {note}</span>
@@ -243,7 +244,7 @@ function CartLine({ line, item, editing, onEdit, onChange, onRemove, onNote, onT
                         </div>
                         <button type="button" onClick={onRemove} aria-label={`${line.name} sepetten çıkar`}
                             className={cn('flex h-11 w-11 items-center justify-center rounded-full text-[var(--site-error)] hover:bg-[var(--site-error-bg)]', focusRing)}>
-                            <Trash2 className="h-5 w-5" aria-hidden="true" />
+                            <RbTrash className="h-5 w-5" aria-hidden="true" />
                         </button>
                     </div>
                 </div>
@@ -264,7 +265,7 @@ function CartLine({ line, item, editing, onEdit, onChange, onRemove, onNote, onT
                     <button type="button" onClick={() => onEdit(true)} aria-expanded="false" aria-controls={panelId}
                         aria-label={note ? `${line.name} için notu düzenle: ${note}` : `${line.name} için not ekle`}
                         className={cn('inline-flex min-h-11 items-center gap-1 rounded-xl px-1.5 text-label font-bold text-[var(--site-accent-text)]', focusRing)}>
-                        {note ? <><Pencil className="h-3.5 w-3.5" aria-hidden="true" />Bu ürün için notu düzenle</>
+                        {note ? <><RbPencil className="h-3.5 w-3.5" aria-hidden="true" />Bu ürün için notu düzenle</>
                             : <><Plus className="h-3.5 w-3.5" strokeWidth={2.75} aria-hidden="true" />Bu ürün için not</>}
                     </button>
                 )}
@@ -322,7 +323,7 @@ function SentState({ sent, onAccount, onBack, callWaiter }: Props & { sent: Sent
             <div className="mt-8 flex w-full max-w-[360px] flex-col gap-2.5">
                 {rejected && callWaiter && <WaiterCallButton action={callWaiter} />}
                 <button type="button" onClick={onAccount} className={cn(rejected && callWaiter ? outlineButton : primaryButton, 'w-full')}>
-                    <Wallet className="h-5 w-5" aria-hidden="true" />Hesabıma git
+                    <RbWallet className="h-5 w-5" aria-hidden="true" />Hesabıma git
                 </button>
                 <button type="button" onClick={onBack}
                     className={cn('min-h-11 rounded-xl text-body font-bold text-[var(--site-sub)] hover:text-[var(--site-text)]', focusRing)}>

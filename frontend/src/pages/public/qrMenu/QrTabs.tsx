@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import {
-    AlertCircle, Armchair, ArrowRight, BellRing, Check, ChevronDown, ChevronRight, Receipt, ReceiptText, RotateCw, ShoppingBasket, UtensilsCrossed, Wallet, X,
-} from 'lucide-react';
+import { AlertCircle, ArrowRight, Check, ChevronDown, ChevronRight, RotateCw, X } from 'lucide-react';
+import { RbBasket, RbChair, RbReceipt, RbServiceBell, RbUtensils, RbWallet } from '@/components/icons';
 import { ORDER_REQUEST_PENDING, ORDER_REQUEST_REJECTED, type PublicTableBill } from '@/features/customerSite/types';
 import { formatPrice } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -106,7 +105,7 @@ export function AccountTab({ tableName, regionName, bill, billStatus, onRetryBil
                         {showBillRequest && billRequest && <BillRequestButton action={billRequest} variant="outline" compact={showPay} />}
                         {showPay && (
                             <button type="button" onClick={() => setPayOpen(true)} aria-haspopup="dialog" className={cn(primaryButton, 'w-full px-3')}>
-                                <Wallet className="h-5 w-5" aria-hidden="true" />Öde
+                                <RbWallet className="h-5 w-5" aria-hidden="true" />Öde
                             </button>
                         )}
                     </div>
@@ -195,7 +194,7 @@ function BillReceipt({ tableLabel, bill, paidAtMs }: { tableLabel: string; bill:
             <div style={receiptEdge} className="bg-[var(--site-card)] px-4 pb-6 pt-4 text-[var(--site-text)]">
                 <div className="flex items-center justify-between gap-3">
                     <p className="m-0 inline-flex min-w-0 items-center gap-2 text-body font-bold">
-                        <Armchair className="h-4 w-4 shrink-0 text-[var(--site-accent-text)]" aria-hidden="true" />
+                        <RbChair className="h-4 w-4 shrink-0 text-[var(--site-accent-text)]" aria-hidden="true" />
                         <span className="truncate">{tableLabel}</span>
                     </p>
                     {bill.isPaid ? <StatusChip tone="paid">{paidAtMs != null ? `Ödendi · ${timeOf(paidAtMs)}` : 'Ödendi'}</StatusChip>
@@ -249,7 +248,7 @@ function UnsentCartNotice({ count, onOpenCart }: { count: number; onOpenCart: ()
     return (
         <section aria-label="Gönderilmemiş sepet" role="status"
             className="flex items-center gap-3 rounded-2xl border border-[var(--site-accent)] bg-[var(--site-accent-soft)] py-3 pl-4 pr-2">
-            <ShoppingBasket className="h-5 w-5 shrink-0 text-[var(--site-accent-text)]" aria-hidden="true" />
+            <RbBasket className="h-5 w-5 shrink-0 text-[var(--site-accent-text)]" aria-hidden="true" />
             <p className="m-0 min-w-0 flex-1 text-body leading-snug">
                 <b className="font-extrabold">Sepetinizde gönderilmemiş {count} ürün var.</b>{' '}
                 <span className="text-[var(--site-sub)]">Garsona gönderilince hesaba eklenir.</span>
@@ -301,7 +300,7 @@ function NoBill({ tableLabel, hasRequests, onOpenMenu }: { tableLabel: string; h
     return (
         <section aria-label="Masanın hesabı" className={cn(card, 'flex items-start gap-3 px-4 py-4')}>
             <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--site-alt)] text-[var(--site-sub)]">
-                <Receipt className="h-5 w-5" />
+                <RbReceipt className="h-5 w-5" />
             </span>
             <div className="min-w-0 text-body leading-relaxed text-[var(--site-sub)]">
                 <p className="m-0 text-label font-semibold">{tableLabel}</p>
@@ -395,7 +394,7 @@ export function BottomBar({ tab, onTab, cartCount, pendingCount, cart, toast, ca
             {counting && (
                 <div className={cn(column, 'px-3 pb-2')}>
                     <div className="flex items-center gap-3 rounded-2xl bg-[var(--site-text)] py-1.5 pl-4 pr-1.5 text-[var(--site-bg)] shadow-[0_8px_20px_-8px_rgba(0,0,0,0.45)]">
-                        <BellRing className="h-5 w-5 shrink-0 motion-safe:animate-pulse" aria-hidden="true" />
+                        <RbServiceBell className="h-5 w-5 shrink-0 motion-safe:animate-pulse" aria-hidden="true" />
                         <p className="m-0 min-w-0 flex-1 text-body font-bold" aria-hidden="true">
                             Garson çağrılıyor… <span className="tabular-nums">{counting.countdown}</span>
                         </p>
@@ -424,7 +423,7 @@ export function BottomBar({ tab, onTab, cartCount, pendingCount, cart, toast, ca
                             bump && 'qr-cart-bump')}
                         key={bump?.id ?? 'cart'}>
                         <span className="flex min-w-0 items-center gap-3 text-body font-extrabold">
-                            <ShoppingBasket className="h-5 w-5 shrink-0" aria-hidden="true" />
+                            <RbBasket className="h-5 w-5 shrink-0" aria-hidden="true" />
                             <span className="tabular-nums">{cart.count} Ürün</span>
                             <span aria-hidden="true" className="h-4 w-px bg-current opacity-40" />
                             <span className="tabular-nums">{formatPrice(cart.total)} ₺</span>
@@ -438,21 +437,21 @@ export function BottomBar({ tab, onTab, cartCount, pendingCount, cart, toast, ca
             <nav aria-label="Masa menüsü" className="rounded-t-[22px] border-t border-[var(--site-border)] bg-[color-mix(in_srgb,var(--site-card)_96%,transparent)] pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-18px_rgba(0,0,0,0.35)] backdrop-blur-[12px]">
                 <ul className={cn(column, 'grid list-none gap-1 px-2 py-2')} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
                     <li>
-                        <TabButton active={tab === 'menu'} onClick={() => onTab('menu')} icon={<UtensilsCrossed className="h-[22px] w-[22px]" />} label="Menü" />
+                        <TabButton active={tab === 'menu'} onClick={() => onTab('menu')} icon={<RbUtensils className="h-[22px] w-[22px]" />} label="Menü" />
                     </li>
                     <li>
-                        <TabButton active={tab === 'cart'} onClick={() => onTab('cart')} icon={<ShoppingBasket className="h-[22px] w-[22px]" />} label="Sepetim"
+                        <TabButton active={tab === 'cart'} onClick={() => onTab('cart')} icon={<RbBasket className="h-[22px] w-[22px]" />} label="Sepetim"
                             badge={cartCount > 0 ? cartCount : null} srExtra={cartCount > 0 ? `, sepette ${cartCount} ürün` : ', sepet boş'} />
                     </li>
                     {callWaiter && (
                         <li>
-                            <ActionButton action={callWaiter} icon={<BellRing className="h-[22px] w-[22px]" />} label="Garson Çağır"
+                            <ActionButton action={callWaiter} icon={<RbServiceBell className="h-[22px] w-[22px]" />} label="Garson Çağır"
                                 busyLabel="Çağrılıyor…" countingLabel="Çağrılıyor" doneLabel="Çağrıldı"
                                 announce={{ sent: 'Garson çağrıldı.', repeat: 'Garson az önce çağrıldı.', countdown: `Garson ${COUNTDOWN_SECONDS} saniye içinde çağrılacak.` }} />
                         </li>
                     )}
                     <li>
-                        <TabButton active={tab === 'account'} onClick={() => onTab('account')} icon={<ReceiptText className="h-[22px] w-[22px]" />} label="Hesabım"
+                        <TabButton active={tab === 'account'} onClick={() => onTab('account')} icon={<RbReceipt className="h-[22px] w-[22px]" />} label="Hesabım"
                             badge={pendingCount > 0 ? pendingCount : null} srExtra={pendingCount > 0 ? `, ${pendingCount} sipariş onay bekliyor` : undefined} />
                     </li>
                 </ul>
@@ -545,7 +544,7 @@ function CountdownRing({ value, total }: { value: number; total: number }) {
 export function EmptyMenu({ callWaiter }: { callWaiter: TableAction | null }) {
     return (
         <div className="mt-6">
-            <EmptyState icon={<UtensilsCrossed className="h-6 w-6" />} title="Menü hazırlanıyor"
+            <EmptyState icon={<RbUtensils className="h-6 w-6" />} title="Menü hazırlanıyor"
                 text="Online menü henüz hazır değil. Garson basılı menüyü getirebilir."
                 action={callWaiter && <WaiterCallButton action={callWaiter} className="mt-5 w-full" />} />
         </div>

@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { ArrowDown, ArrowUp, Check, Crop, Image as ImageIcon, Images, Plus, Trash2, Upload, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Crop, Image as ImageIcon, Images, Upload, X } from 'lucide-react';
+import { RbPlus, RbTrash } from '@/components/icons';
 import type { Category } from '@/features/categories/types';
 import type { ProductWithCost } from '@/features/products/types';
 import ImageCropModal from '@/features/products/components/ImageCropModal';
@@ -451,7 +452,7 @@ export default function SetMenuEditorModal({ menu, products, categories, onClose
                                                 aria-label={`${slotIndex + 1}. bölümü sil`}
                                                 className="text-muted-foreground hover:text-rb-red"
                                             >
-                                                <Trash2 aria-hidden="true" />
+                                                <RbTrash aria-hidden="true" />
                                             </Button>
                                         </div>
 
@@ -569,7 +570,7 @@ export default function SetMenuEditorModal({ menu, products, categories, onClose
                             })}
 
                             <Button variant="secondary" className="border-dashed text-muted-foreground" onClick={() => setSlots(prev => [...prev, blankSlot()])}>
-                                <Plus aria-hidden="true" />
+                                <RbPlus aria-hidden="true" />
                                 Bölüm ekle
                             </Button>
                         </FieldGroup>

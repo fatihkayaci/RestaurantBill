@@ -1,11 +1,8 @@
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useRef, useState, type FocusEvent, type MouseEvent } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import {
-    House, UtensilsCrossed, Users, LayoutGrid, Wallet, Clock, BarChart3, Settings, Briefcase,
-    UserCog, Palette, History, CalendarCheck, Globe, Menu, X, PanelLeftClose, PanelLeftOpen, Bike, MessageSquareText, ChevronDown, Trash2, Landmark,
-    ReceiptText,
-} from 'lucide-react';
+import { LayoutGrid, Menu, X, PanelLeftClose, PanelLeftOpen, ChevronDown } from 'lucide-react';
+import { RbBank, RbBarChart, RbBriefcase, RbCalendarCheck, RbCashRegister, RbClock, RbCourier, RbGlobe, RbHistory, RbHome, RbMessage, RbPalette, RbReceipt, RbSettings, RbTable, RbTrash, RbUserCog, RbUsers, RbUtensils } from '@/components/icons';
 import { authService } from '@/features/auth/api/authService';
 import { userService } from '@/features/users/api/userService';
 import { isSingleBranchOwner, useMyBranches } from '@/features/branches/useMyBranches';
@@ -42,26 +39,26 @@ interface NavSection { key: string; label: string; icon: LucideIcon; items: NavI
 // En sık açılan iki ekran (Masalar, Online siparişler) grupsuz, Genel Bakış'ın hemen altında. Set menüler
 // "Yemeklerimiz"in sekmesi olduğu için Menü grubu tek öğeye indi; o da üst düzey bağlantı.
 const branchTop: NavItem[] = [
-    { to: '/admin/overview', icon: House, label: 'Genel Bakış' },
-    { to: '/admin/tables', icon: LayoutGrid, label: 'Masalar' },
-    { to: '/admin/online-orders', icon: Bike, label: 'Paket siparişler', badge: 'newOnlineOrders' },
-    { to: '/admin/menu', icon: UtensilsCrossed, label: 'Yemeklerimiz' },
+    { to: '/admin/overview', icon: RbHome, label: 'Genel Bakış' },
+    { to: '/admin/tables', icon: RbTable, label: 'Masalar' },
+    { to: '/admin/online-orders', icon: RbCourier, label: 'Paket siparişler', badge: 'newOnlineOrders' },
+    { to: '/admin/menu', icon: RbUtensils, label: 'Yemeklerimiz' },
 ];
 
 const branchSections: NavSection[] = [
     { key: 'operasyon', label: 'Operasyon', icon: LayoutGrid, items: [
-        { to: '/admin/reservations', icon: CalendarCheck, label: 'Rezervasyonlar' },
-        { to: '/admin/cash-registers', icon: Wallet, label: 'Kasalar' },
-        { to: '/admin/shifts', icon: Clock, label: 'Vardiyalar' },
+        { to: '/admin/reservations', icon: RbCalendarCheck, label: 'Rezervasyonlar' },
+        { to: '/admin/cash-registers', icon: RbCashRegister, label: 'Kasalar' },
+        { to: '/admin/shifts', icon: RbClock, label: 'Vardiyalar' },
         // Şube modunda yalnız bu şubenin mesajları; bütün şubeler sahibin "Tümü" menüsünde.
-        { to: '/admin/contact-messages', icon: MessageSquareText, label: 'Şikayet ve Öneriler', badge: 'unreadContactMessages' },
+        { to: '/admin/contact-messages', icon: RbMessage, label: 'Şikayet ve Öneriler', badge: 'unreadContactMessages' },
     ] },
-    { key: 'yonetim', label: 'Yönetim', icon: Briefcase, items: [
-        { to: '/admin/staff', icon: Users, label: 'Çalışanlar' },
-        { to: '/admin/reports', icon: BarChart3, label: 'Raporlar' },
+    { key: 'yonetim', label: 'Yönetim', icon: RbBriefcase, items: [
+        { to: '/admin/staff', icon: RbUsers, label: 'Çalışanlar' },
+        { to: '/admin/reports', icon: RbBarChart, label: 'Raporlar' },
         // Kira, maaş, fatura gibi giderler ve satış dışı gelirler; satış geliri ödemelerden.
-        { to: '/admin/finance', icon: ReceiptText, label: 'Gelir & Gider' },
-        { to: '/admin/settings', icon: Settings, label: 'Ayarlar' },
+        { to: '/admin/finance', icon: RbReceipt, label: 'Gelir & Gider' },
+        { to: '/admin/settings', icon: RbSettings, label: 'Ayarlar' },
     ] },
 ];
 
@@ -71,32 +68,32 @@ const branchSections: NavSection[] = [
 const singleBranchSections: NavSection[] = [
     ...branchSections.map(section => (section.key === 'yonetim'
         ? { ...section, items: [
-            { to: '/admin/staff', icon: Users, label: 'Çalışanlar' },
-            { to: '/admin/admins', icon: UserCog, label: 'Yöneticiler' },
-            { to: '/admin/reports', icon: BarChart3, label: 'Raporlar' },
-            { to: '/admin/finance', icon: ReceiptText, label: 'Gelir & Gider' },
-            { to: '/admin/settings', icon: Settings, label: 'Ayarlar' },
+            { to: '/admin/staff', icon: RbUsers, label: 'Çalışanlar' },
+            { to: '/admin/admins', icon: RbUserCog, label: 'Yöneticiler' },
+            { to: '/admin/reports', icon: RbBarChart, label: 'Raporlar' },
+            { to: '/admin/finance', icon: RbReceipt, label: 'Gelir & Gider' },
+            { to: '/admin/settings', icon: RbSettings, label: 'Ayarlar' },
         ] }
         : section)),
-    { key: 'sirket', label: 'Şirket', icon: Landmark, items: [
-        { to: '/owner/site', icon: Globe, label: 'Restoran sitesi', dot: 'siteDraft' },
-        { to: '/admin/branding', icon: Palette, label: 'Marka Ayarları' },
-        { to: '/admin/audit-log', icon: History, label: 'Denetim Kaydı' },
-        { to: '/owner/data', icon: Trash2, label: 'Verileri sil' },
+    { key: 'sirket', label: 'Şirket', icon: RbBank, items: [
+        { to: '/owner/site', icon: RbGlobe, label: 'Restoran sitesi', dot: 'siteDraft' },
+        { to: '/admin/branding', icon: RbPalette, label: 'Marka Ayarları' },
+        { to: '/admin/audit-log', icon: RbHistory, label: 'Denetim Kaydı' },
+        { to: '/owner/data', icon: RbTrash, label: 'Verileri sil' },
     ] },
 ];
 
 // "Tümü" modu: yalnızca şirket geneli sayfalar, bölümsüz düz liste; şubeye ait ekranlar saklanır.
 const companyTop: NavItem[] = [
-    { to: '/owner/overview', icon: House, label: 'Şirket Genel Bakış' },
-    { to: '/owner/admins', icon: UserCog, label: 'Yöneticiler' },
-    { to: '/owner/branding', icon: Palette, label: 'Marka Ayarları' },
-    { to: '/owner/reports', icon: BarChart3, label: 'Finansal Rapor' },
-    { to: '/owner/audit-log', icon: History, label: 'Denetim Kaydı' },
+    { to: '/owner/overview', icon: RbHome, label: 'Şirket Genel Bakış' },
+    { to: '/owner/admins', icon: RbUserCog, label: 'Yöneticiler' },
+    { to: '/owner/branding', icon: RbPalette, label: 'Marka Ayarları' },
+    { to: '/owner/reports', icon: RbBarChart, label: 'Finansal Rapor' },
+    { to: '/owner/audit-log', icon: RbHistory, label: 'Denetim Kaydı' },
     // Restoran sitesi şirket genelidir (tek site); mesajlar bütün şubelerden.
-    { to: '/owner/site', icon: Globe, label: 'Restoran sitesi', dot: 'siteDraft' },
-    { to: '/owner/contact-messages', icon: MessageSquareText, label: 'Şikayet ve Öneriler', badge: 'unreadContactMessages' },
-    { to: '/owner/data', icon: Trash2, label: 'Verileri sil' },
+    { to: '/owner/site', icon: RbGlobe, label: 'Restoran sitesi', dot: 'siteDraft' },
+    { to: '/owner/contact-messages', icon: RbMessage, label: 'Şikayet ve Öneriler', badge: 'unreadContactMessages' },
+    { to: '/owner/data', icon: RbTrash, label: 'Verileri sil' },
 ];
 
 // Koyu kenar çubuğunda odak halkası altın (ortak ring-ring açık zemine göre; burada okunmuyor).

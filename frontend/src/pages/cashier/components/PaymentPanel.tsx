@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { X, ChevronDown, Tag, Gift, Users, Info, Wallet, ReceiptText, CheckCircle2, Store } from 'lucide-react';
+import { X, ChevronDown, Info, CheckCircle2 } from 'lucide-react';
+import { RbGift, RbReceipt, RbStore, RbTag, RbUsers, RbWallet } from '@/components/icons';
 import { paymentSettingsService, type BranchPaymentSettings } from '@/features/branches/api/paymentSettingsService';
 import { getSession } from '@/lib/auth';
 import { toast } from 'sonner';
@@ -298,7 +299,7 @@ export default function PaymentPanel({
         // Kasiyer kasa seçmez: vardiyasını yöneticinin atadığı kasada açar, ödeme o kasaya yazılır.
         activeShift ? (
             <p className="flex items-center gap-2 text-sm">
-                <Store className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <RbStore className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span className="text-muted-foreground">Kasa:</span>
                 <span className="min-w-0 truncate font-semibold text-foreground">{activeShift.cashRegisterName}</span>
                 <span className="shrink-0 text-muted-foreground">· vardiyanız</span>
@@ -315,7 +316,7 @@ export default function PaymentPanel({
             {/* Tek kasa varsa seçim gizlenir, o kasa kendiliğinden kullanılır. */}
             {cashRegisters.length > 1 && (
                 <div className="flex items-center gap-2">
-                    <Store className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <RbStore className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                     <label htmlFor="payment-register" className="text-sm text-muted-foreground">Kasa:</label>
                     <div className="relative min-w-0 flex-1">
                         <select
@@ -397,7 +398,7 @@ export default function PaymentPanel({
                     <section aria-label="Hesap özeti" className="space-y-4 px-4 py-5 sm:px-6 lg:row-span-2 lg:overflow-y-auto lg:border-r lg:border-border">
                         <div className="rounded-2xl border border-border bg-card">
                             <h3 className={`${sectionTitle} border-b border-border px-4 py-3.5`}>
-                                <ReceiptText className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                                <RbReceipt className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                                 Sipariş Kalemleri ({lines.length})
                             </h3>
                             {lines.length === 0 ? (
@@ -525,12 +526,12 @@ export default function PaymentPanel({
                         <div className={`grid gap-3 ${canDiscount ? 'grid-cols-2' : 'grid-cols-1'}`}>
                             {canDiscount && (
                                 <button type="button" onClick={() => setDiscountOpen(true)} disabled={lines.length === 0} className={secondaryButton}>
-                                    <Tag className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                                    <RbTag className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                                     İndirim / İkram Ekle
                                 </button>
                             )}
                             <button type="button" onClick={openSplitDialog} disabled={lines.length === 0 || remainingNet <= 0} className={secondaryButton}>
-                                <Users className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                                <RbUsers className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                                 Hesabı Böl
                             </button>
                         </div>
@@ -570,7 +571,7 @@ export default function PaymentPanel({
                     <section aria-labelledby="pay-title" className="space-y-4 border-t border-border px-4 py-5 sm:px-6 lg:col-start-2 lg:row-start-1 lg:overflow-y-auto lg:border-t-0">
                         <div className="flex items-start justify-between gap-4">
                             <div className="flex items-start gap-3">
-                                <Wallet className="mt-1 h-7 w-7 shrink-0 text-muted-foreground" aria-hidden="true" />
+                                <RbWallet className="mt-1 h-7 w-7 shrink-0 text-muted-foreground" aria-hidden="true" />
                                 <div>
                                     <h3 id="pay-title" className="font-serif text-2xl font-bold text-foreground">Ödeme</h3>
                                     <p className="text-sm text-muted-foreground">Tahsil edilecek tutar</p>
@@ -620,7 +621,7 @@ export default function PaymentPanel({
                             </>
                         ) : (
                             <p className="flex items-start gap-2.5 rounded-2xl border border-border bg-card px-4 py-4 text-sm text-foreground">
-                                <Gift className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                                <RbGift className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                                 Ödenecek tutar 0 ₺: ödeme yöntemi gerekmez, ikram olarak kaydedilir ve hesap kapanır.
                             </p>
                         )}

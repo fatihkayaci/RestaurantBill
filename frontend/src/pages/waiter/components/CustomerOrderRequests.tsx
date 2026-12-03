@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { BellRing, Check, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
+import { RbServiceBell } from '@/components/icons';
 import { toast } from 'sonner';
 import { customerRequestService } from '@/features/customerSite/api/customerRequestService';
 import type { OrderRequest } from '@/features/customerSite/types';
@@ -77,7 +78,7 @@ export default function CustomerOrderRequests({ requests, onChanged, canDecide =
     return (
         <section aria-label="Onay bekleyen müşteri siparişleri" className="flex flex-col gap-2.5 sm:gap-3.5">
             <div className="flex items-center gap-2.5">
-                <BellRing className="h-6 w-6 text-rb-amber" aria-hidden="true" />
+                <RbServiceBell className="h-6 w-6 text-rb-amber" aria-hidden="true" />
                 <h2 className={compact ? 'font-serif text-title font-bold text-foreground' : 'font-serif text-heading font-bold text-foreground sm:text-display'}>{title}</h2>
                 <Badge variant="brand" size="lg" className="tabular-nums">{requests.length}</Badge>
             </div>

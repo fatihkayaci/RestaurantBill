@@ -1,4 +1,4 @@
-import { History } from 'lucide-react';
+import { RbHistory } from '@/components/icons';
 import { platformService } from '@/features/platform/api/platformService';
 import type { PanelAuditEntry } from '@/features/platform/api/types';
 import { DataTable, Pagination, Pill, type Column } from '@/features/platform/components/PlatformUi';
@@ -61,7 +61,7 @@ export default function AuditTab() {
             loading={loading}
             error={error}
             onRetry={reload}
-            empty={{ icon: History, title: 'Kayıt yok', description: 'Yöneticilerin paneldeki işlemleri burada listelenir.' }}
+            empty={{ icon: RbHistory, title: 'Kayıt yok', description: 'Yöneticilerin paneldeki işlemleri burada listelenir.' }}
             minWidth={860}
             footer={data && data.total > 0 && (
                 <Pagination

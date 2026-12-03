@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ImageOff, Search } from 'lucide-react';
+import { ImageOff } from 'lucide-react';
+import { RbSearch } from '@/components/icons';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Modal, ModalHeader, ModalPanel } from '@/components/ui/modal';
@@ -36,7 +37,7 @@ export default function StockImagePickerModal({ initialQuery, onClose, onSelect 
                 <div className="shrink-0 border-b border-border px-6 py-4">
                     <label htmlFor="stock-image-search" className="sr-only">Görsel ara</label>
                     <div className="relative">
-                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                        <RbSearch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                         <Input
                             id="stock-image-search"
                             type="search"

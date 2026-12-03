@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, ChevronLeft, Clock, Layers, ShoppingCart, SquarePen, Star, Tag } from 'lucide-react';
+import { Check, ChevronLeft, Star } from 'lucide-react';
+import { RbCart, RbClock, RbPencil, RbSetMenu, RbTag } from '@/components/icons';
 import { setMenuUnitPrice } from '@/features/delivery/deliveryCart';
 import type { OnlineSetMenu } from '@/features/delivery/types';
 import type { PublicProduct } from '@/features/customerSite/types';
@@ -69,10 +70,10 @@ export default function QrItemDetail({ item, onClose, blockedReason, onAddProduc
     };
 
     const badges: { key: string; icon: ReactNode; text: string }[] = [
-        ...(item.prepMinutes ? [{ key: 'prep', icon: <Clock className="h-[18px] w-[18px]" />, text: `${item.prepMinutes} dk'da hazır` }] : []),
+        ...(item.prepMinutes ? [{ key: 'prep', icon: <RbClock className="h-[18px] w-[18px]" />, text: `${item.prepMinutes} dk'da hazır` }] : []),
         ...(item.featured ? [{ key: 'chef', icon: <Star className="h-[18px] w-[18px] fill-current" />, text: 'Öneri' }] : []),
-        ...(menu ? [{ key: 'parts', icon: <Layers className="h-[18px] w-[18px]" />, text: `${menu.slots.length} parça` }] : []),
-        ...(item.regularPrice != null ? [{ key: 'save', icon: <Tag className="h-[18px] w-[18px]" />, text: `${formatPrice(item.regularPrice - item.price)} ₺ avantajlı` }] : []),
+        ...(menu ? [{ key: 'parts', icon: <RbSetMenu className="h-[18px] w-[18px]" />, text: `${menu.slots.length} parça` }] : []),
+        ...(item.regularPrice != null ? [{ key: 'save', icon: <RbTag className="h-[18px] w-[18px]" />, text: `${formatPrice(item.regularPrice - item.price)} ₺ avantajlı` }] : []),
         ...(!menu && item.categoryName ? [{ key: 'cat', icon: <CategoryGlyph category={{ id: item.categoryId, name: item.categoryName }} className="h-[18px] w-[18px]" />, text: item.categoryName }] : []),
     ].slice(0, 3);
 
@@ -192,7 +193,7 @@ export default function QrItemDetail({ item, onClose, blockedReason, onAddProduc
                                 <span className="text-label font-semibold text-[var(--site-sub)]">(isteğe bağlı)</span>
                             </label>
                             <div className="relative mt-2.5">
-                                <SquarePen className="pointer-events-none absolute left-3.5 top-3.5 h-[18px] w-[18px] text-[var(--site-muted)]" aria-hidden="true" />
+                                <RbPencil className="pointer-events-none absolute left-3.5 top-3.5 h-[18px] w-[18px] text-[var(--site-muted)]" aria-hidden="true" />
                                 <textarea id="urun-notu" value={note} onChange={e => setNote(e.target.value)} maxLength={300} rows={2}
                                     placeholder="Örn. soğansız, az acılı…" className={cn(fieldClass, 'resize-none py-3 pl-11')} />
                             </div>
@@ -208,7 +209,7 @@ export default function QrItemDetail({ item, onClose, blockedReason, onAddProduc
                             <Stepper value={quantity} name={item.name} min={1} onMinus={() => setQuantity(q => Math.max(1, q - 1))} onPlus={() => setQuantity(q => Math.min(50, q + 1))} />
                             <button type="button" onClick={add} disabled={item.soldOut || !complete} className={cn(primaryButton, 'min-w-0 flex-1 justify-between')}>
                                 <span className="flex items-center gap-2">
-                                    <ShoppingCart className="h-5 w-5 shrink-0" aria-hidden="true" />
+                                    <RbCart className="h-5 w-5 shrink-0" aria-hidden="true" />
                                     {item.soldOut ? 'Tükendi' : missing ? `${missing.name} seçin` : 'Sepete Ekle'}
                                 </span>
                                 {!item.soldOut && !missing && <span className="tabular-nums">{formatPrice(unitPrice * quantity)} ₺</span>}

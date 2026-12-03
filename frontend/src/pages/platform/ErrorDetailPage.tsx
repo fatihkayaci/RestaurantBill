@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { toast } from 'sonner';
-import { BarChart3, CheckCircle2, Code2, Info, MessageSquareWarning, RotateCcw } from 'lucide-react';
+import { CheckCircle2, Code2, Info, MessageSquareWarning, RotateCcw } from 'lucide-react';
+import { RbBarChart } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { PageError, PageLoading } from '@/components/ui/page-state';
 import { getApiErrorMessage } from '@/lib/apiError';
@@ -107,7 +108,7 @@ export default function PlatformErrorDetailPage() {
                     </dl>
                 </Card>
 
-                <Card title="Son 14 gün" icon={BarChart3} tone="rose" actions={<span className="text-[13px] tabular-nums text-muted-foreground">Toplam <span className="font-semibold text-foreground">{fmtNumber(dailyTotal)}</span></span>}>
+                <Card title="Son 14 gün" icon={RbBarChart} tone="rose" actions={<span className="text-[13px] tabular-nums text-muted-foreground">Toplam <span className="font-semibold text-foreground">{fmtNumber(dailyTotal)}</span></span>}>
                     <CountBarChart data={daily} seriesLabel="Hata" height={180} ariaLabel={`Son 14 günde günlük görülme, toplam ${dailyTotal}`} />
                 </Card>
             </div>

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Info, Plus, Search, type LucideIcon } from 'lucide-react';
+import { Info, Plus, type LucideIcon } from 'lucide-react';
+import { RbSearch } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 
@@ -85,7 +86,7 @@ export function EmptyState({ icon: Icon, title, description, action, link, hint,
             )}
         >
             <div className="relative flex h-[72px] w-[72px] items-center justify-center rounded-full bg-rb-gold-bg">
-                <Icon className="h-[30px] w-[30px] text-rb-amber" strokeWidth={1.8} aria-hidden="true" />
+                <Icon className="h-[30px] w-[30px] text-rb-amber" aria-hidden="true" />
                 {action && (
                     <span className="absolute -right-0.5 -bottom-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-rb-gold border-[3px] border-card">
                         <Plus className="h-3 w-3 text-rb-gold-foreground" strokeWidth={3} aria-hidden="true" />
@@ -152,7 +153,7 @@ export function SearchEmptyState({ query, noun, onClear, clearLabel = 'Aramayı 
                 className
             )}
         >
-            <Search className="h-[26px] w-[26px] text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
+            <RbSearch className="h-[26px] w-[26px] text-muted-foreground" aria-hidden="true" />
             <p className="mt-2 text-body font-semibold text-foreground">
                 {title ?? (query ? `"${query}" ile eşleşen ${noun} yok` : `Filtreyle eşleşen ${noun} yok`)}
             </p>

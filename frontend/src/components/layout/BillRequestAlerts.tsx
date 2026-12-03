@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Receipt } from 'lucide-react';
+import { RbReceipt } from '@/components/icons';
 import { createHubConnection } from '@/lib/signalrConnection';
 import { dismissStaffAlert, notifyStaff, playStaffTone } from '@/lib/staffAlerts';
 import { emitTableAlert } from '@/pages/waiter/waiterEvents';
@@ -32,7 +32,7 @@ export default function BillRequestAlerts({ actionPath }: Props) {
                 title: `${tableName} · hesap istendi`,
                 description: [requestedByName ? `${requestedByName} istedi` : '', hintText].filter(Boolean).join(' · ') || undefined,
                 tone: 'info',
-                icon: <Receipt aria-hidden="true" />,
+                icon: <RbReceipt aria-hidden="true" />,
                 persistent: true,
                 sound: () => playStaffTone('info'),
                 action: actionPath ? { label: 'Masayı aç', onClick: () => navigate(`${actionPath}?table=${tableId}`) } : undefined,

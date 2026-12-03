@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { AlertTriangle, Wallet } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
+import { RbCashRegister } from '@/components/icons';
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -212,7 +213,7 @@ export default function ShiftsPage() {
                 isEmpty={cards.length === 0}
                 empty={
                     <EmptyState
-                        icon={Wallet}
+                        icon={RbCashRegister}
                         title="Kullanımda kasa yok"
                         description="Vardiya açmak için önce Kasalar sayfasından bir kasa ekle ya da devre dışı bir kasayı kullanıma al."
                         link={{ label: 'Kasalara git', to: '/admin/cash-registers' }}

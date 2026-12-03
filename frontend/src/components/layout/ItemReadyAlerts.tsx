@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BellRing } from 'lucide-react';
+import { RbServiceBell } from '@/components/icons';
 import { createHubConnection } from '@/lib/signalrConnection';
 import { notifyStaff } from '@/lib/staffAlerts';
 import type { ItemsReadyEvent } from '@/features/orders/types';
@@ -33,7 +33,7 @@ export default function ItemReadyAlerts() {
                     </ul>
                 ),
                 tone: 'green',
-                icon: <BellRing aria-hidden="true" />,
+                icon: <RbServiceBell aria-hidden="true" />,
                 // Garson ürünü alana kadar ekranda kalsın; kapatma düğmesiyle ya da "Masaya git" ile kalkar.
                 persistent: true,
                 sound: playItemReadySound,

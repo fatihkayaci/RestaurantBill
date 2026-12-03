@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Lock, QrCode } from 'lucide-react';
+import { Lock } from 'lucide-react';
+import { RbQrCode } from '@/components/icons';
 import { toast } from 'sonner';
 import { SwitchTrack } from '@/components/ui/switch';
 import { getApiErrorMessage } from '@/lib/apiError';
@@ -52,7 +53,7 @@ export default function QrOrderingToggle({ tableId, tableName, locked, onChanged
         >
             <span aria-hidden="true" className={cn('flex size-9 shrink-0 items-center justify-center rounded-full',
                 locked ? 'bg-rb-red text-rb-red-foreground' : 'bg-muted text-foreground')}>
-                {locked ? <Lock className="size-4.5" /> : <QrCode className="size-4.5" />}
+                {locked ? <Lock className="size-4.5" /> : <RbQrCode className="size-4.5" />}
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-body font-semibold text-foreground">

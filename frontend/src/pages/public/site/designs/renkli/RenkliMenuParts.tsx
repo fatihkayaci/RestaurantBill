@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { Clock, Minus, Plus } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
+import { RbClock } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { ImageSlot } from '../../SiteChrome';
 import { formatSitePrice } from '../../siteTheme';
@@ -101,7 +102,7 @@ export function RenkliItemCard({ item, restaurant }: { item: RenkliItem; restaur
                         {soldOut && <span className="rounded-full bg-[var(--site-alt)] px-2 py-0.5 text-[var(--site-sub)]">Bugünlük bitti</span>}
                         {!soldOut && item.featured && <span className="rounded-full bg-[var(--site-paper)] px-2 py-0.5 text-[var(--site-on-paper)]">Ustanın seçimi</span>}
                         {!soldOut && prep && (
-                            <span className="inline-flex items-center gap-1 font-semibold text-[var(--site-sub)]"><Clock className="h-3.5 w-3.5" aria-hidden="true" />~{prep} dk<span className="sr-only"> hazırlanma süresi</span></span>
+                            <span className="inline-flex items-center gap-1 font-semibold text-[var(--site-sub)]"><RbClock className="h-3.5 w-3.5" aria-hidden="true" />~{prep} dk<span className="sr-only"> hazırlanma süresi</span></span>
                         )}
                     </span>
                     {soldOut && !inCart ? null : readOnly && !inCart ? null : inCart ? (

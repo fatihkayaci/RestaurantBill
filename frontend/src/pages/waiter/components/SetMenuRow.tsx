@@ -1,4 +1,5 @@
-import { Minus, Plus, UtensilsCrossed } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
+import { RbPlus, RbUtensils } from '@/components/icons';
 import type { SetMenu } from '@/features/setMenus/types';
 import { formatPrice } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -40,7 +41,7 @@ export default function SetMenuRow({ setMenu, lines, onAdd, onRemove, onEdit, on
                     <img src={setMenu.imageUrl} alt="" loading="lazy" className="size-13 shrink-0 rounded-xl object-cover" />
                 ) : (
                     <span className="flex size-13 shrink-0 items-center justify-center rounded-xl bg-rb-gold-bg text-rb-gold" aria-hidden="true">
-                        <UtensilsCrossed className="size-6" />
+                        <RbUtensils className="size-6" />
                     </span>
                 )}
                 <div className="flex min-w-0 flex-1 flex-col">
@@ -97,7 +98,7 @@ export default function SetMenuRow({ setMenu, lines, onAdd, onRemove, onEdit, on
                     ))}
                     {hasChoices && (
                         <Button variant="secondary" onClick={onAddDifferent} className="h-11 self-start rounded-full border-dashed px-4 text-body font-semibold text-muted-foreground">
-                            <Plus aria-hidden="true" />Farklı seçimle 1 tane daha
+                            <RbPlus aria-hidden="true" />Farklı seçimle 1 tane daha
                         </Button>
                     )}
                 </div>

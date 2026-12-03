@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, BadgeCheck, ClipboardCheck, Flame, House, MapPin, Package, Phone, RotateCcw, Truck } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, RotateCcw } from 'lucide-react';
+import { RbClipboardCheck, RbFlame, RbHome, RbMapPin, RbPackage, RbPhone, RbTruck } from '@/components/icons';
 import { isAxiosError } from 'axios';
 import { publicDeliveryService } from '@/features/delivery/api/publicDeliveryService';
 import { forgetOrder, rememberOrder } from '@/features/delivery/deliveryCart';
@@ -287,7 +288,7 @@ export default function DeliveryTrackingPage() {
                                                         : done ? 'bg-[color-mix(in_srgb,var(--trk-fg)_85%,transparent)] text-[var(--trk-bg)]'
                                                             : 'border-2 border-dashed border-[color-mix(in_srgb,var(--trk-fg)_45%,transparent)] text-[color-mix(in_srgb,var(--trk-fg)_65%,transparent)]')}>
                                                     {current && !delivered && <span className="absolute inset-0 rounded-full bg-[var(--trk-fg)] opacity-25 motion-safe:animate-ping" />}
-                                                    <Icon className="relative h-[18px] w-[18px] sm:h-[22px] sm:w-[22px]" strokeWidth={2} />
+                                                    <Icon className="relative h-[18px] w-[18px] sm:h-[22px] sm:w-[22px]" />
                                                 </span>
                                                 <span aria-hidden="true" className={cn('mx-1 h-[3px] min-w-0 flex-1 rounded-sm sm:mx-2.5',
                                                     i === steps.length - 1 ? 'opacity-0' : done ? 'bg-[var(--trk-fg)]' : 'bg-[color-mix(in_srgb,var(--trk-fg)_25%,transparent)]')} />
@@ -357,7 +358,7 @@ export default function DeliveryTrackingPage() {
                             </div>
                         </dl>
                         <div className="flex items-start gap-3.5 rounded-[20px] bg-[var(--site-bg)] px-5 py-[18px]">
-                            <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[var(--site-terracotta-text)]" aria-hidden="true" />
+                            <RbMapPin className="mt-0.5 h-5 w-5 shrink-0 text-[var(--site-terracotta-text)]" aria-hidden="true" />
                             <div className="flex min-w-0 flex-col gap-0.5">
                                 <span className="font-extrabold">{isPickup ? `Gel al · ${order.branchName}` : `Teslimat${order.zoneName ? ` · ${order.zoneName}` : ''}`}</span>
                                 {isPickup && order.pickupAddress && (
@@ -428,7 +429,7 @@ export default function DeliveryTrackingPage() {
                                 {phone && (
                                     <a href={telHref(phone)} aria-label={`Restoranı ara: ${phone}`}
                                         className="flex h-[52px] min-w-[150px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[var(--site-mustard)] px-4 font-extrabold text-[var(--site-text)] no-underline transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
-                                        <Phone className="h-[17px] w-[17px]" aria-hidden="true" />Restoranı ara
+                                        <RbPhone className="h-[17px] w-[17px]" aria-hidden="true" />Restoranı ara
                                     </a>
                                 )}
                                 <Link to="/siparis"
@@ -459,7 +460,7 @@ export default function DeliveryTrackingPage() {
     );
 }
 
-const STEP_ICONS = [ClipboardCheck, BadgeCheck, Flame, Package, Truck, House] as const;
+const STEP_ICONS = [RbClipboardCheck, BadgeCheck, RbFlame, RbPackage, RbTruck, RbHome] as const;
 
 /**
  * Kapağın tonu (tasarım: "Renkli · Siparişim"): alındı/onaylandı hardal, mutfakta/hazır kiremit, yolda zeytin, teslim
