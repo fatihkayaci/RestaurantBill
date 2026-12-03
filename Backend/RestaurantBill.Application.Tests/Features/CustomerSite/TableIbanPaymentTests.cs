@@ -43,6 +43,17 @@ public class TableIbanPaymentTests : ApplicationTestBase
         string note = "", string description = "")
         => new() { Iban = iban, AccountHolderName = holder, BankName = bank, ShowIbanOnTable = show, IbanPaymentNote = note, IbanTransferDescription = description };
 
+    // IBAN/hesap sahibi/bankayı yalnız sahip değiştirir; FakeCurrentUserService varsayılanı Admin olduğundan aynı kullanıcının Owner hali.
+    private UpdateBranchPaymentSettingsCommandHandler OwnerHandler() => HandlerAs("Owner");
+
+    private UpdateBranchPaymentSettingsCommandHandler HandlerAs(string role) => new(Db, new FakeCurrentUserService
+    {
+        BranchId = CurrentUser.BranchId,
+        CompanyId = CurrentUser.CompanyId,
+        UserId = CurrentUser.UserId,
+        Role = role,
+    });
+
     private async Task<TableIbanPaymentDto?> PublicIbanAsync(Guid tableId)
     {
         var result = await new GetPublicTableQueryHandler(Db, _tenant, new MemoryCache(new MemoryCacheOptions()), TimeProvider.System)
@@ -77,7 +88,7 @@ public class TableIbanPaymentTests : ApplicationTestBase
         UpdateBranchPaymentSettingsCommand command = Command("tr33 0006 1005 1978 6457 8413 26", "  Ocak Gıda  ", "  Ziraat Bankası ");
         Assert.True(_validator.Validate(command).IsValid);
 
-        var result = await new UpdateBranchPaymentSettingsCommandHandler(Db, CurrentUser).Handle(command, CancellationToken.None);
+        var result = await OwnerHandler().Handle(command, CancellationToken.None);
 
         Assert.True(result.IsSuccess, result.Error);
         Assert.Equal(ValidIban, result.Value!.Iban);
@@ -113,7 +124,7 @@ public class TableIbanPaymentTests : ApplicationTestBase
     public async Task Update_StoresNotes_AndPublicTableExposesThem()
     {
         var (_, table) = await SeedAsync();
-        var handler = new UpdateBranchPaymentSettingsCommandHandler(Db, CurrentUser);
+        var handler = OwnerHandler();
 
         var result = await handler.Handle(Command(show: true, note: " Dekontu garsona gösterin. ", description: " Ocak - {masa} "), CancellationToken.None);
 
@@ -130,7 +141,7 @@ public class TableIbanPaymentTests : ApplicationTestBase
     public async Task Update_RemovingIban_ClearsNotes()
     {
         var (branch, _) = await SeedAsync();
-        var handler = new UpdateBranchPaymentSettingsCommandHandler(Db, CurrentUser);
+        var handler = OwnerHandler();
         Assert.True((await handler.Handle(Command(note: "Not", description: "Açıklama"), CancellationToken.None)).IsSuccess);
 
         var result = await handler.Handle(Command(iban: "", holder: "", note: "Not", description: "Açıklama"), CancellationToken.None);
@@ -138,6 +149,44 @@ public class TableIbanPaymentTests : ApplicationTestBase
         Assert.True(result.IsSuccess, result.Error);
         Assert.Equal(string.Empty, branch.IbanPaymentNote);
         Assert.Equal(string.Empty, branch.IbanTransferDescription);
+    }
+
+    // ── Yetki: hesap bilgisini yalnız sahip değiştirir ─────────────────────────────────────────
+
+    [Theory]
+    [InlineData(ValidIban, "Başka Ltd.", "Ziraat Bankası")]  // hesap sahibi değişti
+    [InlineData(ValidIban, "Ocak Gıda", "")]                // banka değişti
+    [InlineData("", "", "")]                                 // IBAN kaldırma
+    public async Task Update_AsAdmin_ChangingAccount_Fails(string iban, string holder, string bank)
+    {
+        var (branch, _) = await SeedAsync(configure: b => b.SetIban(ValidIban, "Ocak Gıda", "Ziraat Bankası"));
+
+        var result = await HandlerAs("Admin").Handle(Command(iban, holder, bank), CancellationToken.None);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal("IBAN bilgisini yalnız restoran sahibi değiştirebilir.", result.Error);
+        Assert.Equal(ValidIban, branch.Iban);
+        Assert.Equal("Ocak Gıda", branch.IbanHolderName);
+        Assert.Equal("Ziraat Bankası", branch.PaymentBankName);
+    }
+
+    [Fact]
+    public async Task Update_AsAdmin_ChangingOnlyNotesAndShow_Succeeds()
+    {
+        var (branch, _) = await SeedAsync(configure: b => b.SetIban(ValidIban, "Ocak Gıda", "Ziraat Bankası"));
+
+        // Ekrandan gelen biçimli IBAN ve kenar boşlukları "değişiklik" sayılmaz.
+        var result = await HandlerAs("Admin").Handle(
+            Command("TR33 0006 1005 1978 6457 8413 26", " Ocak Gıda ", "Ziraat Bankası", show: true, note: "Dekontu gösterin.", description: "Ocak - {masa}"),
+            CancellationToken.None);
+
+        Assert.True(result.IsSuccess, result.Error);
+        Assert.True(branch.ShowIbanOnTable);
+        Assert.Equal("Dekontu gösterin.", branch.IbanPaymentNote);
+        Assert.Equal("Ocak - {masa}", branch.IbanTransferDescription);
+        Assert.Equal(ValidIban, branch.Iban);
+        AuditLog log = Assert.Single(DbContext.AuditLogs, l => l.Action == "BranchIbanUpdated");
+        Assert.Contains("IBAN aynı", log.Message);
     }
 
     // ── Açma kuralı ────────────────────────────────────────────────────────────────────────────
@@ -157,7 +206,7 @@ public class TableIbanPaymentTests : ApplicationTestBase
     {
         var (branch, _) = await SeedAsync();
 
-        var result = await new UpdateBranchPaymentSettingsCommandHandler(Db, CurrentUser)
+        var result = await OwnerHandler()
             .Handle(Command(iban: "", holder: "", show: true), CancellationToken.None);
 
         Assert.True(result.IsFailure);
@@ -194,7 +243,7 @@ public class TableIbanPaymentTests : ApplicationTestBase
     public async Task PublicTable_AfterTurningOff_DoesNotExposeIban()
     {
         var (_, table) = await SeedAsync(configure: b => b.SetIban(ValidIban, "Ocak Gıda"));
-        var handler = new UpdateBranchPaymentSettingsCommandHandler(Db, CurrentUser);
+        var handler = OwnerHandler();
         Assert.True((await handler.Handle(Command(show: true), CancellationToken.None)).IsSuccess);
         Assert.NotNull(await PublicIbanAsync(table.Id));
 
