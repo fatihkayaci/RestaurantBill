@@ -20,6 +20,8 @@ interface Props {
     candidate: ShiftStartCandidate;
     onClose: () => void;
     onStarted: () => void;
+    /** Başka bir pencerenin (ör. z-80 kurye kasası çekmecesi) üstünde açılırken karartmanın z-index'i. */
+    overlayClassName?: string;
 }
 
 const CASHIER_ROLE = 3;
@@ -27,7 +29,7 @@ const ADMIN_ROLE = 1;
 
 // Günü yalnızca yönetici başlatır: kasayı bir kasiyere atar (varsayılan) ya da kendi adına başlatır
 // (butik yer: sahip = kasiyer). Kasiyer atanmadan kasiyer ekranı kilitli kalır. Tasarım: canvas "Vardiyalar".
-export default function StartShiftModal({ candidate, onClose, onStarted }: Props) {
+export default function StartShiftModal({ candidate, onClose, onStarted, overlayClassName }: Props) {
     const [mode, setMode] = useState<'me' | 'for'>('for');
     const [staff, setStaff] = useState<User[]>([]);
     const [forUserId, setForUserId] = useState('');
@@ -71,7 +73,7 @@ export default function StartShiftModal({ candidate, onClose, onStarted }: Props
     );
 
     return (
-        <Modal onClose={onClose} dirty={counted !== '' || forUserId !== ''}>
+        <Modal onClose={onClose} dirty={counted !== '' || forUserId !== ''} overlayClassName={overlayClassName}>
             <ModalPanel size="md">
                 <ModalHeader
                     title="Gün başlat"

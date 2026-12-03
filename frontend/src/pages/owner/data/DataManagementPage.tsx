@@ -10,6 +10,7 @@ import { useLoader } from '@/lib/useLoader';
 import { cn } from '@/lib/utils';
 import { dataManagementService } from '@/features/dataManagement/api/dataManagementService';
 import type { DataOverview } from '@/features/dataManagement/types';
+import { clearDeleteDraft, readDeleteDraft } from '@/features/dataManagement/deleteDraft';
 import SelectiveDeleteFlow from './SelectiveDeleteFlow';
 import ResetFlow from './ResetFlow';
 import CloseAccountFlow from './CloseAccountFlow';
@@ -28,7 +29,8 @@ interface FlowMeta {
 // altında tam genişlikte açılır. Her akış: seç → önizle → onayla (ad + şifre) → sonuç.
 export default function DataManagementPage() {
     const [overview, setOverview] = useState<DataOverview | null>(null);
-    const [open, setOpen] = useState<Flow | null>(null);
+    // Yarım kalmış "Seçerek sil" seçimi varsa (engeldeki bağlantıdan dönüş) o akış açık gelir.
+    const [open, setOpen] = useState<Flow | null>(() => (readDeleteDraft() ? 'delete' : null));
     const panelRef = useRef<HTMLDivElement>(null);
 
     const load = useLoader(async () => { setOverview(await dataManagementService.overview()); });
@@ -64,7 +66,7 @@ export default function DataManagementPage() {
                         <div className="space-y-5">
                             <div className="grid gap-4 lg:grid-cols-3">
                                 {flows.map(f => (
-                                    <FlowCard key={f.key} flow={f} isOpen={open === f.key} onOpen={() => setOpen(f.key)} />
+                                    <FlowCard key={f.key} flow={f} isOpen={open === f.key} onOpen={() => { if (f.key !== 'delete') clearDeleteDraft(); setOpen(f.key); }} />
                                 ))}
                             </div>
 

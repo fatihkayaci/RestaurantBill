@@ -114,6 +114,11 @@ public class DeleteDataCommand : DataSelection, IRequest<Result<DeletionPreviewD
 {
     public string RestaurantName { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
+    /// <summary>
+    /// Önizlemedeki açık işlere (overridable engeller) rağmen sil: açık adisyon, vardiya ve paket siparişler seçimle
+    /// birlikte silinir. Veri bütünlüğü engellerini (menü/masa) geçmez.
+    /// </summary>
+    public bool Force { get; set; }
 }
 
 public class DeleteDataCommandHandler(
@@ -124,6 +129,8 @@ public class DeleteDataCommandHandler(
     ILogger<DeleteDataCommandHandler> logger)
     : IRequestHandler<DeleteDataCommand, Result<DeletionPreviewDto>>
 {
+    public const string OpenWorkConfirmMessage = "Yine de silmek için açık işlerin de silineceğini onaylayın.";
+
     public async Task<Result<DeletionPreviewDto>> Handle(DeleteDataCommand request, CancellationToken cancellationToken)
     {
         (Company? company, List<DeletionPlan> plans, string? error) =
@@ -137,8 +144,13 @@ public class DeleteDataCommandHandler(
 
         DataDeletionEngine engine = new(db);
         DeletionPreviewDto summary = await SelectionResolver.PreviewAsync(engine, plans, cancellationToken);
-        if (summary.Blockers.Count > 0)
-            return Result<DeletionPreviewDto>.Failure(string.Join(" ", summary.Blockers));
+        List<DeletionBlockerDto> hard = summary.Blockers.Where(b => !b.Overridable).ToList();
+        if (hard.Count > 0)
+            return Result<DeletionPreviewDto>.Failure(string.Join(" ", hard.Select(b => b.Message)));
+        List<DeletionBlockerDto> openWork = summary.Blockers.Where(b => b.Overridable).ToList();
+        if (openWork.Count > 0 && !request.Force)
+            return Result<DeletionPreviewDto>.Failure(
+                $"{string.Join(" ", openWork.Select(b => b.Message))} {OpenWorkConfirmMessage}");
 
         DeletionOutcome outcome = new();
         await DataStore.RunInTransactionAsync(db, async () =>
@@ -153,15 +165,19 @@ public class DeleteDataCommandHandler(
                 string when = string.IsNullOrWhiteSpace(request.OlderThan) || !branch.Groups.Any(g => g.DateFiltered)
                     ? string.Empty
                     : $" ({request.OlderThan} tarihinden eski geçmiş)";
+                List<string> forced = openWork.Where(b => b.BranchId == branch.BranchId).Select(b => b.Message).ToList();
+                string force = forced.Count == 0
+                    ? string.Empty
+                    : $" Açık işlere rağmen onaylanarak silindi: {string.Join(" ", forced)}";
                 db.AuditLogs.Add(AuditLog.Create(branch.BranchId, owner.FullName, AuditLogCategory.System, AuditLogSeverity.Critical,
-                    "DataDeleted", $"{owner.FullName} şu verileri sildi: {what}{when}.", nameof(Branch), branch.BranchId,
-                    $"{{\"total\":{branch.Groups.Sum(g => g.Lines.Sum(l => l.Count))}}}"));
+                    "DataDeleted", $"{owner.FullName} şu verileri sildi: {what}{when}.{force}", nameof(Branch), branch.BranchId,
+                    $"{{\"total\":{branch.Groups.Sum(g => g.Lines.Sum(l => l.Count))},\"forced\":{(forced.Count > 0 ? "true" : "false")}}}"));
             }
         }, cancellationToken);
 
-        logger.LogWarning("Veri silme: şirket {CompanyId} sahibi {UserId} şubeler {Branches} gruplar {Groups} tarih {OlderThan} — {Total} kayıt.",
+        logger.LogWarning("Veri silme: şirket {CompanyId} sahibi {UserId} şubeler {Branches} gruplar {Groups} tarih {OlderThan} — {Total} kayıt, açık iş {OpenWork}.",
             company!.Id, owner.Id, string.Join(",", plans.Select(p => p.BranchId)), string.Join(",", plans[0].Groups),
-            request.OlderThan ?? "tümü", summary.TotalCount);
+            request.OlderThan ?? "tümü", summary.TotalCount, openWork.Count);
 
         await DataFiles.DeleteAsync(imageStorage, outcome.FileKeys, [], logger, cancellationToken);
         return Result<DeletionPreviewDto>.Success(summary);

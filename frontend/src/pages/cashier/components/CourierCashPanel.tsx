@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Check, CheckCircle2, ChevronDown } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { getSession } from '@/lib/auth';
 import { RbBank, RbBanknote, RbClock, RbCreditCard } from '@/components/icons';
 import { courierCashService } from '@/features/courier/api/courierService';
 import { DoorPayment, doorPaymentWord, type CourierCashSummary, type CourierHandoverHistory } from '@/features/courier/types';
 import { useActiveShift } from '@/features/cashier/context/activeShiftStore';
 import { shiftService } from '@/features/cashier/api/shiftService';
-import type { OpenRegister } from '@/features/cashier/types';
+import type { OpenRegister, ShiftStartCandidate } from '@/features/cashier/types';
+import StartShiftModal from '@/pages/admin/components/StartShiftModal';
 import { subscribeOnlineOrders } from '@/features/delivery/onlineOrdersHub';
 import { getApiErrorMessage } from '@/lib/apiError';
 import { formatAmount, formatDateTime, formatElapsed, formatTime, parseAmount } from '@/lib/format';
@@ -298,15 +301,18 @@ function HandoverForm({ courier, cashRegisterId: ownRegisterId, cashRegisterName
     const [openRegisters, setOpenRegisters] = useState<OpenRegister[] | null>(null);
     const [pickedRegisterId, setPickedRegisterId] = useState<string>('');
 
-    useEffect(() => {
-        if (!pickRegister) return;
+    const loadOpenRegisters = useCallback(() => {
         shiftService.getOpenRegisters()
             .then(list => {
                 setOpenRegisters(list);
-                setPickedRegisterId(current => current || list[0]?.cashRegisterId || '');
+                setPickedRegisterId(current => (list.some(r => r.cashRegisterId === current) ? current : list[0]?.cashRegisterId ?? ''));
             })
             .catch(() => setOpenRegisters([]));
-    }, [pickRegister]);
+    }, []);
+
+    useEffect(() => {
+        if (pickRegister) loadOpenRegisters();
+    }, [pickRegister, loadOpenRegisters]);
 
     const cashRegisterId = pickRegister ? (pickedRegisterId || null) : ownRegisterId;
     const orders = courier.outstandingOrders;
@@ -391,7 +397,7 @@ function HandoverForm({ courier, cashRegisterId: ownRegisterId, cashRegisterName
                     openRegisters === null ? (
                         <Skeleton className="h-11 w-48 rounded-lg" />
                     ) : openRegisters.length === 0 ? (
-                        <p className="text-body text-muted-foreground">Açık günü olan kasa yok. Önce bir kasada gün başlatın.</p>
+                        <NoOpenDay onStarted={loadOpenRegisters} />
                     ) : (
                         <label className="flex w-full flex-col gap-1 text-label font-semibold text-muted-foreground sm:w-auto">
                             Hangi kasaya alınsın
@@ -411,9 +417,13 @@ function HandoverForm({ courier, cashRegisterId: ownRegisterId, cashRegisterName
                         </label>
                     )
                 ) : (
-                    <span className="rounded-full bg-muted px-3 py-1.5 text-label font-semibold text-foreground">
-                        {cashRegisterId ? ownRegisterName || 'Kasa' : 'Açık vardiyanız yok'}
-                    </span>
+                    cashRegisterId ? (
+                        <span className="rounded-full bg-muted px-3 py-1.5 text-label font-semibold text-foreground">
+                            {ownRegisterName || 'Kasa'}
+                        </span>
+                    ) : (
+                        <NoOpenDay />
+                    )
                 )}
                 <Button
                     variant="ghost"
@@ -536,8 +546,81 @@ function HandoverForm({ courier, cashRegisterId: ownRegisterId, cashRegisterName
                 disabled={selectedIds.length === 0 || !cashRegisterId || (hasCash && !countedValid)}
                 className="h-auto min-h-14 w-full py-3 text-body whitespace-normal tabular-nums"
             >
-                {selectedIds.length === 0 && !submitting ? 'Teslim alınacak siparişi seçin' : buttonLabel}
+                {!cashRegisterId && !submitting
+                    ? 'Teslim almak için önce gün başlatın'
+                    : selectedIds.length === 0 && !submitting ? 'Teslim alınacak siparişi seçin' : buttonLabel}
             </Button>
+        </div>
+    );
+}
+
+// Açık gün yoksa teslim alınamaz (para bir kasanın açık gününe yazılır). Yönetici/sahip günü burada başlatır: gün açılmamış
+// kasalar yüklenir, birden çoksa seçilir, StartShiftModal açılır; gün başlayınca açık kasalar yeniden yüklenir. Kasiyer kendi
+// kasa ekranında günü başlatır.
+function NoOpenDay({ onStarted }: { onStarted?: () => void }) {
+    const role = getSession()?.role;
+    if ((role === 'Owner' || role === 'Admin') && onStarted) return <StartDayHere onStarted={onStarted} />;
+    return (
+        <p className="w-full rounded-xl border border-rb-amber/40 bg-rb-amber-bg px-3 py-2.5 text-body font-semibold text-foreground">
+            Açık vardiyanız yok. Kasa ekranından günü başlatın.
+        </p>
+    );
+}
+
+function StartDayHere({ onStarted }: { onStarted: () => void }) {
+    const [candidates, setCandidates] = useState<ShiftStartCandidate[] | null>(null);
+    const [pickedId, setPickedId] = useState('');
+    const [startTarget, setStartTarget] = useState<ShiftStartCandidate | null>(null);
+
+    const candidatesLoad = useLoader(async () => {
+        const free = (await shiftService.getStartCandidates()).filter(c => !c.hasOpenShift);
+        setCandidates(free);
+        setPickedId(current => (free.some(c => c.cashRegisterId === current) ? current : free[0]?.cashRegisterId ?? ''));
+    });
+
+    const picked = candidates?.find(c => c.cashRegisterId === pickedId) ?? null;
+
+    return (
+        <div className="flex w-full flex-col gap-3 rounded-xl border border-rb-amber/40 bg-rb-amber-bg px-3 py-3 text-body text-foreground">
+            <p className="font-semibold">Açık gün yok. Kuryeden para almak için önce bir kasada gün başlatın.</p>
+            {candidatesLoad.status === 'error' ? (
+                <InlineError size="touch" message="Kasalar alınamadı." onRetry={() => void candidatesLoad.reload()} retrying={candidatesLoad.refreshing} />
+            ) : candidates === null ? (
+                <Skeleton className="h-11 w-40 rounded-lg" />
+            ) : candidates.length === 0 ? (
+                <p className="text-muted-foreground">
+                    Gün başlatılabilecek kasa yok.{' '}
+                    <Link to="/admin/cash-registers" className="rounded-sm font-semibold text-foreground underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                        Kasalar
+                    </Link>{' '}
+                    sayfasından bir kasayı kullanıma açın.
+                </p>
+            ) : (
+                <div className="flex flex-wrap items-end gap-2">
+                    {candidates.length > 1 && (
+                        <label className="flex min-w-0 flex-1 flex-col gap-1 text-label font-semibold text-muted-foreground">
+                            Hangi kasada
+                            <NativeSelect size="touch" value={pickedId} onChange={e => setPickedId(e.target.value)} className="font-normal">
+                                {candidates.map(c => (
+                                    <option key={c.cashRegisterId} value={c.cashRegisterId}>{c.cashRegisterName}</option>
+                                ))}
+                            </NativeSelect>
+                        </label>
+                    )}
+                    <Button variant="secondary" size="touch" onClick={() => picked && setStartTarget(picked)} disabled={!picked}>
+                        Gün başlat
+                    </Button>
+                </div>
+            )}
+            {startTarget && (
+                <StartShiftModal
+                    candidate={startTarget}
+                    // Kurye kasası çekmecesi z-80'de açılıyor; pencere onun üstünde kalsın.
+                    overlayClassName="z-90"
+                    onClose={() => setStartTarget(null)}
+                    onStarted={() => { setStartTarget(null); onStarted(); }}
+                />
+            )}
         </div>
     );
 }

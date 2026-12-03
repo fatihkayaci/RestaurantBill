@@ -13,8 +13,9 @@ export const dataManagementService = {
     previewDelete: async (selection: DataSelection): Promise<DeletionPreview> =>
         (await api.post<DeletionPreview>('/company/data/delete/preview', selection, LONG)).data,
 
-    delete: async (selection: DataSelection, confirmation: Confirmation): Promise<DeletionPreview> =>
-        (await api.post<DeletionPreview>('/company/data/delete', { ...selection, ...confirmation }, LONG)).data,
+    /** force: önizlemedeki açık işlere rağmen sil (onlar da silinir). Kesin engelleri geçmez. */
+    delete: async (selection: DataSelection, confirmation: Confirmation, force = false): Promise<DeletionPreview> =>
+        (await api.post<DeletionPreview>('/company/data/delete', { ...selection, ...confirmation, force }, LONG)).data,
 
     previewReset: async (branchIds: string[], items: string[]): Promise<ResetPreview> =>
         (await api.post<ResetPreview>('/company/data/reset/preview', { branchIds, items })).data,
