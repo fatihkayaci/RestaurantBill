@@ -66,7 +66,7 @@ export default function ResetFlow({ overview, onClose }: { overview: DataOvervie
         return (
             <div className="space-y-4">
                 <StepLabel step={2} total={3} title="Değişecekler" />
-                <div className="space-y-3">
+                <div className="max-w-3xl space-y-3">
                     {preview.branches.map(b => (
                         <div key={b.branchId} className="rounded-xl border border-border">
                             {!singleBranch && <p className="border-b border-border px-4 py-2.5 text-body font-semibold text-foreground">{b.branchName}</p>}

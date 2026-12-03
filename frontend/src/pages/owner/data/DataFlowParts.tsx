@@ -58,15 +58,18 @@ export function OptionList({ options, selected, onChange, showHints }: {
     showHints?: boolean;
 }) {
     return (
-        <div className="rounded-xl border border-border divide-y divide-border">
+        // Geniş ekranda iki sütun: çizgiler gap-px + kenarlık rengindeki zeminden gelir; tek sayıda seçenekte son satır
+        // iki sütunu kaplar ki boş gri hücre kalmasın.
+        <div className="grid gap-px overflow-hidden rounded-xl border border-border bg-border md:grid-cols-2">
             {options.map(o => (
-                <CheckRow
-                    key={o.key}
-                    checked={selected.includes(o.key)}
-                    onChange={on => onChange(toggle(selected, o.key, on))}
-                    label={o.label}
-                    hint={showHints ? o.description : undefined}
-                />
+                <div key={o.key} className="bg-card md:last:odd:col-span-2">
+                    <CheckRow
+                        checked={selected.includes(o.key)}
+                        onChange={on => onChange(toggle(selected, o.key, on))}
+                        label={o.label}
+                        hint={showHints ? o.description : undefined}
+                    />
+                </div>
             ))}
         </div>
     );
@@ -93,7 +96,7 @@ export function BranchPicker({ branches, selected, onChange }: {
 
 export function PreviewList({ branches, showBranchNames }: { branches: BranchDeletionPreview[]; showBranchNames: boolean }) {
     return (
-        <div className="space-y-3">
+        <div className="max-w-3xl space-y-3">
             {branches.map(b => (
                 <div key={b.branchId} className="rounded-xl border border-border">
                     {showBranchNames && <p className="border-b border-border px-4 py-2.5 text-body font-semibold text-foreground">{b.branchName}</p>}
@@ -186,7 +189,7 @@ export function ConfirmStep({ companyName, actionLabel, busy, error, onBack, onC
 
     return (
         <form
-            className="space-y-4"
+            className="max-w-md space-y-4"
             onSubmit={e => { e.preventDefault(); if (ready) onConfirm(name, password); }}
         >
             <Field
