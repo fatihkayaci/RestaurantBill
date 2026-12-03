@@ -18,11 +18,21 @@ public class BranchDeletionPreviewDto
     public List<DeletionGroupDto> Groups { get; set; } = [];
 }
 
+/// <summary>
+/// Silmeyi engelleyen ya da uyarı gerektiren durum. Link verilirse o şubede açılacak sayfa (ör. "/admin/online-orders");
+/// ekran oraya götüren bir bağlantı gösterir. <see cref="Overridable"/>: açık iş (açık masa, vardiya, paket sipariş…);
+/// sahip onaylarsa (<c>Force</c>) seçimle birlikte silinir. False: veri bütünlüğü engeli, onayla da geçilmez.
+/// </summary>
+public sealed record DeletionBlockerDto(Guid BranchId, string Message, string? Link = null, string? LinkLabel = null, bool Overridable = false);
+
 public class DeletionPreviewDto
 {
     public List<BranchDeletionPreviewDto> Branches { get; set; } = [];
-    /// <summary>Doluysa silme yapılamaz; her biri neyin önce yapılması gerektiğini söyler.</summary>
-    public List<string> Blockers { get; set; } = [];
+    /// <summary>
+    /// Silmeyi durduran durumlar. Overridable olmayan biri varsa silme yapılamaz; yalnızca overridable olanlar varsa
+    /// sahip "yine de sil" ile (Force) devam edebilir, o açık kayıtlar da silinir.
+    /// </summary>
+    public List<DeletionBlockerDto> Blockers { get; set; } = [];
     public int TotalCount { get; set; }
 }
 

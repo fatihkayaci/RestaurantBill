@@ -208,7 +208,7 @@ public class DataManagementTests : IDisposable
     }
 
     [Fact]
-    public async Task Delete_SalesWithOpenOrder_IsBlocked()
+    public async Task Delete_SalesWithOpenOrder_IsBlocked_WithoutForce()
     {
         SalesSeed sale = await SeedSaleAsync(_branch);
         Order open = Order.Create(sale.Table.Id, _branch.Id);
@@ -219,8 +219,135 @@ public class DataManagementTests : IDisposable
         var result = await DeleteHandler().Handle(DeleteCommand([DataGroups.Sales]), default);
 
         Assert.False(result.IsSuccess);
-        Assert.Contains("açık adisyon", result.Error);
+        Assert.Contains("1 açık masa adisyonu", result.Error);
+        Assert.Contains(DeleteDataCommandHandler.OpenWorkConfirmMessage, result.Error);
         Assert.Equal(2, await _db.Orders.CountAsync());
+
+        // Önizleme açık işi masalara götüren bağlantıyla ve onayla geçilebilir olarak verir.
+        var preview = await new PreviewDataDeletionQueryHandler(_db, _owner).Handle(new PreviewDataDeletionQuery { Groups = [DataGroups.Sales] }, default);
+        DeletionBlockerDto blocker = Assert.Single(preview.Value!.Blockers);
+        Assert.Equal(_branch.Id, blocker.BranchId);
+        Assert.Equal("/admin/tables", blocker.Link);
+        Assert.True(blocker.Overridable);
+    }
+
+    [Fact]
+    public async Task Delete_SalesWithOpenOrderAndOpenShift_Force_DeletesThem_AndAuditSaysForced()
+    {
+        SalesSeed sale = await SeedSaleAsync(_branch);
+        Order open = Order.Create(sale.Table.Id, _branch.Id);
+        open.AddItem(sale.Product, 1);
+        _db.Orders.Add(open);
+        CashRegister register = await _db.CashRegisters.FirstAsync();
+        _db.Shifts.Add(Shift.Create(_branch.Id, register.Id, _owner.UserId, 0m, 0m));
+        _db.CashTransactions.Add(CashTransaction.Create(register.Id, CashTransactionType.In, 50m, _owner.UserId));
+        await _db.SaveChangesAsync();
+
+        var preview = await new PreviewDataDeletionQueryHandler(_db, _owner).Handle(new PreviewDataDeletionQuery { Groups = [DataGroups.Sales] }, default);
+        Assert.Equal(2, preview.Value!.Blockers.Count);
+        Assert.All(preview.Value.Blockers, b => Assert.True(b.Overridable));
+
+        DeleteDataCommand command = DeleteCommand([DataGroups.Sales]);
+        command.Force = true;
+        var result = await DeleteHandler().Handle(command, default);
+
+        Assert.True(result.IsSuccess, result.Error);
+        Assert.Equal(0, await _db.Orders.CountAsync());
+        Assert.Equal(0, await _db.OrderItems.CountAsync());
+        Assert.Equal(0, await _db.Payments.CountAsync());
+        Assert.Equal(0, await _db.CashTransactions.CountAsync());
+        Assert.Equal(0, await _db.Shifts.CountAsync());
+        AuditLog log = await _db.AuditLogs.SingleAsync(a => a.Action == "DataDeleted");
+        Assert.Contains("Açık işlere rağmen", log.Message);
+        Assert.Contains("açık vardiya", log.Message);
+    }
+
+    private async Task<(DeliveryOrder Open, DeliveryOrder AtCourier)> SeedOpenPackagesAsync(Product product)
+    {
+        DeliveryZone zone = DeliveryZone.Create(_branch.Id, "Moda", 20m, 0m, 30, 0);
+        _db.DeliveryZones.Add(zone);
+        DateTime now = DateTime.UtcNow;
+
+        DeliveryOrder Accepted(int number)
+        {
+            DeliveryOrder d = DeliveryOrder.Create(_branch.Id, number, Guid.NewGuid(), "Ayşe Kaya", "05551112233", "Moda", null, null,
+                zone, PaymentMethod.Nakit, null);
+            d.AddProductLine(product, 100m, 10m, 1, null);
+            Order tab = Order.CreateDelivery(_branch.Id, zone.Fee);
+            _db.Orders.Add(tab);
+            d.Accept(tab, 30, _owner.UserId, now);
+            _db.DeliveryOrders.Add(d);
+            return d;
+        }
+
+        DeliveryOrder open = Accepted(1);
+        DeliveryOrder atCourier = Accepted(2);
+        atCourier.AssignCourier(Guid.NewGuid());
+        atCourier.AdvanceFromKitchen(OrderStatus.Ready);
+        atCourier.Dispatch(now);
+        atCourier.Deliver(PaymentMethod.Nakit, now);
+        await _db.SaveChangesAsync();
+        return (open, atCourier);
+    }
+
+    [Fact]
+    public async Task Delete_OpenPackages_SalesOnly_IsHardBlocked_ButSalesWithDeliveryForceDeletesBoth()
+    {
+        SalesSeed sale = await SeedSaleAsync(_branch);
+        await SeedOpenPackagesAsync(sale.Product);
+
+        // Yalnızca satış: paket sipariş açık kalıp adisyonsuz kalırdı; onayla da geçilmez.
+        var salesPreview = await new PreviewDataDeletionQueryHandler(_db, _owner).Handle(new PreviewDataDeletionQuery { Groups = [DataGroups.Sales] }, default);
+        Assert.Contains(salesPreview.Value!.Blockers, b => !b.Overridable && b.Link == "/admin/online-orders?kasa=1");
+        DeleteDataCommand salesOnly = DeleteCommand([DataGroups.Sales]);
+        salesOnly.Force = true;
+        var blocked = await DeleteHandler().Handle(salesOnly, default);
+        Assert.False(blocked.IsSuccess);
+        Assert.Equal(2, await _db.DeliveryOrders.CountAsync());
+
+        // Yalnızca paket: adisyonları açık kalırdı; yine kesin engel.
+        DeleteDataCommand deliveryOnly = DeleteCommand([DataGroups.Delivery]);
+        deliveryOnly.Force = true;
+        Assert.False((await DeleteHandler().Handle(deliveryOnly, default)).IsSuccess);
+
+        // İkisi birlikte: açık iş uyarısı, onaylanınca hepsi silinir.
+        var bothPreview = await new PreviewDataDeletionQueryHandler(_db, _owner).Handle(
+            new PreviewDataDeletionQuery { Groups = [DataGroups.Sales, DataGroups.Delivery] }, default);
+        Assert.NotEmpty(bothPreview.Value!.Blockers);
+        Assert.All(bothPreview.Value.Blockers, b => Assert.True(b.Overridable));
+
+        var notForced = await DeleteHandler().Handle(DeleteCommand([DataGroups.Sales, DataGroups.Delivery]), default);
+        Assert.False(notForced.IsSuccess);
+
+        DeleteDataCommand both = DeleteCommand([DataGroups.Sales, DataGroups.Delivery]);
+        both.Force = true;
+        var result = await DeleteHandler().Handle(both, default);
+
+        Assert.True(result.IsSuccess, result.Error);
+        Assert.Equal(0, await _db.DeliveryOrders.CountAsync());
+        Assert.Equal(0, await _db.DeliveryOrderLines.CountAsync());
+        Assert.Equal(0, await _db.Orders.CountAsync());
+    }
+
+    [Fact]
+    public async Task Delete_OpenPackagesNotYetAccepted_DeliveryOnly_IsOverridable()
+    {
+        SalesSeed sale = await SeedSaleAsync(_branch);
+        DeliveryZone zone = DeliveryZone.Create(_branch.Id, "Moda", 20m, 0m, 30, 0);
+        _db.DeliveryZones.Add(zone);
+        DeliveryOrder received = DeliveryOrder.Create(_branch.Id, 1, Guid.NewGuid(), "Ayşe Kaya", "05551112233", "Moda", null, null,
+            zone, PaymentMethod.Nakit, null);
+        received.AddProductLine(sale.Product, 100m, 10m, 1, null);
+        _db.DeliveryOrders.Add(received);
+        await _db.SaveChangesAsync();
+
+        DeleteDataCommand command = DeleteCommand([DataGroups.Delivery]);
+        command.Force = true;
+        var result = await DeleteHandler().Handle(command, default);
+
+        Assert.True(result.IsSuccess, result.Error);
+        Assert.Equal(0, await _db.DeliveryOrders.CountAsync());
+        Assert.Equal(1, await _db.Orders.CountAsync());
     }
 
     [Fact]
@@ -229,10 +356,17 @@ public class DataManagementTests : IDisposable
         await SeedSaleAsync(_branch);
 
         var preview = await new PreviewDataDeletionQueryHandler(_db, _owner).Handle(new PreviewDataDeletionQuery { Groups = [DataGroups.Menu] }, default);
-        Assert.Contains(preview.Value!.Blockers, b => b.Contains("satış geçmişini"));
+        Assert.Contains(preview.Value!.Blockers, b => b.Message.Contains("satış geçmişini"));
 
         var result = await DeleteHandler().Handle(DeleteCommand([DataGroups.Menu]), default);
         Assert.False(result.IsSuccess);
+        Assert.Equal(1, await _db.Products.CountAsync());
+        Assert.All(preview.Value.Blockers, b => Assert.False(b.Overridable));
+
+        // Bütünlük engeli onayla (Force) da geçilmez.
+        DeleteDataCommand forced = DeleteCommand([DataGroups.Menu]);
+        forced.Force = true;
+        Assert.False((await DeleteHandler().Handle(forced, default)).IsSuccess);
         Assert.Equal(1, await _db.Products.CountAsync());
         Assert.Equal(1, await _db.OrderItems.CountAsync());
 

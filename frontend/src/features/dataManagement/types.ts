@@ -36,9 +36,21 @@ export interface BranchDeletionPreview {
     groups: DeletionGroup[];
 }
 
+/**
+ * Silmeyi durduran durum; link verilirse o şubede açılacak sayfa. overridable: açık iş (açık masa, vardiya, paket
+ * sipariş…), sahip "yine de sil" derse seçimle birlikte silinir. false: kesin engel (menü/masa bütünlüğü).
+ */
+export interface DeletionBlocker {
+    branchId: string;
+    message: string;
+    link: string | null;
+    linkLabel: string | null;
+    overridable: boolean;
+}
+
 export interface DeletionPreview {
     branches: BranchDeletionPreview[];
-    blockers: string[];
+    blockers: DeletionBlocker[];
     totalCount: number;
 }
 

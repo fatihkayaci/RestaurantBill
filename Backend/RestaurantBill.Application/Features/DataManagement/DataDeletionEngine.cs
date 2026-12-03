@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using RestaurantBill.Application.Features.Delivery;
 using RestaurantBill.Application.Interfaces;
@@ -200,26 +201,87 @@ internal sealed class DataDeletionEngine(IAppDbContext db)
         return groups;
     }
 
-    /// <summary>Bu plan uygulanamazsa nedenleri (şube adıyla). Boş liste: silinebilir.</summary>
-    public async Task<List<string>> FindBlockersAsync(DeletionPlan p, CancellationToken ct)
+    /// <summary>
+    /// Bu plan uygulanamazsa ya da onay gerektiriyorsa nedenleri (şube adıyla; çözülebilecek olanlar ilgili sayfaya
+    /// bağlantılı). Overridable olanlar açık işlerdir: sahip onaylarsa seçimle birlikte silinir. Boş liste: silinebilir.
+    /// </summary>
+    public async Task<List<DeletionBlockerDto>> FindBlockersAsync(DeletionPlan p, CancellationToken ct)
     {
-        List<string> blockers = [];
+        List<DeletionBlockerDto> blockers = [];
         string n = p.Branch.BranchName;
         Guid b = p.BranchId;
         DateTime? c = p.CutoffUtc;
+        void Add(string message, string? link = null, string? linkLabel = null, bool overridable = false) =>
+            blockers.Add(new DeletionBlockerDto(b, $"{n}: {message}", link, linkLabel, overridable));
 
-        if (p.Has(DataGroups.Sales))
+        bool sales = p.Has(DataGroups.Sales);
+        bool delivery = p.Has(DataGroups.Delivery);
+        IQueryable<Order> openOrders = Orders(p).Where(o => o.Status != OrderStatus.Paid && o.Status != OrderStatus.Cancelled);
+
+        if (sales)
         {
-            if (await Orders(p).AnyAsync(o => o.Status != OrderStatus.Paid && o.Status != OrderStatus.Cancelled, ct))
-                blockers.Add($"{n}: açık adisyon var. Satış geçmişini silmeden önce adisyonları kapatın.");
+            // Masa adisyonları; paket siparişin arkadaki adisyonu aşağıda paket olarak anlatılır (masalarda görünmez).
+            // İkisi de açık iştir: onaylanırsa adisyon (kalem/ödemeleriyle) ve vardiya satış geçmişiyle silinir.
+            int tableOrders = await openOrders.CountAsync(o => o.OrderType == OrderType.DineIn, ct);
+            if (tableOrders > 0)
+                Add($"{tableOrders} açık masa adisyonu var. Ödemesini alın ya da iptal edin.", "/admin/tables", "Masalara git", overridable: true);
             if (await Shifts(p).AnyAsync(s => s.Status == ShiftStatus.Open, ct))
-                blockers.Add($"{n}: açık vardiya var. Önce vardiyayı kapatın.");
+                Add("açık vardiya var. Önce vardiyayı kapatın.", "/admin/shifts", "Vardiyalara git", overridable: true);
         }
 
-        if (p.Has(DataGroups.Delivery) && await DeliveryOrders(p).AnyAsync(d => DeliveryScope.OpenStatuses.Contains(d.Status), ct))
-            blockers.Add($"{n}: devam eden paket sipariş var. Önce tamamlayın ya da iptal edin.");
+        if (sales || delivery)
+        {
+            // Satış seçiliyse açık adisyonu olan paket siparişler, paket seçiliyse bitmemiş paket siparişler.
+            IQueryable<Guid> openOrderIds = openOrders.Select(o => o.Id);
+            var packages = await db.DeliveryOrders
+                .Where(d => d.BranchId == b
+                    && ((sales && d.OrderId != null && openOrderIds.Contains(d.OrderId.Value))
+                        || (delivery && (c == null || d.CreatedAt < c) && DeliveryScope.OpenStatuses.Contains(d.Status))))
+                .Select(d => new PackageRow(
+                    d.Status,
+                    d.CourierUserId != null,
+                    d.CollectedAmount ?? d.Total,
+                    c == null || d.CreatedAt < c,
+                    d.Order != null && d.Order.Status != OrderStatus.Paid && d.Order.Status != OrderStatus.Cancelled,
+                    d.Order != null && (c == null || d.Order.CreatedAt < c)))
+                .ToListAsync(ct);
 
-        bool salesAll = p.Has(DataGroups.Sales);
+            // Açık adisyonu olan paket sipariş ancak adisyonu ve kendisi birlikte siliniyorsa onayla geçilir. Yalnızca biri
+            // silinirse geride ya hiçbir şeye bağlı olmayan açık bir paket sipariş (kuryede, kasada görünür) ya da paket
+            // siparişi olmayan açık bir adisyon kalırdı; bu durumda engel kesindir.
+            const string bothHint = " Ya da satış geçmişi ile paket siparişleri birlikte seçin.";
+            void AddPackages(List<PackageRow> items, string message, string? link, string? linkLabel)
+            {
+                bool safe = items.All(d => !d.OrderOpen || (sales && delivery && d.OrderInScope && d.DeliveryInScope));
+                Add(safe ? message : message + bothHint, link, linkLabel, overridable: safe);
+            }
+
+            bool AtCourier(PackageRow d) => d.Status == DeliveryOrderStatus.Delivered && d.HasCourier;
+            List<PackageRow> notDelivered = packages.Where(d => DeliveryScope.OpenStatuses.Contains(d.Status)).ToList();
+            if (notDelivered.Count > 0)
+                AddPackages(notDelivered, $"{notDelivered.Count} paket sipariş henüz teslim edilmedi. Teslim edin ya da iptal edin.",
+                    "/admin/online-orders", "Paket siparişlere git");
+
+            List<PackageRow> atCourier = packages.Where(AtCourier).ToList();
+            if (atCourier.Count > 0)
+                AddPackages(atCourier, $"{atCourier.Count} paket siparişin parası kuryede ({atCourier.Sum(d => d.Amount).ToString("N0", new CultureInfo("tr-TR"))} ₺). Kurye kasasından teslim alın.",
+                    "/admin/online-orders?kasa=1", "Kurye kasasını aç");
+
+            List<PackageRow> otherPackages = packages.Where(d => !DeliveryScope.OpenStatuses.Contains(d.Status) && !AtCourier(d)).ToList();
+            if (otherPackages.Count > 0)
+                AddPackages(otherPackages, $"{otherPackages.Count} paket siparişin ödemesi kapanmamış.", "/admin/online-orders", "Paket siparişlere git");
+
+            // Paket siparişe bağlanmamış paket adisyonu (eski kayıt): yalnızca adisyondur, satışla silinir.
+            if (sales)
+            {
+                int orphan = await openOrders.CountAsync(o => o.OrderType != OrderType.DineIn
+                    && !db.DeliveryOrders.Any(d => d.OrderId == o.Id), ct);
+                if (orphan > 0)
+                    Add($"{orphan} paket adisyonu kapanmamış. Kasadan ödemesini alın ya da iptal edin.", overridable: true);
+            }
+        }
+
+        bool salesAll = sales;
         bool requestsAll = p.Has(DataGroups.OrderRequests);
         bool reservationsSelected = p.Has(DataGroups.Reservations);
         IQueryable<Guid> deletedReservationIds = Reservations(p).Select(r => r.Id);
@@ -236,7 +298,7 @@ internal sealed class DataDeletionEngine(IAppDbContext db)
                 usingMenu = usingMenu.Where(oi => !(oi.Order.BranchId == b && (c == null || oi.Order.CreatedAt < c)));
             int used = await usingMenu.CountAsync(ct);
             if (used > 0)
-                blockers.Add($"{n}: menüdeki ürünler {used} adisyon kaleminde geçiyor. Menüyü silmek için satış geçmişini de tarih seçmeden (tümü) seçin.");
+                Add($"menüdeki ürünler {used} adisyon kaleminde geçiyor. Menüyü silmek için satış geçmişini de tarih seçmeden (tümü) seçin.");
 
             if (!requestsAll)
             {
@@ -246,7 +308,7 @@ internal sealed class DataDeletionEngine(IAppDbContext db)
                 if (reservationsSelected)
                     requested = requested.Where(ri => ri.OrderRequest.ReservationId == null || !deletedReservationIds.Contains(ri.OrderRequest.ReservationId.Value));
                 if (await requested.AnyAsync(ct))
-                    blockers.Add($"{n}: menüdeki ürünler masa sipariş isteklerinde geçiyor. Menüyü silmek için masa sipariş isteklerini de seçin.");
+                    Add($"menüdeki ürünler masa sipariş isteklerinde geçiyor. Menüyü silmek için masa sipariş isteklerini de seçin.");
             }
         }
 
@@ -258,13 +320,13 @@ internal sealed class DataDeletionEngine(IAppDbContext db)
             if (salesAll)
                 ordersOnTables = ordersOnTables.Where(o => !(o.BranchId == b && (c == null || o.CreatedAt < c)));
             if (await ordersOnTables.AnyAsync(ct))
-                blockers.Add($"{n}: masalarda adisyon geçmişi var. Masaları silmek için satış geçmişini de tarih seçmeden (tümü) seçin.");
+                Add($"masalarda adisyon geçmişi var. Masaları silmek için satış geçmişini de tarih seçmeden (tümü) seçin.");
 
             IQueryable<Reservation> reservationsOnTables = db.Reservations.Where(r => tableIds.Contains(r.TableId));
             if (reservationsSelected)
                 reservationsOnTables = reservationsOnTables.Where(r => !deletedReservationIds.Contains(r.Id));
             if (await reservationsOnTables.AnyAsync(ct))
-                blockers.Add($"{n}: masalarda rezervasyon var. Masaları silmek için rezervasyonları da tarih seçmeden (tümü) seçin.");
+                Add($"masalarda rezervasyon var. Masaları silmek için rezervasyonları da tarih seçmeden (tümü) seçin.");
 
             if (!requestsAll)
             {
@@ -272,12 +334,14 @@ internal sealed class DataDeletionEngine(IAppDbContext db)
                 if (reservationsSelected)
                     requestsOnTables = requestsOnTables.Where(r => r.ReservationId == null || !deletedReservationIds.Contains(r.ReservationId.Value));
                 if (await requestsOnTables.AnyAsync(ct))
-                    blockers.Add($"{n}: masalarda sipariş isteği var. Masaları silmek için masa sipariş isteklerini de seçin.");
+                    Add($"masalarda sipariş isteği var. Masaları silmek için masa sipariş isteklerini de seçin.");
             }
         }
 
         return blockers;
     }
+
+    private sealed record PackageRow(DeliveryOrderStatus Status, bool HasCourier, decimal Amount, bool DeliveryInScope, bool OrderOpen, bool OrderInScope);
 
     // ── Silme ────────────────────────────────────────────────────────────────────────────────────────
 

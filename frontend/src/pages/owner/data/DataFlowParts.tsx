@@ -1,13 +1,16 @@
 import { useState, type ReactNode } from 'react';
-import { AlertTriangle, Check, Download } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, Download } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { getApiErrorMessage } from '@/lib/apiError';
+import { getSession, startSession } from '@/lib/auth';
+import { authService } from '@/features/auth/api/authService';
 import { dataManagementService } from '@/features/dataManagement/api/dataManagementService';
-import { toggle, type BranchDeletionPreview, type DataBranch, type DataOption, type DataSelection } from '@/features/dataManagement/types';
+import { toggle, type BranchDeletionPreview, type DeletionBlocker, type DataBranch, type DataOption, type DataSelection } from '@/features/dataManagement/types';
 
 // "Verileri sil" akışlarının ortak parçaları. Sade: az söz, kırmızı yalnızca son düğmede.
 
@@ -130,6 +133,66 @@ export function Notice({ tone = 'info', children }: { tone?: 'info' | 'warn' | '
             {tone !== 'info' && <AlertTriangle className={cn('mt-0.5 size-4 shrink-0', tone === 'block' ? 'text-rb-red' : 'text-rb-amber')} aria-hidden="true" />}
             <div className="min-w-0 space-y-1">{children}</div>
         </div>
+    );
+}
+
+// Silme engelleri ve açık işler: her biri ne kaldığını söyler; çözülebilecek olan, o şubenin ilgili sayfasına götürür.
+// Başka şube (ya da "Tümü") açıksa önce o şubeye geçilir; token kapsamı değiştiği için sayfa baştan yüklenir.
+// tone 'block': kesin engel (kırmızı). tone 'warn': açık iş uyarısı (amber), yine de silinebilir.
+export function BlockerList({ blockers, tone = 'block', title, children }: {
+    blockers: DeletionBlocker[];
+    tone?: 'block' | 'warn';
+    title?: string;
+    children?: ReactNode;
+}) {
+    const navigate = useNavigate();
+    const [going, setGoing] = useState<string | null>(null);
+
+    const go = async (b: DeletionBlocker) => {
+        if (!b.link || going) return;
+        const session = getSession();
+        if (session && !session.isCompanyScope && session.restaurantId === b.branchId) {
+            navigate(b.link);
+            return;
+        }
+        setGoing(b.message);
+        try {
+            startSession(await authService.switchBranch(b.branchId));
+            window.location.assign(b.link);
+        } catch (err) {
+            setGoing(null);
+            toast.error(getApiErrorMessage(err, 'Şubeye geçilemedi.'));
+        }
+    };
+
+    return (
+        <Notice tone={tone}>
+            <p className="font-semibold">{title ?? 'Şu an silinemez'}</p>
+            {children}
+            <ul className="space-y-2 pt-1">
+                {blockers.map(b => (
+                    <li key={b.message}>
+                        {b.link ? (
+                            <button type="button" disabled={going !== null} onClick={() => void go(b)}
+                                className={cn(
+                                    'group flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border bg-card/70 px-3 py-2 text-left transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60',
+                                    tone === 'block' ? 'border-rb-red/25 hover:border-rb-red/50' : 'border-rb-amber/40 hover:border-rb-amber/70',
+                                )}>
+                                <span className="min-w-0">
+                                    <span className="block text-foreground">{b.message}</span>
+                                    <span className="block text-label font-semibold text-muted-foreground">
+                                        {going === b.message ? 'Açılıyor...' : `Detaya gitmek için tıklayın · ${b.linkLabel ?? 'Aç'}`}
+                                    </span>
+                                </span>
+                                <ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                            </button>
+                        ) : (
+                            <p>{b.message}</p>
+                        )}
+                    </li>
+                ))}
+            </ul>
+        </Notice>
     );
 }
 
