@@ -77,7 +77,6 @@ const singleBranchSections: NavSection[] = [
         : section)),
     { key: 'sirket', label: 'Şirket', icon: RbBank, items: [
         { to: '/owner/site', icon: RbGlobe, label: 'Restoran sitesi', dot: 'siteDraft' },
-        { to: '/admin/branding', icon: RbPalette, label: 'Marka Ayarları' },
         { to: '/admin/audit-log', icon: RbHistory, label: 'Denetim Kaydı' },
         { to: '/owner/data', icon: RbTrash, label: 'Verileri sil' },
     ] },
@@ -87,7 +86,7 @@ const singleBranchSections: NavSection[] = [
 const companyTop: NavItem[] = [
     { to: '/owner/overview', icon: RbHome, label: 'Şirket Genel Bakış' },
     { to: '/owner/admins', icon: RbUserCog, label: 'Yöneticiler' },
-    { to: '/owner/branding', icon: RbPalette, label: 'Marka Ayarları' },
+    { to: '/owner/branding', icon: RbPalette, label: 'Marka ve site adresi' },
     { to: '/owner/reports', icon: RbBarChart, label: 'Finansal Rapor' },
     { to: '/owner/audit-log', icon: RbHistory, label: 'Denetim Kaydı' },
     // Restoran sitesi şirket genelidir (tek site); mesajlar bütün şubelerden.
@@ -156,7 +155,7 @@ export default function AppShell() {
     };
 
     const topItems = companyMode ? companyTop : branchTop;
-    // Çok şubede şirket sayfaları (Yöneticiler, Marka Ayarları, Denetim Kaydı) yalnız "Tümü" modunda: şubeye ait değiller.
+    // Çok şubede şirket sayfaları (Yöneticiler, Marka ve site adresi, Denetim Kaydı) yalnız "Tümü" modunda: şubeye ait değiller.
     // Tek şubede şube menüsüyle birleşir.
     const sections: NavSection[] = companyMode ? [] : (singleBranch ? singleBranchSections : branchSections);
 

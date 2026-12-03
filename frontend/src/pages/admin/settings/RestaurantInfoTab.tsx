@@ -1,35 +1,35 @@
-import { useRef, useState, type ReactNode } from "react";
-import { QRCodeCanvas } from "qrcode.react";
+import { useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, ChevronRight, ExternalLink, Lock } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { cardVariants, CardDescription, CardTitle } from "@/components/ui/card";
+import { ChevronRight, Lock } from "lucide-react";
+import { cardVariants } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { InlineError } from "@/components/ui/page-state";
 import { QueryState } from "@/components/ui/query-state";
-import { getSession } from "@/lib/auth";
+import { getSession, startSession } from "@/lib/auth";
+import { authService } from "@/features/auth/api/authService";
 import { branchService } from "@/features/branches/api/branchService";
 import { branchSiteInfoService, type BranchSiteInfo } from "@/features/branches/api/branchSiteInfoService";
 import { companyService } from "@/features/companies/api/companyService";
 import type { Branch } from "@/features/branches/types";
 import { isSingleBranchOwner, useMyBranches } from "@/features/branches/useMyBranches";
-import { downloadCanvasPng, staffLoginHost, staffLoginUrl } from "@/lib/loginAddress";
 import { getApiErrorMessage } from "@/lib/apiError";
 import { useLoader } from "@/lib/useLoader";
 import { slugify } from "@/lib/slug";
-import { ROOT_DOMAIN } from "@/lib/tenant";
 import { isValidEmail, isValidPhone } from "@/lib/validators";
 import { cn } from "@/lib/utils";
-import { SettingsSkeleton } from "./SettingsFields";
+import { SettingsSection, SettingsSkeleton } from "./SettingsFields";
 import { timeOptions } from "./hoursTime";
 import SettingsSaveBar from "./SettingsSaveBar";
+import SiteAddressSection from "./SiteAddressSection";
 import { useSettingsDirty } from "./settingsTabs";
 
 // Ayarlar → Restoranım: restoranla ilgili temel bilgilerin hepsi tek formda, tek Kaydet'le.
 // Kaynaklar ayrı: şube bilgileri (Şubeler'deki aynı uç, yalnız sahip), gün sonu (sahip + yönetici), WhatsApp ve
-// "nasıl gelinir" (site-info), marka adı ve site adresi (şirket geneli, yalnız sahip). Kaydet yalnızca değişen parçaları
+// "nasıl gelinir" (site-info), marka adı ve site adresi (şirket geneli). Kaydet yalnızca değişen parçaları
 // gönderir. Yönetici şube bilgilerini ve şirket alanlarını göremez/değiştiremez; görür ama kilitli.
+// Marka adı ve site adresi bütün şubelere ortak: burada yalnız tek şubeli sahip değiştirir. Çok şubeli sahip bunları
+// "Tümü" modundaki "Marka ve site adresi" sayfasında (/owner/branding) değiştirir; burada yalnız okunur.
 
 interface Draft {
     brandName: string;
@@ -78,26 +78,17 @@ const toDraft = (branch: Branch, siteInfo: BranchSiteInfo, company: { name: stri
 const BRANCH_KEYS = ['branchName', 'managerName', 'phone', 'email', 'city', 'district', 'openAddress', 'taxRate'] as const;
 const changed = (a: Draft, b: Draft, keys: readonly (keyof Draft)[]) => keys.some(k => a[k] !== b[k]);
 
-function Section({ title, description, children, className }: { title: string; description?: string; children: ReactNode; className?: string }) {
-    return (
-        <section className={cn(cardVariants({ padding: 'none' }), "gap-4 p-4 sm:p-5", className)}>
-            <div>
-                <CardTitle>{title}</CardTitle>
-                {description && <CardDescription className="mt-0.5">{description}</CardDescription>}
-            </div>
-            <div className="grid gap-4">{children}</div>
-        </section>
-    );
-}
-
 export default function RestaurantInfoTab() {
     const isOwner = getSession()?.role === 'Owner';
-    const singleBranch = isSingleBranchOwner(getSession()?.role, useMyBranches());
+    const myBranches = useMyBranches();
+    const singleBranch = isSingleBranchOwner(getSession()?.role, myBranches);
+    const multiBranch = myBranches !== null && myBranches.length > 1;
+    // Şirket alanları (marka adı, site adresi) burada yalnız tek şubeli sahipte düzenlenir.
+    const canEditCompany = isOwner && singleBranch;
     const [loaded, setLoaded] = useState<Loaded | null>(null);
     const [draft, setDraft] = useState<Draft | null>(null);
     const [errors, setErrors] = useState<Partial<Record<keyof Draft, string>>>({});
     const [saving, setSaving] = useState(false);
-    const qrRef = useRef<HTMLCanvasElement>(null);
 
     // useLoader: yükleniyor / hata + Tekrar dene ayrımı; state yalnız istek bittikten sonra yazılır.
     const load = useLoader(async () => {
@@ -126,9 +117,11 @@ export default function RestaurantInfoTab() {
 
     const validate = (d: Draft): Partial<Record<keyof Draft, string>> => {
         const e: Partial<Record<keyof Draft, string>> = {};
-        if (isOwner) {
+        if (canEditCompany) {
             if (!d.brandName.trim()) e.brandName = 'Marka adı boş bırakılamaz.';
             if (!slugify(d.slug)) e.slug = 'Geçerli bir adres girin.';
+        }
+        if (isOwner) {
             if (!d.branchName.trim()) e.branchName = 'Şube adı boş bırakılamaz.';
             if (!isValidPhone(d.phone)) e.phone = 'Geçerli bir telefon numarası girin.';
             if (!isValidEmail(d.email)) e.email = 'Geçerli bir e-posta girin.';
@@ -177,10 +170,10 @@ export default function RestaurantInfoTab() {
                 directionsNote: draft.directions.trim(),
             }));
         }
-        if (isOwner && draft.brandName !== before.brandName) {
+        if (canEditCompany && draft.brandName !== before.brandName) {
             await run('Marka adı kaydedilemedi.', () => companyService.updateCompany({ name: draft.brandName.trim() }));
         }
-        if (isOwner && loaded.companyId && slugify(draft.slug) !== before.slug) {
+        if (canEditCompany && loaded.companyId && slugify(draft.slug) !== before.slug) {
             await run('Site adresi kaydedilemedi.', () => companyService.setBranchSlug(loaded.companyId!, slugify(draft.slug)));
         }
         setSaving(false);
@@ -194,24 +187,23 @@ export default function RestaurantInfoTab() {
         if (failures.length === 0) await load.reload();
     };
 
+    // Çok şubeli sahip: "Tümü" görünümüne geçip "Marka ve site adresi" sayfasını açar (şube seçicideki geçişle aynı).
+    // Kaydedilmemiş değişiklik varsa tarayıcının "ayrıl" uyarısı çıkar (Ayarlar sayfasının beforeunload'u).
+    const openCompanyBranding = async () => {
+        try {
+            const token = await authService.switchBranch(null);
+            startSession(token);
+            window.location.assign('/owner/branding');
+        } catch (err) {
+            toast.error(getApiErrorMessage(err, 'Tümü görünümüne geçilemedi.'));
+        }
+    };
+
     if (!loaded || !draft) {
         return <QueryState state={load} errorTitle="Restoran bilgileri yüklenemedi" loading={<SettingsSkeleton />}>{null}</QueryState>;
     }
 
-    const cleanSlug = slugify(draft.slug);
-    const slugChanged = isOwner && cleanSlug !== loaded.draft.slug;
-    const savedSlug = loaded.draft.slug;
-    const staffUrl = savedSlug ? staffLoginUrl(savedSlug) : '';
     const lockBranch = !isOwner;
-
-    const copyLink = async () => {
-        try {
-            await navigator.clipboard.writeText(staffUrl);
-            toast.success('Bağlantı kopyalandı.');
-        } catch {
-            toast.error('Bağlantı kopyalanamadı.');
-        }
-    };
 
     return (
         <div className="grid gap-4">
@@ -223,11 +215,11 @@ export default function RestaurantInfoTab() {
                 </div>
             )}
 
-            <Section title="Temel bilgiler">
+            <SettingsSection title="Temel bilgiler">
                 <div className="grid gap-4 sm:grid-cols-2">
                     {isOwner && (
-                        <Field label="Marka adı" hint={singleBranch ? 'Sitede ve müşteri ekranlarında görünen ad.' : 'Bütün şubeler için ortak.'} error={errors.brandName}>
-                            <Input value={draft.brandName} onChange={e => set({ brandName: e.target.value })} />
+                        <Field label="Marka adı" hint={canEditCompany ? 'Sitede ve müşteri ekranlarında görünen ad.' : 'Bütün şubeler için ortak.'} error={errors.brandName}>
+                            <Input value={draft.brandName} disabled={!canEditCompany} onChange={e => set({ brandName: e.target.value })} />
                         </Field>
                     )}
                     <Field label="Şube adı" hint="Panelde ve şube seçicide görünen ad." error={errors.branchName}>
@@ -247,9 +239,9 @@ export default function RestaurantInfoTab() {
                         <Input value={draft.managerName} disabled={lockBranch} onChange={e => set({ managerName: e.target.value })} />
                     </Field>
                 </div>
-            </Section>
+            </SettingsSection>
 
-            <Section title="Adres" description="Sitede, haritada ve kurye yol tarifinde bu adres kullanılır.">
+            <SettingsSection title="Adres" description="Sitede, haritada ve kurye yol tarifinde bu adres kullanılır.">
                 <div className="grid gap-4 sm:grid-cols-2">
                     <Field label="İl">
                         <Input value={draft.city} disabled={lockBranch} onChange={e => set({ city: e.target.value })} />
@@ -266,62 +258,11 @@ export default function RestaurantInfoTab() {
                     <Textarea rows={2} maxLength={LIMITS.directions} value={draft.directions} placeholder="Kağıthane metrosundan 5 dk yürüme."
                         onChange={e => set({ directions: e.target.value })} className="resize-y" />
                 </Field>
-            </Section>
+            </SettingsSection>
 
-            <section className={cn(cardVariants({ padding: 'none' }), "grid gap-5 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_auto]")}>
-                <div className="flex min-w-0 flex-col gap-3">
-                    <div>
-                        <CardTitle>Site adresi</CardTitle>
-                        <CardDescription className="mt-0.5">
-                            Müşterilerin siteye, personelin girişe geldiği adres.{!singleBranch && ' Bütün şubeler için ortak.'}
-                        </CardDescription>
-                    </div>
-                    {isOwner ? (
-                        <SlugField value={draft.slug} error={errors.slug} onChange={slug => set({ slug })} />
-                    ) : (
-                        <p className="text-body font-medium text-foreground">{savedSlug ? staffLoginHost(savedSlug) : '—'}</p>
-                    )}
-                    {slugChanged && cleanSlug && (
-                        <div className="flex items-start gap-2 rounded-xl border border-rb-amber/30 bg-rb-amber-bg px-3 py-2.5 text-body text-foreground">
-                            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-rb-amber" aria-hidden="true" />
-                            <span>
-                                Kaydedince adres <strong>{cleanSlug}.{ROOT_DOMAIN}</strong> olur. Eski adres
-                                ({savedSlug}.{ROOT_DOMAIN}) çalışmaz; basılı QR'ları yeniden basman gerekir.
-                            </span>
-                        </div>
-                    )}
-                    {savedSlug && (
-                        <a href={`https://${savedSlug}.${ROOT_DOMAIN}`} target="_blank" rel="noreferrer"
-                            className="inline-flex w-fit items-center gap-1 rounded-sm text-body font-semibold text-rb-gold outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
-                            Siteyi aç <ExternalLink className="size-3.5" aria-hidden="true" />
-                        </a>
-                    )}
-                </div>
-
-                <div className="flex flex-col items-center gap-2 lg:w-56">
-                    <span className="text-body font-semibold text-foreground">Personel giriş QR'ı</span>
-                    {staffUrl ? (
-                        // QR her temada beyaz zeminde kalır (okutulabilsin diye).
-                        <div className="rounded-lg bg-white p-2.5">
-                            <QRCodeCanvas ref={qrRef} value={staffUrl} size={136} />
-                        </div>
-                    ) : (
-                        <div className="flex size-36 items-center justify-center rounded-lg border border-dashed border-border px-3 text-center text-xs text-muted-foreground">
-                            Adres henüz belirlenmedi
-                        </div>
-                    )}
-                    <p className="text-center text-xs text-muted-foreground">Çalışanlar bu QR'ı okutup giriş yapar.</p>
-                    <div className="grid w-full grid-cols-2 gap-2">
-                        <Button variant="secondary" size="lg" onClick={copyLink} disabled={!staffUrl} className="font-semibold">
-                            Kopyala
-                        </Button>
-                        <Button variant="secondary" size="lg" onClick={() => downloadCanvasPng(qrRef.current, `${savedSlug || 'restoran'}-qr.png`)} disabled={!staffUrl}
-                            className="font-semibold">
-                            İndir
-                        </Button>
-                    </div>
-                </div>
-            </section>
+            <SiteAddressSection value={draft.slug} savedSlug={loaded.draft.slug} editable={canEditCompany} error={errors.slug}
+                onChange={slug => set({ slug })} sharedAcrossBranches={!singleBranch}
+                onOpenCompanySettings={isOwner && multiBranch ? openCompanyBranding : undefined} />
 
             <details className={cn(cardVariants({ padding: 'none' }), "group p-4 sm:p-5")}>
                 <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md text-title font-semibold text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
@@ -348,26 +289,6 @@ export default function RestaurantInfoTab() {
             </details>
 
             <SettingsSaveBar dirty={dirty} saving={saving} onSave={save} onDiscard={() => { setDraft(loaded.draft); setErrors({}); }} />
-        </div>
-    );
-}
-
-// Site adresi: alan + sabit ".alanadi" eki tek kutuda. Field tek denetim beklediği için etiket/hata burada elle bağlı.
-function SlugField({ value, error, onChange }: { value: string; error?: string; onChange: (value: string) => void }) {
-    const id = "slug";
-    return (
-        <div className="flex flex-col gap-1.5">
-            <label htmlFor={id} className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">Adres</label>
-            <div className={cn(
-                "flex items-stretch overflow-hidden rounded-lg border border-input bg-field transition-[box-shadow,border-color] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30",
-                error && "border-destructive ring-3 ring-destructive/20",
-            )}>
-                <input id={id} value={value} onChange={e => onChange(e.target.value)} placeholder="restoran-adiniz"
-                    aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-hata` : undefined}
-                    className="h-10 min-w-0 flex-1 bg-transparent px-3 text-base text-foreground outline-none placeholder:text-muted-foreground md:text-body" />
-                <span className="flex items-center border-l border-border bg-muted px-3 text-body text-muted-foreground">.{ROOT_DOMAIN}</span>
-            </div>
-            {error && <p id={`${id}-hata`} role="alert" className="text-label text-rb-red">{error}</p>}
         </div>
     );
 }

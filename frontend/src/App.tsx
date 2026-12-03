@@ -122,7 +122,8 @@ function App() {
                     <Route index element={<Navigate to="/admin/overview" replace />} />
                     <Route path="branches" element={<PrivateRoute allowedRoles={["Owner"]}><OwnerBranchesPage /></PrivateRoute>} />
                     <Route path="admins" element={<PrivateRoute allowedRoles={["Owner"]}><OwnerAdminsPage /></PrivateRoute>} />
-                    <Route path="branding" element={<PrivateRoute allowedRoles={["Owner"]}><OwnerBrandingPage /></PrivateRoute>} />
+                    {/* Tek şubeli sahipte marka adı ve site adresi Ayarlar → Restoranım'da; eski adres oraya yönlenir. */}
+                    <Route path="branding" element={<LegacySettingsRedirect sekme="restoran" />} />
                     <Route path="audit-log" element={<PrivateRoute allowedRoles={["Owner"]}><OwnerAuditLogPage /></PrivateRoute>} />
                     <Route path="overview" element={<OverViewPage />} />
                     <Route path="menu" element={<MenuPage />} />
