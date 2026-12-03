@@ -258,12 +258,9 @@ export function IbanPanel({ net, settings, tableName, orderId, tone = 'admin' }:
     const reference = ibanTransferReference(settings, tableName, orderId);
     const note = settings.ibanPaymentNote?.trim() ?? '';
     const iban = settings.ibanFormatted || settings.iban;
-    const qrText = [
-        `IBAN: ${iban}`,
-        `Alıcı: ${settings.accountHolderName}`,
-        `Tutar: ${formatAmount(net)} TL`,
-        `Açıklama: ${reference}`,
-    ].join('\n');
+    // Bank apps' "scan IBAN" camera copies the whole QR text into the IBAN field, so the QR holds only the bare IBAN
+    // (no label, no spaces). Recipient, amount and description stay on screen with copy buttons.
+    const qrText = (settings.iban || iban).replace(/\s+/g, '').toUpperCase();
     const rows: { label: string; value: string; copy?: [string, string]; mono?: boolean; strong?: boolean }[] = [
         { label: 'IBAN', value: iban, copy: [settings.iban, 'IBAN'], mono: true },
         { label: 'Alıcı', value: settings.accountHolderName },
@@ -273,18 +270,23 @@ export function IbanPanel({ net, settings, tableName, orderId, tone = 'admin' }:
     ];
     return (
         <PanelShell icon={RbBank} title="IBAN ile Ödeme" tone={tone}>
-            <div className="flex flex-wrap items-start gap-4">
-                <div className="shrink-0 rounded-lg bg-white p-2">
-                    <QRCodeSVG value={qrText} size={112} aria-label="IBAN bilgisi QR kodu: müşteri telefonla tarayıp kopyalayabilir" />
+            <div className="flex flex-col items-center gap-4">
+                {/* QR üstte ve büyük: müşteri uzaktan da rahat okutsun. Bilgiler altında. */}
+                <div className="w-full max-w-60 rounded-xl bg-white p-3">
+                    <QRCodeSVG
+                        value={qrText}
+                        size={480}
+                        marginSize={0}
+                        style={{ width: '100%', height: 'auto', display: 'block' }}
+                        aria-label="IBAN QR kodu: müşteri banka uygulamasıyla okutabilir"
+                    />
+                </div>
+                <div className="flex flex-col items-center gap-0.5 text-center">
+                    <span className="text-[13px] text-muted-foreground">Müşteri banka uygulamasıyla okutsun</span>
+                    <span className="font-serif text-2xl font-bold tabular-nums text-foreground">{formatPrice(net)} ₺</span>
                 </div>
                 {/* Garson telefonunda satırlar dar: etiket üstte, değer ve kopyala altta tam genişlikte. */}
-                {waiter && (
-                    <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 self-stretch">
-                        <span className="text-[13px] text-muted-foreground">Müşteri telefonuyla okutsun</span>
-                        <span className="font-serif text-2xl font-bold tabular-nums text-foreground">{formatPrice(net)} ₺</span>
-                    </div>
-                )}
-                <dl className={`${waiter ? 'w-full' : 'min-w-56 flex-1'} divide-y divide-border text-sm`}>
+                <dl className="w-full divide-y divide-border text-sm">
                     {rows.map(row => (
                         <div key={row.label} className={waiter ? 'flex min-h-11 flex-col py-1' : 'flex min-h-11 items-center justify-between gap-2 py-1'}>
                             <dt className={`shrink-0 text-muted-foreground ${waiter ? 'text-xs' : ''}`}>{row.label}</dt>
