@@ -24,7 +24,7 @@ import { QueryState } from '@/components/ui/query-state';
 import { Skeleton, SkeletonCards, SkeletonList } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLoader } from '@/lib/useLoader';
-import { Check, X, Image as ImageIcon, Layers, Lock, Minus, Plus, MoreHorizontal, Unlock, Ban } from 'lucide-react';
+import { Check, X, Image as ImageIcon, Layers, Lock, Minus, Plus, MoreHorizontal, Unlock, Ban, ChevronDown } from 'lucide-react';
 import { RbClock, RbPencil, RbPlus, RbQrCode, RbReceipt, RbSearch, RbServiceBell, RbTable, RbTrash } from '@/components/icons';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { SortModeButton } from '@/components/dnd/SortMode';
@@ -53,8 +53,23 @@ import { TABLE_ALERT_EVENT, type TableAlertDetail, type TableAlertKind } from '.
 import { formatPrice, formatElapsed, formatTime } from '@/lib/format';
 import { foldSearch } from '@/features/delivery/deliveryText';
 import { getApiErrorMessage } from '@/lib/apiError';
+import { setMenuService } from '@/features/setMenus/api/setMenuService';
+import type { SetMenu } from '@/features/setMenus/types';
+import SetMenuSheet from '../waiter/components/SetMenuSheet';
+import { sendToKitchen, type SetLineToSend } from '../waiter/sendOrder';
+import {
+    addOneSet, addSet, defaultSelections, mergeSetLines, removeOneSet, selectionsToSend, setUnitPrice, updateSetLine,
+    type SetCartLine,
+} from '../waiter/setMenuCart';
+import TableSetMenuRow from './components/TableSetMenuRow';
 
 type PanelTab = 'orders' | 'new-order' | 'reservation';
+
+/** Masa panelinin ürün seçicisinde sanal "Menüler" çipi (kategori kimlikleri GUID, çakışmaz). */
+const SET_MENUS_CHIP = 'set-menus';
+
+/** Menü seçim penceresi: lineId null ise yeni satır, doluysa o satırın düzenlemesi. */
+interface SetPicker { setMenuId: string; lineId: string | null; }
 
 const ORDER_ITEM_STATUS_LABELS: Record<number, string> = {
     1: "Bekliyor", 2: "Hazırlanıyor", 3: "Hazır", 4: "Servis Edildi",
@@ -62,6 +77,57 @@ const ORDER_ITEM_STATUS_LABELS: Record<number, string> = {
 const ORDER_ITEM_STATUS_TEXT_COLOR: Record<number, string> = {
     1: "text-rb-amber", 2: "text-rb-orange", 3: "text-rb-green", 4: "text-muted-foreground",
 };
+// Siparişler listesindeki durum çipleri: yazı rengi ORDER_ITEM_STATUS_TEXT_COLOR, zemin aynı tonun açığı.
+const ORDER_ITEM_STATUS_CHIP: Record<number, string> = {
+    1: `bg-rb-amber-bg ${ORDER_ITEM_STATUS_TEXT_COLOR[1]}`,
+    2: `bg-rb-orange-bg ${ORDER_ITEM_STATUS_TEXT_COLOR[2]}`,
+    3: `bg-rb-green-bg ${ORDER_ITEM_STATUS_TEXT_COLOR[3]}`,
+    4: `bg-muted ${ORDER_ITEM_STATUS_TEXT_COLOR[4]}`,
+};
+
+// Siparişler listesi: aynı ürün (ya da aynı seçimli menü), aynı not/fiyat/paket ise ayrı turlarda gönderilmiş olsa da
+// tek satırda toplanır ("2× Arabaşı · 1 hazır · 1 bekliyor"). Not düzenleme ve iptal en son eklenen satıra uygulanır.
+// Menü satırının durumu içindeki ürünlerden okunur (en geride olan); içerik satırın altında küçük yazıyla gösterilir.
+interface OrderLineGroup {
+    key: string;
+    /** En son eklenen satır: not ve iptal bunun üzerinden. */
+    item: OrderItem;
+    quantity: number;
+    total: number;
+    /** [durum, adet] — ilerlemeye göre sıralı. */
+    statuses: [number, number][];
+    contents: string | null;
+}
+
+function lineStatus(item: OrderItem): number {
+    const parts = item.components ?? [];
+    return parts.length > 0 ? Math.min(...parts.map(c => c.status)) : item.status;
+}
+
+function groupOrderLines(items: OrderItem[]): OrderLineGroup[] {
+    const groups = new Map<string, { items: OrderItem[]; contents: string | null }>();
+    for (const item of items) {
+        const parts = item.components ?? [];
+        const choice = parts.map(c => c.productId).sort().join(',');
+        const key = [item.setMenuId ?? item.productId, item.note ?? '', item.unitPrice, item.isTakeaway ? 1 : 0, choice].join('|');
+        const group = groups.get(key);
+        if (group) group.items.push(item);
+        else groups.set(key, { items: [item], contents: parts.length > 0 ? parts.map(c => c.productName).join(', ') : null });
+    }
+    return [...groups.entries()].map(([key, { items: list, contents }]) => {
+        const counts = new Map<number, number>();
+        for (const line of list) counts.set(lineStatus(line), (counts.get(lineStatus(line)) ?? 0) + line.quantity);
+        const latest = list.reduce((a, b) => (new Date(b.createdAt).getTime() >= new Date(a.createdAt).getTime() ? b : a));
+        return {
+            key,
+            item: latest,
+            quantity: list.reduce((sum, line) => sum + line.quantity, 0),
+            total: list.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0),
+            statuses: [...counts.entries()].sort((a, b) => a[0] - b[0]),
+            contents,
+        };
+    });
+}
 
 // Masa kartındaki QR / düzenle / sil düğmeleri: Button ghost icon (36 px), dokunmatikte 44 px.
 const TABLE_ICON_BTN = "text-muted-foreground pointer-coarse:size-11";
@@ -227,12 +293,17 @@ export default function Tables() {
     const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
     const [tableOrder, setTableOrder] = useState<Order | null>(null);
     const [newItems, setNewItems] = useState<OrderItem[]>([]);
+    // Satıştaki menüler ve sepetteki menü satırları (garson ekranıyla aynı yardımcılar: setMenuCart).
+    const [setMenus, setSetMenus] = useState<SetMenu[]>([]);
+    const [setMenuLines, setSetMenuLines] = useState<SetCartLine[]>([]);
+    const [setPicker, setSetPicker] = useState<SetPicker | null>(null);
     const [orderNote, setOrderNote] = useState('');
     const [isSendingOrder, setIsSendingOrder] = useState(false);
     const [cartNoteEditorFor, setCartNoteEditorFor] = useState<string | null>(null);
     const [editingItemNoteId, setEditingItemNoteId] = useState<number | null>(null);
     const [itemNoteDraft, setItemNoteDraft] = useState('');
-    const noteFromMenuRef = useRef<number | null>(null);
+    // Siparişler sekmesinde işlemleri açık satır (groupOrderLines anahtarı); aynı anda tek satır.
+    const [expandedLineKey, setExpandedLineKey] = useState<string | null>(null);
 
     const [paymentOrder, setPaymentOrder] = useState<Order | null>(null);
     const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
@@ -513,6 +584,8 @@ export default function Tables() {
         setPanelTableId(loadedSelectedTableId);
         if (selectedTable) {
             setNewItems([]);
+            setSetMenuLines([]);
+            setSetPicker(null);
             setOrderNote('');
             setTableOrder(null);
             setProductQuery('');
@@ -536,12 +609,15 @@ export default function Tables() {
 
         (async () => {
             try {
-                const [cats, prods] = await Promise.all([
+                const [cats, prods, sets] = await Promise.all([
                     categoryService.getCategories(),
                     productService.getProducts(),
+                    // Menüler alınamazsa ürün eklemek yine çalışsın: liste boş gelir, "Menüler" çipi çıkmaz (garsondaki gibi).
+                    setMenuService.getSetMenus().catch(() => [] as SetMenu[]),
                 ]);
                 setCategories(cats);
                 setProducts(prods.filter(p => p.isActive));
+                setSetMenus(sets.filter(s => s.isActive));
                 // Masa açılınca "Tümü" seçili gelir.
                 setSelectedCategoryId(null);
 
@@ -582,14 +658,18 @@ export default function Tables() {
         setSelectedTableId(null);
         setTableOrder(null);
         setNewItems([]);
+        setSetMenuLines([]);
+        setSetPicker(null);
         setOrderNote('');
         setPaymentOrder(null);
         setTransferModalOpen(false);
         setProducts([]);
         setCategories([]);
+        setSetMenus([]);
         setActiveReservation(null);
         setCartNoteEditorFor(null);
         setEditingItemNoteId(null);
+        setExpandedLineKey(null);
         setProductQuery('');
         setPaymentDirty(false);
     };
@@ -635,28 +715,35 @@ export default function Tables() {
     };
 
     const handleSendOrder = async () => {
-        if (!selectedTable || newItems.length === 0) return;
+        if (!selectedTable || cartCount === 0 || isSendingOrder) return;
         setIsSendingOrder(true);
         try {
-            let order = tableOrder;
-            if (!order) {
-                await tableService.openTable(selectedTable.id.toString());
-                await refreshTables();
-                order = await orderService.getOrderByTableId(selectedTable.id.toString());
-            }
-            if (!order) {
-                toast.error('Sipariş başlatılamadı.');
-                return;
-            }
-            await orderService.addOrderItems({ ...order, note: orderNote, orderItems: newItems });
+            // Garsonun "Mutfağa gönder"iyle aynı yol (sendToKitchen): masa boşsa POST /table/open, sonra ürünler ve
+            // menüler tek POST /order/add-lines isteğinde; ya hepsi kaydedilir ya hiçbiri.
+            const setsToSend: SetLineToSend[] = cartSetLines.map(line => ({
+                setMenuId: line.setMenuId,
+                quantity: line.quantity,
+                note: line.note,
+                selections: selectionsToSend(setMenuById.get(line.setMenuId)!, line.selections),
+            }));
+            await sendToKitchen({
+                tableId: selectedTable.id.toString(),
+                order: tableOrder,
+                orderNote,
+                lines: newItems.map(item => ({ id: item.productId, productId: item.productId, quantity: item.quantity, chips: [], text: item.note ?? '' })),
+                setLines: setsToSend,
+                onTableOpened: () => { refreshTables().catch(() => { /* masa durumu bir sonraki yenilemede düzelir */ }); },
+            });
             toast.success('Sipariş gönderildi!');
-            const refreshed = await orderService.getOrderByTableId(selectedTable.id.toString());
-            setTableOrder(refreshed);
             setNewItems([]);
+            setSetMenuLines([]);
+            // Gönderim tamam; yenileme başarısız olsa bile "gönderilemedi" denmesin (yeniden gönderim çift sipariş olur).
+            const refreshed = await orderService.getOrderByTableId(selectedTable.id.toString()).catch(() => null);
+            if (refreshed) setTableOrder(refreshed);
             setActiveTab('orders');
         } catch (err) {
             console.error(err);
-            toast.error('Sipariş gönderilemedi.');
+            toast.error(getApiErrorMessage(err, 'Sipariş gönderilemedi.'));
         } finally {
             setIsSendingOrder(false);
         }
@@ -767,7 +854,156 @@ export default function Tables() {
     const foldedProductQuery = foldSearch(productQuery);
     const filteredProducts = foldedProductQuery
         ? products.filter(p => foldSearch(p.name).includes(foldedProductQuery) || foldSearch(p.categoryName ?? '').includes(foldedProductQuery))
+        : selectedCategoryId === SET_MENUS_CHIP ? []
         : selectedCategoryId ? products.filter(p => p.categoryId === selectedCategoryId) : products;
+    // Menüler: aramada adıyla eşleşenler, "Tümü"de ve "Menüler" çipinde hepsi; listede ürünlerden önce gelir.
+    const filteredSetMenus = foldedProductQuery
+        ? setMenus.filter(s => foldSearch(s.name).includes(foldedProductQuery))
+        : selectedCategoryId === null || selectedCategoryId === SET_MENUS_CHIP ? setMenus : [];
+    const pickerResultCount = filteredSetMenus.length + filteredProducts.length;
+
+    // Ürün seçicideki bir ürün satırı ("Tümü"de kategori başlıkları altında, diğer görünümlerde düz liste).
+    const renderProductRow = (product: Product) => {
+        const cartItem = newItems.find(i => i.productId === product.id);
+        const qty = cartItem?.quantity ?? 0;
+        const info = (
+            <>
+                {product.imageUrl ? (
+                    <img
+                        src={product.imageUrl}
+                        alt=""
+                        loading="lazy"
+                        className="h-12 w-12 rounded-lg object-cover shrink-0"
+                    />
+                ) : (
+                    <span className="h-12 w-12 rounded-lg bg-muted flex items-center justify-center shrink-0">
+                        <ImageIcon className="h-5 w-5 text-muted-foreground/40" aria-hidden="true" />
+                    </span>
+                )}
+                <span className="min-w-0">
+                    <span className="block text-body font-medium text-foreground truncate">{product.name}</span>
+                    <span className="mt-0.5 block text-label tabular-nums text-muted-foreground">{formatPrice(product.price)} ₺</span>
+                </span>
+            </>
+        );
+        return (
+            <div key={product.id} className="flex items-start justify-between gap-3 py-3.5 border-b border-border last:border-0">
+                <div className="min-w-0 flex-1">
+                    {/* Sepetteki ürüne basınca ürün notu alanı açılır. */}
+                    {qty > 0 ? (
+                        <button
+                            type="button"
+                            onClick={() => setCartNoteEditorFor(product.id)}
+                            className="flex w-full min-w-0 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                        >
+                            {info}
+                        </button>
+                    ) : (
+                        <div className="flex items-center gap-3 min-w-0">{info}</div>
+                    )}
+                    {qty > 0 && (
+                        <div className="mt-1.5 ml-15">
+                            {cartNoteEditorFor === product.id ? (
+                                <Input
+                                    size="sm"
+                                    autoFocus
+                                    value={cartItem?.note ?? ''}
+                                    onChange={e => updateNewItemNote(product.id, e.target.value)}
+                                    onBlur={() => setCartNoteEditorFor(null)}
+                                    onKeyDown={e => { if (e.key === 'Enter') setCartNoteEditorFor(null); }}
+                                    placeholder="Ürün notu (örn. az pişmiş)"
+                                    aria-label={`${product.name} ürün notu`}
+                                />
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={() => setCartNoteEditorFor(product.id)}
+                                    className={cn(
+                                        "block max-w-full truncate rounded-sm text-left text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                                        cartItem?.note ? "text-rb-amber" : "text-muted-foreground hover:text-foreground"
+                                    )}
+                                >
+                                    {cartItem?.note ? `Not: ${cartItem.note}` : 'Not eklemek için tıklayın'}
+                                </button>
+                            )}
+                        </div>
+                    )}
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                    {qty > 0 && (
+                        <>
+                            <Button
+                                variant="secondary"
+                                size="icon-touch"
+                                onClick={() => decreaseNewItem(product.id)}
+                                aria-label={`${product.name} adedini azalt`}
+                                className="rounded-full text-muted-foreground"
+                            >
+                                <Minus className="size-4" aria-hidden="true" />
+                            </Button>
+                            <span aria-live="polite" className="w-5 text-center text-body font-bold tabular-nums text-foreground">{qty}</span>
+                        </>
+                    )}
+                    {/* Ekle: ikincil (dolu altın yalnız "Siparişi Gönder"). */}
+                    <Button
+                        variant="secondary"
+                        size="icon-touch"
+                        onClick={() => increaseNewItem(product)}
+                        aria-label={`${product.name} ekle`}
+                        className="rounded-full border-rb-gold/50 bg-rb-gold-bg text-rb-gold hover:bg-rb-gold-bg/70"
+                    >
+                        <Plus aria-hidden="true" />
+                    </Button>
+                </div>
+            </div>
+        );
+    };
+    const renderSetMenuRow = (setMenu: SetMenu) => (
+        <TableSetMenuRow
+            key={setMenu.id}
+            setMenu={setMenu}
+            lines={setLinesByMenu.get(setMenu.id) ?? []}
+            onAdd={() => tapSetMenu(setMenu)}
+            onRemove={() => setSetMenuLines(prev => removeOneSet(prev, setMenu.id))}
+            onEdit={lineId => setSetPicker({ setMenuId: setMenu.id, lineId })}
+            onAddDifferent={() => setSetPicker({ setMenuId: setMenu.id, lineId: null })}
+        />
+    );
+    // "Tümü" (arama yok): Menüler, sonra her kategori kendi başlığıyla; kategorisiz ürünler en sonda "Diğer".
+    const showSections = !foldedProductQuery && selectedCategoryId === null;
+    const productSections = showSections
+        ? [
+            ...pickerCategories.map(c => ({ key: c.id, title: c.name, items: products.filter(p => p.categoryId === c.id) })),
+            { key: 'other', title: 'Diğer', items: products.filter(p => !pickerCategories.some(c => c.id === p.categoryId)) },
+        ].filter(s => s.items.length > 0)
+        : [];
+
+    // Sepet: ürün satırları (newItems) + menü satırları. Toplam garson ekranıyla aynı birim fiyatla (menü fiyatı + ek ücretler).
+    const setMenuById = new Map(setMenus.map(s => [s.id, s]));
+    const setLinesByMenu = new Map<string, SetCartLine[]>();
+    for (const line of setMenuLines) setLinesByMenu.set(line.setMenuId, [...(setLinesByMenu.get(line.setMenuId) ?? []), line]);
+    const cartSetLines = setMenuLines.filter(l => setMenuById.has(l.setMenuId));
+    const cartCount = newItems.reduce((s, i) => s + i.quantity, 0) + cartSetLines.reduce((s, l) => s + l.quantity, 0);
+    const cartTotal = newItems.reduce((s, i) => s + i.unitPrice * i.quantity, 0)
+        + cartSetLines.reduce((s, l) => s + l.quantity * setUnitPrice(setMenuById.get(l.setMenuId)!, l.selections), 0);
+
+    // Menüye dokunuş (garsondaki gibi): sepetteyse son satırına 1 ekler; değilse varsayılanlarla ekler. Bir bölümün
+    // varsayılanı yoksa seçim penceresi açılır.
+    const tapSetMenu = (setMenu: SetMenu) => {
+        const defaults = defaultSelections(setMenu);
+        if (!setLinesByMenu.has(setMenu.id) && !defaults) {
+            setSetPicker({ setMenuId: setMenu.id, lineId: null });
+            return;
+        }
+        setSetMenuLines(prev => addOneSet(prev, setMenu.id, defaults ?? {}));
+    };
+    // Pencere kapanınca düzenleme sonucu aynı seçimli olan satırlar birleşir.
+    const closeSetPicker = () => {
+        setSetPicker(null);
+        setSetMenuLines(prev => mergeSetLines(prev));
+    };
+    const pickerSetMenu = setPicker ? setMenuById.get(setPicker.setMenuId) : undefined;
+    const pickerSetLine = setPicker?.lineId ? setMenuLines.find(l => l.id === setPicker.lineId) ?? null : null;
 
     const regionCounts = regions.map(region => ({
         region,
@@ -801,6 +1037,8 @@ export default function Tables() {
         : newTableName.trim() !== '' || newTableCapacity.trim() !== '';
     // Masa panelinde yarım iş (sepet, arama, not, rezervasyon formu) varken dışarı tıklama / Escape paneli kapatmaz.
     const panelDirty = newItems.length > 0
+        || setMenuLines.length > 0
+        || setPicker !== null
         || productQuery !== ''
         || cartNoteEditorFor !== null
         || editingItemNoteId !== null
@@ -1561,6 +1799,16 @@ export default function Tables() {
                                         >
                                             Tümü
                                         </Chip>
+                                        {/* Menüler: yalnızca satışta menü varsa. */}
+                                        {setMenus.length > 0 && (
+                                            <Chip
+                                                size="sm"
+                                                selected={!foldedProductQuery && selectedCategoryId === SET_MENUS_CHIP}
+                                                onClick={() => { setSelectedCategoryId(SET_MENUS_CHIP); setProductQuery(''); }}
+                                            >
+                                                Menüler
+                                            </Chip>
+                                        )}
                                         {pickerCategories.map(cat => (
                                             <Chip
                                                 key={cat.id}
@@ -1577,124 +1825,52 @@ export default function Tables() {
                                     <div className="flex-1 overflow-y-auto px-4">
                                         {foldedProductQuery && (
                                             <p className="pt-3 text-xs text-muted-foreground" aria-live="polite">
-                                                Tüm kategorilerde “{productQuery.trim()}”: {filteredProducts.length} ürün
+                                                Tüm kategorilerde “{productQuery.trim()}”: {pickerResultCount} ürün
                                             </p>
                                         )}
-                                        {filteredProducts.length === 0 ? (
+                                        {pickerResultCount === 0 ? (
                                             <p className="text-center text-muted-foreground text-body py-8">
                                                 {foldedProductQuery ? 'Aramaya uyan ürün yok' : 'Ürün bulunamadı'}
                                             </p>
                                         ) : (
-                                            filteredProducts.map(product => {
-                                                const cartItem = newItems.find(i => i.productId === product.id);
-                                                const qty = cartItem?.quantity ?? 0;
-                                                const info = (
-                                                    <>
-                                                        {product.imageUrl ? (
-                                                            <img
-                                                                src={product.imageUrl}
-                                                                alt=""
-                                                                loading="lazy"
-                                                                className="h-12 w-12 rounded-lg object-cover shrink-0"
-                                                            />
-                                                        ) : (
-                                                            <span className="h-12 w-12 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                                                                <ImageIcon className="h-5 w-5 text-muted-foreground/40" aria-hidden="true" />
-                                                            </span>
-                                                        )}
-                                                        <span className="min-w-0">
-                                                            <span className="block text-body font-medium text-foreground truncate">{product.name}</span>
-                                                            <span className="mt-0.5 block text-label tabular-nums text-muted-foreground">{formatPrice(product.price)} ₺</span>
-                                                        </span>
-                                                    </>
-                                                );
-                                                return (
-                                                    <div key={product.id} className="flex items-start justify-between gap-3 py-3.5 border-b border-border last:border-0">
-                                                        <div className="min-w-0 flex-1">
-                                                            {/* Sepetteki ürüne basınca ürün notu alanı açılır. */}
-                                                            {qty > 0 ? (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => setCartNoteEditorFor(product.id)}
-                                                                    className="flex w-full min-w-0 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-                                                                >
-                                                                    {info}
-                                                                </button>
-                                                            ) : (
-                                                                <div className="flex items-center gap-3 min-w-0">{info}</div>
-                                                            )}
-                                                            {qty > 0 && (
-                                                                <div className="mt-1.5 ml-15">
-                                                                    {cartNoteEditorFor === product.id ? (
-                                                                        <Input
-                                                                            size="sm"
-                                                                            autoFocus
-                                                                            value={cartItem?.note ?? ''}
-                                                                            onChange={e => updateNewItemNote(product.id, e.target.value)}
-                                                                            onBlur={() => setCartNoteEditorFor(null)}
-                                                                            onKeyDown={e => { if (e.key === 'Enter') setCartNoteEditorFor(null); }}
-                                                                            placeholder="Ürün notu (örn. az pişmiş)"
-                                                                            aria-label={`${product.name} ürün notu`}
-                                                                        />
-                                                                    ) : (
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() => setCartNoteEditorFor(product.id)}
-                                                                            className={cn(
-                                                                                "block max-w-full truncate rounded-sm text-left text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-                                                                                cartItem?.note ? "text-rb-amber" : "text-muted-foreground hover:text-foreground"
-                                                                            )}
-                                                                        >
-                                                                            {cartItem?.note ? `Not: ${cartItem.note}` : 'Not eklemek için tıklayın'}
-                                                                        </button>
-                                                                    )}
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                        <div className="flex items-center gap-2 shrink-0">
-                                                            {qty > 0 && (
-                                                                <>
-                                                                    <Button
-                                                                        variant="secondary"
-                                                                        size="icon-touch"
-                                                                        onClick={() => decreaseNewItem(product.id)}
-                                                                        aria-label={`${product.name} adedini azalt`}
-                                                                        className="rounded-full text-muted-foreground"
-                                                                    >
-                                                                        <Minus className="size-4" aria-hidden="true" />
-                                                                    </Button>
-                                                                    <span aria-live="polite" className="w-5 text-center text-body font-bold tabular-nums text-foreground">{qty}</span>
-                                                                </>
-                                                            )}
-                                                            {/* Ekle: ikincil (dolu altın yalnız "Siparişi Gönder"). */}
-                                                            <Button
-                                                                variant="secondary"
-                                                                size="icon-touch"
-                                                                onClick={() => increaseNewItem(product)}
-                                                                aria-label={`${product.name} ekle`}
-                                                                className="rounded-full border-rb-gold/50 bg-rb-gold-bg text-rb-gold hover:bg-rb-gold-bg/70"
-                                                            >
-                                                                <Plus aria-hidden="true" />
-                                                            </Button>
-                                                        </div>
-                                                    </div>
-                                                );
-                                            })
+                                            <>
+                                            {showSections ? (
+                                                <>
+                                                    {filteredSetMenus.length > 0 && (
+                                                        <section aria-label="Menüler">
+                                                            <PickerSectionTitle>Menüler</PickerSectionTitle>
+                                                            {filteredSetMenus.map(renderSetMenuRow)}
+                                                        </section>
+                                                    )}
+                                                    {productSections.map(section => (
+                                                        <section key={section.key} aria-label={section.title}>
+                                                            <PickerSectionTitle>{section.title}</PickerSectionTitle>
+                                                            {section.items.map(renderProductRow)}
+                                                        </section>
+                                                    ))}
+                                                </>
+                                            ) : (
+                                                <>
+                                                    {filteredSetMenus.map(renderSetMenuRow)}
+                                                    {filteredProducts.map(renderProductRow)}
+                                                </>
+                                            )}
+                                            </>
                                         )}
                                     </div>
                                 </div>
 
                                 {/* Sağ: Sepet + not + gönder */}
                                 <div className="w-full md:w-90 shrink-0 max-h-[45vh] md:max-h-none border-t md:border-t-0 md:border-l border-border overflow-y-auto flex flex-col px-4 py-4">
-                                    {newItems.length === 0 ? (
+                                    {cartCount === 0 ? (
                                         <p className="text-center text-muted-foreground text-body py-8">
                                             Sepetiniz boş.<br />Menüden ürün seçerek başlayın.
                                         </p>
                                     ) : (
                                         <>
                                             <div className="flex items-center justify-between mb-4">
-                                                <span className="text-label text-muted-foreground tabular-nums">Sepet ({newItems.reduce((s, i) => s + i.quantity, 0)} ürün)</span>
-                                                <span className="text-body font-bold tabular-nums text-foreground">{formatPrice(newItems.reduce((s, i) => s + i.unitPrice * i.quantity, 0))} ₺</span>
+                                                <span className="text-label text-muted-foreground tabular-nums">Sepet ({cartCount} ürün)</span>
+                                                <span className="text-body font-bold tabular-nums text-foreground">{formatPrice(cartTotal)} ₺</span>
                                             </div>
                                             <Textarea
                                                 value={orderNote}
@@ -1849,90 +2025,102 @@ export default function Tables() {
                                             </div>
                                         )}
                                         <div className="divide-y divide-border">
-                                            {tableOrder.orderItems.map(item => (
-                                                <div key={item.id} className="flex items-center justify-between py-3 gap-3">
-                                                    <div className="min-w-0 flex-1">
-                                                        {/* Satıra basınca ürün notu alanı açılır (⋯ menüsündeki "Not ekle" ile aynı). */}
+                                            {groupOrderLines(tableOrder.orderItems).map(({ key, item, quantity, total, statuses, contents }) => {
+                                                const imageUrl = item.setMenuId
+                                                    ? setMenus.find(m => m.id === item.setMenuId)?.imageUrl
+                                                    : products.find(p => p.id === item.productId)?.imageUrl;
+                                                const expanded = expandedLineKey === key;
+                                                const editing = editingItemNoteId === item.id;
+                                                const actionsId = `order-line-actions-${item.id}`;
+                                                return (
+                                                    <div key={key}>
+                                                        {/* Satıra basınca altında işlemler açılır (aynı anda tek satır): not ekle/düzenle ve iptal. */}
                                                         <button
                                                             type="button"
-                                                            onClick={() => { if (editingItemNoteId !== item.id) startEditingItemNote(item.id, item.note); }}
-                                                            className="block w-full min-w-0 rounded-lg text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                                                            aria-expanded={expanded}
+                                                            aria-controls={actionsId}
+                                                            onClick={() => setExpandedLineKey(expanded ? null : key)}
+                                                            className="flex w-full min-h-11 items-center gap-3 rounded-lg py-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                                                         >
-                                                            <span className="flex min-w-0 items-center gap-1.5 text-body font-medium text-foreground">
-                                                                <span className="truncate">{item.productName}</span>
-                                                                {item.isTakeaway && <TakeawayBadge />}
-                                                            </span>
-                                                            <span className={cn("mt-0.5 block text-label", ORDER_ITEM_STATUS_TEXT_COLOR[item.status] ?? 'text-muted-foreground')}>
-                                                                {item.quantity}x · {ORDER_ITEM_STATUS_LABELS[item.status] ?? ''}
-                                                            </span>
-                                                            {editingItemNoteId !== item.id && (item.note ? (
-                                                                <span className="mt-0.5 block truncate text-xs text-rb-amber">Not: {item.note}</span>
+                                                            {imageUrl ? (
+                                                                <img src={imageUrl} alt="" loading="lazy" className="h-12 w-12 rounded-lg object-cover shrink-0" />
                                                             ) : (
-                                                                <span className="mt-0.5 block text-xs text-muted-foreground">Not eklemek için tıklayın</span>
-                                                            ))}
-                                                        </button>
-                                                        {editingItemNoteId === item.id && (
-                                                            <Input
-                                                                id={`order-item-note-${item.id}`}
-                                                                size="sm"
-                                                                autoFocus
-                                                                value={itemNoteDraft}
-                                                                onChange={e => setItemNoteDraft(e.target.value)}
-                                                                onBlur={() => commitItemNote(item.id)}
-                                                                onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-                                                                placeholder="Ürün notu ekle..."
-                                                                aria-label={`${item.productName} ürün notu`}
-                                                                className="mt-1"
+                                                                <span className="h-12 w-12 rounded-lg bg-muted flex items-center justify-center shrink-0">
+                                                                    <ImageIcon className="h-5 w-5 text-muted-foreground/40" aria-hidden="true" />
+                                                                </span>
+                                                            )}
+                                                            <span className="min-w-0 flex-1">
+                                                                <span className="flex min-w-0 items-center gap-1.5 text-body text-foreground">
+                                                                    <span className="shrink-0 font-bold tabular-nums">{quantity}×</span>
+                                                                    <span className="truncate font-medium">{item.productName}</span>
+                                                                    {item.isTakeaway && <TakeawayBadge />}
+                                                                </span>
+                                                                {contents && (
+                                                                    <span className="mt-0.5 block truncate text-label text-muted-foreground">{contents}</span>
+                                                                )}
+                                                                <span className="mt-1 flex flex-wrap gap-1">
+                                                                    {statuses.map(([status, count]) => (
+                                                                        <span
+                                                                            key={status}
+                                                                            className={`rounded-full px-2 py-0.5 text-xs font-medium tabular-nums ${ORDER_ITEM_STATUS_CHIP[status] ?? 'bg-muted text-muted-foreground'}`}
+                                                                        >
+                                                                            {statuses.length > 1 || quantity > count
+                                                                                ? `${count} ${(ORDER_ITEM_STATUS_LABELS[status] ?? '').toLocaleLowerCase('tr-TR')}`
+                                                                                : ORDER_ITEM_STATUS_LABELS[status]}
+                                                                        </span>
+                                                                    ))}
+                                                                </span>
+                                                                {!editing && item.note && (
+                                                                    <span className="mt-1 block truncate text-xs text-rb-amber">Not: {item.note}</span>
+                                                                )}
+                                                            </span>
+                                                            <span className="text-body font-semibold tabular-nums text-foreground shrink-0">{formatPrice(total)} ₺</span>
+                                                            <ChevronDown
+                                                                className={`size-4 shrink-0 text-muted-foreground transition-transform ${expanded ? 'rotate-180' : ''}`}
+                                                                aria-hidden="true"
                                                             />
+                                                        </button>
+                                                        {editing && (
+                                                            <div className="pb-3 pl-15">
+                                                                <Input
+                                                                    id={`order-item-note-${item.id}`}
+                                                                    size="sm"
+                                                                    autoFocus
+                                                                    value={itemNoteDraft}
+                                                                    onChange={e => setItemNoteDraft(e.target.value)}
+                                                                    onBlur={() => commitItemNote(item.id)}
+                                                                    onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+                                                                    placeholder="Ürün notu ekle..."
+                                                                    aria-label={`${item.productName} ürün notu`}
+                                                                />
+                                                            </div>
+                                                        )}
+                                                        {expanded && (
+                                                            <div id={actionsId} className="flex gap-2 pb-3 pl-15">
+                                                                <Button
+                                                                    variant="secondary"
+                                                                    size="touch"
+                                                                    onClick={() => { setExpandedLineKey(null); startEditingItemNote(item.id, item.note); }}
+                                                                    className="flex-1 basis-0 min-w-0 px-3"
+                                                                >
+                                                                    <RbPencil aria-hidden="true" />
+                                                                    {item.note ? 'Notu düzenle' : 'Not ekle'}
+                                                                </Button>
+                                                                {/* Tek dokunuşla iptal yok: adet/sebep soran onay penceresi açılır. */}
+                                                                <Button
+                                                                    variant="danger-ghost"
+                                                                    size="touch"
+                                                                    onClick={() => { setExpandedLineKey(null); setCancelItem(item); }}
+                                                                    className="flex-1 basis-0 min-w-0 px-3"
+                                                                >
+                                                                    <Ban aria-hidden="true" />
+                                                                    İptal et…
+                                                                </Button>
+                                                            </div>
                                                         )}
                                                     </div>
-                                                    <span className="text-body font-semibold tabular-nums text-foreground shrink-0">{formatPrice(item.unitPrice * item.quantity)} ₺</span>
-                                                    {/* Satır işlemleri "⋯" menüsünde: tek dokunuşla iptal yok; "İptal et…" adet/sebep soran onay penceresini açar. */}
-                                                    <DropdownMenu>
-                                                        <DropdownMenuTrigger asChild>
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="icon-lg"
-                                                                aria-label={`${item.productName} işlemleri`}
-                                                                title="Ürün işlemleri"
-                                                                className="-mr-2 text-muted-foreground pointer-coarse:size-11 data-[state=open]:bg-muted"
-                                                            >
-                                                                <MoreHorizontal className="size-5" aria-hidden="true" />
-                                                            </Button>
-                                                        </DropdownMenuTrigger>
-                                                        <DropdownMenuContent
-                                                            align="end"
-                                                            sideOffset={4}
-                                                            className="z-90 w-48"
-                                                            // "Not ekle" seçilince odak tetikleyiciye değil yeni açılan not alanına geçer.
-                                                            onCloseAutoFocus={e => {
-                                                                const noteItemId = noteFromMenuRef.current;
-                                                                if (noteItemId === null) return;
-                                                                noteFromMenuRef.current = null;
-                                                                e.preventDefault();
-                                                                document.getElementById(`order-item-note-${noteItemId}`)?.focus();
-                                                            }}
-                                                        >
-                                                            <DropdownMenuItem
-                                                                onSelect={() => { noteFromMenuRef.current = item.id; startEditingItemNote(item.id, item.note); }}
-                                                                className="min-h-11 cursor-pointer gap-2.5"
-                                                            >
-                                                                <RbPencil className="h-4 w-4" aria-hidden="true" />
-                                                                {item.note ? 'Notu düzenle' : 'Not ekle'}
-                                                            </DropdownMenuItem>
-                                                            <DropdownMenuSeparator />
-                                                            <DropdownMenuItem
-                                                                variant="destructive"
-                                                                onSelect={() => setCancelItem(item)}
-                                                                className="min-h-11 cursor-pointer gap-2.5"
-                                                            >
-                                                                <Ban className="h-4 w-4" aria-hidden="true" />
-                                                                İptal et…
-                                                            </DropdownMenuItem>
-                                                        </DropdownMenuContent>
-                                                    </DropdownMenu>
-                                                </div>
-                                            ))}
+                                                );
+                                            })}
                                         </div>
                                         <div className="flex justify-between pt-4 mt-2 border-t border-border text-body font-bold tabular-nums text-foreground">
                                             <span>Ara Toplam</span>
@@ -1987,6 +2175,21 @@ export default function Tables() {
                         )}
                             </TabsContent>
                         </Tabs>
+
+                        {/* Menü seçim penceresi (garson ekranındakiyle aynı): panelin altından açılır. Esc yalnız bunu kapatır
+                            (açıkken panel "dirty"dir). */}
+                        {setPicker && pickerSetMenu && (
+                            <SetMenuSheet
+                                key={`${setPicker.setMenuId}:${setPicker.lineId ?? 'new'}`}
+                                setMenu={pickerSetMenu}
+                                line={pickerSetLine}
+                                onChange={(selections, note) => {
+                                    if (setPicker.lineId) setSetMenuLines(prev => updateSetLine(prev, setPicker.lineId!, { selections, note }));
+                                }}
+                                onAdd={(selections, note) => setSetMenuLines(prev => addSet(prev, pickerSetMenu.id, selections, note))}
+                                onClose={closeSetPicker}
+                            />
+                        )}
                     </ModalPanel>
                 </Modal>
             )}
@@ -2057,5 +2260,14 @@ export default function Tables() {
                 </AlertDialogContent>
             </AlertDialog>
         </div>
+    );
+}
+
+// Ürün seçicide "Tümü" bölüm başlığı (Menüler, İçecekler…): kaydırırken üstte kalır.
+function PickerSectionTitle({ children }: { children: ReactNode }) {
+    return (
+        <h3 className="sticky top-0 z-10 -mx-4 border-b border-border bg-card/95 px-4 pb-1.5 pt-4 text-label font-bold uppercase tracking-wide text-muted-foreground backdrop-blur-sm">
+            {children}
+        </h3>
     );
 }
