@@ -106,7 +106,7 @@ public class DispatchedDeliveryTests : DeliveryTestBase
         await SeedAsync();
         User courier = await SeedCourierAsync();
         DeliveryOrder delivery = await ReadyWithCourierAsync(courier);
-        Result dispatched = await new DispatchDeliveryOrderCommandHandler(Db, CurrentUser, CashierNotifications, CourierNotifications, Clock)
+        Result dispatched = await new DispatchDeliveryOrderCommandHandler(Db, CurrentUser, CashierNotifications, CourierNotifications, KitchenNotifications, Clock)
             .Handle(new DispatchDeliveryOrderCommand { Id = delivery.Id }, CancellationToken.None);
         Assert.True(dispatched.IsSuccess, dispatched.Error);
         Order order = DbContext.Orders.Single(o => o.Id == delivery.OrderId);

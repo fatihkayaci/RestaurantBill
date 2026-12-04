@@ -6,6 +6,7 @@ using RestaurantBill.Application.Features.CustomerSite;
 using RestaurantBill.Application.Interfaces;
 using RestaurantBill.Domain.Entities;
 using RestaurantBill.Domain.Enums;
+using RestaurantBill.Domain.Shared;
 
 namespace RestaurantBill.Application.Features.Delivery;
 
@@ -14,6 +15,7 @@ public static class DeliveryScope
 {
     public const string NotFoundMessage = "Böyle bir online sipariş bulunamadı.";
     public const string TrackingNotFoundMessage = "Sipariş bulunamadı. Bağlantıyı kontrol edin.";
+    public const string TrackingCodeNotFoundMessage = "Bu takip koduyla sipariş bulunamadı.";
     public const string RestaurantNotFoundMessage = "Restoran bulunamadı.";
     public const string DisabledMessage = "Bu restoran şu an online sipariş almıyor.";
     public const string PickupDisabledMessage = "Bu restoran şu an gel al siparişi almıyor. Adrese teslim seçin ya da restoranı arayın.";
@@ -286,7 +288,7 @@ public static class DeliveryScope
         => isPickup ? $"GEL AL #{number}"
             : string.IsNullOrWhiteSpace(zoneName) ? $"PAKET #{number}" : $"PAKET #{number} · {zoneName}";
 
-    public sealed record DeliveryLabel(int Number, string ZoneName, bool IsPickup = false);
+    public sealed record DeliveryLabel(int Number, string ZoneName, bool IsPickup = false, bool IsPhoneOrder = false);
 
     /// <summary>Paket siparişlerin (OrderId → numara, bölge) etiketleri; masa siparişleri sözlükte yer almaz.</summary>
     public static async Task<Dictionary<Guid, DeliveryLabel>> LoadDeliveryLabelsAsync(
@@ -298,11 +300,11 @@ public static class DeliveryScope
 
         var rows = await db.DeliveryOrders.AsNoTracking()
             .Where(d => d.OrderId != null && ids.Contains(d.OrderId.Value))
-            .Select(d => new { OrderId = d.OrderId!.Value, d.Number, d.ZoneName, d.OrderType })
+            .Select(d => new { OrderId = d.OrderId!.Value, d.Number, d.ZoneName, d.OrderType, d.IsPhoneOrder })
             .ToListAsync(cancellationToken);
 
         return rows.GroupBy(r => r.OrderId).ToDictionary(g => g.Key,
-            g => new DeliveryLabel(g.First().Number, g.First().ZoneName, g.First().OrderType == OrderType.Takeaway));
+            g => new DeliveryLabel(g.First().Number, g.First().ZoneName, g.First().OrderType == OrderType.Takeaway, g.First().IsPhoneOrder));
     }
 
     /// <summary>Paket siparişin DTO'sunu "PAKET #123 · Moda" etiketiyle doldurur.</summary>
@@ -312,6 +314,7 @@ public static class DeliveryScope
             return;
         dto.DeliveryNumber = label.Number;
         dto.ZoneName = label.ZoneName;
+        dto.IsPhoneOrder = label.IsPhoneOrder;
         dto.TableName = TicketName(label.Number, label.ZoneName, label.IsPickup);
     }
 
@@ -378,10 +381,12 @@ public static class DeliveryScope
         Id = order.Id,
         BranchId = order.BranchId,
         Number = order.Number,
+        TrackingCode = TrackingCode.Format(order.TrackingCode),
         Status = order.Status,
         StatusLabel = StaffLabel(order.Status, order.IsPickup),
         OrderType = order.OrderType,
         IsPickup = order.IsPickup,
+        IsPhoneOrder = order.IsPhoneOrder,
         CustomerName = order.CustomerName,
         CustomerPhone = order.CustomerPhone,
         Address = order.Address,

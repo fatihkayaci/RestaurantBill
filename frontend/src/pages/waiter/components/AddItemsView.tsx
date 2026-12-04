@@ -114,13 +114,14 @@ function AddItemsScreen({ table, order, onBack, backLabel, onReserve, onSent, on
         ...categories,
     ];
 
-    // Aramada önce eşleşen menüler, sonra ürünler.
+    // Aramada ve "Tümü"de önce menüler, sonra ürünler.
     const visible = useMemo((): MenuEntry[] => {
         const q = query.trim().toLocaleLowerCase('tr-TR');
         const nameOf = (entry: MenuEntry) => (entry.kind === 'set' ? entry.setMenu.name : entry.product.name);
         if (q) return [...setEntries, ...productEntries].filter(e => nameOf(e).toLocaleLowerCase('tr-TR').includes(q));
         if (categoryId === FREQUENT) return frequent;
-        if (categoryId === ALL) return productEntries;
+        // "Tümü" gerçekten tümü: menüler en üstte, sonra ürünler ("Menüler" çipi kısayol olarak kalır).
+        if (categoryId === ALL) return [...setEntries, ...productEntries];
         if (categoryId === SET_MENUS) return setEntries;
         return productEntries.filter(e => e.kind === 'product' && e.product.categoryId === categoryId);
     }, [productEntries, setEntries, frequent, query, categoryId]);

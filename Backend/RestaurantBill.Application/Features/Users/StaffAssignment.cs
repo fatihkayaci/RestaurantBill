@@ -17,6 +17,7 @@ public interface IStaffAssignmentRequest
     bool? CanCancelAndDiscount { get; }
     bool? CanTransferAndReserve { get; }
     bool? CanLockQr { get; }
+    bool? CanTakePhoneOrders { get; }
     bool? CanApplyDiscount { get; }
     int? MaxDiscountPercent { get; }
     bool? CanTransferTables { get; }
@@ -81,6 +82,7 @@ public static class StaffAssignment
                 request.CanCancelAndDiscount ?? membership.CanCancelAndDiscount,
                 request.CanTransferAndReserve ?? membership.CanTransferAndReserve,
                 request.CanLockQr ?? membership.CanLockQr);
+            membership.SetPhoneOrderPermission(request.CanTakePhoneOrders ?? membership.CanTakePhoneOrders);
         }
 
         if (role == UserRole.Cashier)

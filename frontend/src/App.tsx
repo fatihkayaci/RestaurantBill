@@ -67,6 +67,7 @@ import ContactMessagesPage from './pages/admin/ContactMessagesPage';
 import FinancePage from './pages/admin/FinancePage';
 import DeliveryOrderRoute from './pages/public/DeliveryOrderRoute';
 import DeliveryTrackingPage from './pages/public/DeliveryTrackingPage';
+import DeliveryOrderLookupPage from './pages/public/DeliveryOrderLookupPage';
 import NotFoundPage from './pages/public/NotFoundPage';
 
 // Platform paneli ayrı parça olarak yüklenir: restoran ekranlarının paketine girmez.
@@ -171,6 +172,7 @@ function App() {
                 <Route path="/rezervasyon-sorgula" element={<ClosedRestaurantGate><ReservationLookupPage /></ClosedRestaurantGate>} />
                 <Route path="/masa/:tableId" element={<ClosedRestaurantGate><TableOrderPage /></ClosedRestaurantGate>} />
                 <Route path="/siparis" element={<ClosedRestaurantGate><DeliveryOrderRoute /></ClosedRestaurantGate>} />
+                <Route path="/siparis/takip" element={<ClosedRestaurantGate><DeliveryOrderLookupPage /></ClosedRestaurantGate>} />
                 <Route path="/siparis/takip/:token" element={<ClosedRestaurantGate><DeliveryTrackingPage /></ClosedRestaurantGate>} />
 
                 {/* Platform yönetim paneli: yalnızca ana alan adında (sophram.com/platform; yerelde localhost/platform, dev slug olsa da).

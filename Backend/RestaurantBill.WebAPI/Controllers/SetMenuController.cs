@@ -22,7 +22,8 @@ namespace RestaurantBill.WebAPI.Controllers
         }
 
         /// <summary> Returns the branch's set menus (inactive ones included, without cost). </summary>
-        [Authorize(Roles = "Owner,Admin,Waiter")]
+        // Kasiyer: telefon siparişinin ürün seçicisi (maliyet bu uçta yok).
+        [Authorize(Roles = "Owner,Admin,Waiter,Cashier")]
         [HttpGet]
         public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
         {

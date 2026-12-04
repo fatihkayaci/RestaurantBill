@@ -249,8 +249,20 @@ public class PublicController : BaseController
         if (result.IsSuccess && result.Value!.PriceChanged)
             return Conflict(new { Error = DeliveryScope.PriceChangedMessage, result.Value.Quote });
         if (result.IsSuccess)
-            return Ok(new { result.Value!.Token, result.Value.Number });
+            return Ok(new { result.Value!.Token, result.Value.Number, result.Value.TrackingCode });
         return HandleResult(result);
+    }
+
+    /// <summary>
+    /// "Siparişimi takip et": takip koduyla (K7QM-2XRP; büyük/küçük harf, tire ve boşluk önemsiz) siparişi bulur ve
+    /// takip sayfasının anahtarını döner. Kod kısa olduğu için tahmin denemelerine karşı sıkı sınır (public-write).
+    /// </summary>
+    [EnableRateLimiting("public-write")]
+    [HttpGet("delivery-orders/track/{code}")]
+    public async Task<IActionResult> FindDeliveryOrderByCode([FromRoute] string code, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new FindDeliveryOrderByCodeQuery { Code = code }, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : NotFound(new { result.Error });
     }
 
     /// <summary>Takip sayfası; anahtar siparişte verilen rastgele token'dır.</summary>

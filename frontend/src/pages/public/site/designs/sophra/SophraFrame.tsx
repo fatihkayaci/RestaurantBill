@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { canReserveOnline, type PublicSite } from '@/features/customerSite/types';
 import { RESERVATION_LOOKUP_PATH } from '@/features/customerSite/reservationCode';
-import { lastOrderTrackingPath, useSiteCart } from '@/features/delivery/useSiteCart';
+import { orderTrackingLabel, useOrderTrackingLink, useSiteCart } from '@/features/delivery/useSiteCart';
 import { cn } from '@/lib/utils';
 import { RESERVATION_PATH, instagramHandle, sans, serif, siteNav, type SitePageKey } from '../../siteParts';
 import { directionsUrl, initials, telHref, whatsappHref } from '../../siteTheme';
@@ -41,7 +41,7 @@ export function SophraHeader({ site, current, sticky, overlay }: DesignHeaderPro
     const panelId = useId();
     const cart = useSiteCart();
     const visit = useTableVisit();
-    const [trackPath] = useState(lastOrderTrackingPath);
+    const trackPath = useOrderTrackingLink();
     const name = restaurantName(site);
     // Sepet simgesi sepetin kendisini açar: paket siparişte Menü'deki sepet penceresi, masadaki müşteride masanın sepeti.
     const tableCount = visit ? tableCartCount(visit) : 0;
@@ -91,6 +91,13 @@ export function SophraHeader({ site, current, sticky, overlay }: DesignHeaderPro
                             </li>
                         );
                     })}
+                    {trackPath && (
+                        <li>
+                            <Link to={trackPath} className="relative inline-flex h-11 items-center px-3.5 text-[15px] font-semibold text-[var(--site-on-paper-sub)] no-underline transition-colors hover:text-[var(--site-on-paper)]">
+                                {orderTrackingLabel(trackPath)}
+                            </Link>
+                        </li>
+                    )}
                 </ul>
                 <div className="ml-auto flex shrink-0 items-center gap-2 lg:ml-4">
                     {site.phone && (
@@ -126,7 +133,7 @@ export function SophraHeader({ site, current, sticky, overlay }: DesignHeaderPro
                         {links.map(item => (
                             <Link key={item.key} to={item.to} onClick={close} aria-current={current === item.key ? 'page' : undefined} className={panelLink}>{item.label}</Link>
                         ))}
-                        {trackPath && <Link to={trackPath} onClick={close} className={panelLink}>Siparişim</Link>}
+                        {trackPath && <Link to={trackPath} onClick={close} className={panelLink}>{orderTrackingLabel(trackPath)}</Link>}
                         {canReserve && <Link to={RESERVATION_LOOKUP_PATH} onClick={close} className={panelLink}>Rezervasyon sorgula</Link>}
                         <div className="mt-3 flex flex-col gap-2 border-t border-[var(--site-paper-line)] pt-4">
                             <Link to={action.to} onClick={close} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-[var(--site-accent)] text-[16px] font-bold text-[var(--site-on-accent)] no-underline">
@@ -150,7 +157,7 @@ export function SophraHeader({ site, current, sticky, overlay }: DesignHeaderPro
 }
 
 export function SophraFooter({ site, bottomBar, visit }: DesignFooterProps) {
-    const [trackPath] = useState(lastOrderTrackingPath);
+    const trackPath = useOrderTrackingLink();
     const cart = useSiteCart();
     const name = restaurantName(site);
     const nav = siteNav(site);

@@ -10,6 +10,7 @@ public class DeliveryOrderConfiguration : IEntityTypeConfiguration<DeliveryOrder
     public void Configure(EntityTypeBuilder<DeliveryOrder> builder)
     {
         builder.Property(d => d.AccessToken).IsRequired().HasMaxLength(64);
+        builder.Property(d => d.TrackingCode).IsRequired().HasMaxLength(TrackingCode.Length);
         builder.Property(d => d.CustomerName).IsRequired().HasMaxLength(DeliveryOrder.NameMaxLength);
         builder.Property(d => d.CustomerPhone).IsRequired().HasMaxLength(TurkishPhone.NormalizedLength);
         builder.Property(d => d.Address).IsRequired().HasMaxLength(DeliveryOrder.AddressMaxLength);
@@ -35,6 +36,8 @@ public class DeliveryOrderConfiguration : IEntityTypeConfiguration<DeliveryOrder
         builder.Property(d => d.OrderType).HasDefaultValue(RestaurantBill.Domain.Enums.OrderType.Delivery);
 
         builder.HasIndex(d => d.AccessToken).IsUnique();
+        // Kod tüm restoranlarda tektir: takip uç noktası koddan siparişi bulup restoranı ayrıca doğrular.
+        builder.HasIndex(d => d.TrackingCode).IsUnique();
         builder.HasIndex(d => new { d.BranchId, d.Number }).IsUnique();
         builder.HasIndex(d => new { d.BranchId, d.ClientRequestId }).IsUnique();
         builder.HasIndex(d => new { d.BranchId, d.Status });

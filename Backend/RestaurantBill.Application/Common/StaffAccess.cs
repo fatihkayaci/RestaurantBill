@@ -12,7 +12,10 @@ public enum WaiterPermission
     TransferAndReserve,
     // Masada QR'dan siparişi kilitleme/açma. Diğer yetkilerden farklı olarak kasiyer, mutfak ve kurye bunu hiç
     // yapamaz; yalnız Owner/Admin ve bu yetkisi verilmiş garson (bkz. CanLockQrOrdering).
-    LockQr
+    LockQr,
+    // Telefonla gelen paket/gel al siparişini girme. Garsonda yöneticinin işaretlediği yetki; kasiyerde "Paket
+    // siparişler" yetkisi yeterlidir (bkz. PhoneOrderDeniedReason).
+    TakePhoneOrders
 }
 
 public enum CashierPermission
@@ -30,9 +33,10 @@ public sealed class StaffAccess
     public const string CategoryDeniedMessage = "Bu ürün size atanan kategorilerin dışında.";
     public const string DeliveryDeniedMessage = "Paket siparişler garson ekranından yönetilemez.";
     public const string QrLockDeniedMessage = "QR siparişini kilitleme yetkiniz yok. Yöneticinizden yetki isteyin.";
+    public const string PhoneOrderDeniedMessage = "Telefon siparişi girme yetkiniz yok. Yöneticinizden yetki isteyin.";
     public const string CashierDeliveryDeniedMessage = "Paket siparişleri görme yetkiniz yok. Yöneticinizden yetki isteyin.";
 
-    public static readonly StaffAccess Unrestricted = new(null, null, isWaiter: false, true, true, true, true, true, cashier: null);
+    public static readonly StaffAccess Unrestricted = new(null, null, isWaiter: false, true, true, true, true, true, true, cashier: null);
 
     // Kasiyer yetkileri; kasiyer olmayan rollerde null.
     private sealed record CashierRights(bool CanApplyDiscount, int MaxDiscountPercent, bool CanTransferTables, bool CanViewDelivery);
@@ -45,10 +49,11 @@ public sealed class StaffAccess
     private readonly bool _canCancelAndDiscount;
     private readonly bool _canTransferAndReserve;
     private readonly bool _canLockQr;
+    private readonly bool _canTakePhoneOrders;
     private readonly CashierRights? _cashier;
 
     private StaffAccess(WaiterScope? waiterScope, HashSet<Guid>? categoryIds, bool isWaiter, bool canTakeOrders, bool canTakePayment, bool canCancelAndDiscount, bool canTransferAndReserve,
-        bool canLockQr, CashierRights? cashier)
+        bool canLockQr, bool canTakePhoneOrders, CashierRights? cashier)
     {
         _waiterScope = waiterScope;
         _categoryIds = categoryIds;
@@ -58,6 +63,7 @@ public sealed class StaffAccess
         _canCancelAndDiscount = canCancelAndDiscount;
         _canTransferAndReserve = canTransferAndReserve;
         _canLockQr = canLockQr;
+        _canTakePhoneOrders = canTakePhoneOrders;
         _cashier = cashier;
     }
 
@@ -76,6 +82,12 @@ public sealed class StaffAccess
     // Paket siparişe erişemeyen kullanıcıya gösterilecek mesaj, erişebiliyorsa null.
     public string? DeliveryDeniedReason => CanAccessDelivery ? null : _isWaiter ? DeliveryDeniedMessage : CashierDeliveryDeniedMessage;
 
+    // Telefon siparişi girme: garson yetkisi varsa (paket panosunu yine göremez), kasiyer paket siparişleri görebiliyorsa,
+    // yöneticiler her zaman. Giremeyen kullanıcıya gösterilecek mesaj, girebiliyorsa null.
+    public string? PhoneOrderDeniedReason => _isWaiter
+        ? (_canTakePhoneOrders ? null : DeniedMessage(WaiterPermission.TakePhoneOrders))
+        : DeliveryDeniedReason;
+
     public bool CanAccessTable(Guid tableId, Guid regionId) => _waiterScope is null || _waiterScope.Covers(tableId, regionId);
 
     // Mutfak kullanıcısının kategorileri; null = tüm kategoriler (mutfak dışındaki rollerde her zaman null).
@@ -90,6 +102,7 @@ public sealed class StaffAccess
         WaiterPermission.CancelAndDiscount => _canCancelAndDiscount,
         WaiterPermission.TransferAndReserve => _canTransferAndReserve,
         WaiterPermission.LockQr => _canLockQr,
+        WaiterPermission.TakePhoneOrders => _canTakePhoneOrders,
         _ => false
     };
 
@@ -103,6 +116,7 @@ public sealed class StaffAccess
         WaiterPermission.CancelAndDiscount => "İptal ve indirim yetkiniz yok. Yöneticinizden yetki isteyin.",
         WaiterPermission.TransferAndReserve => "Masa taşıma ve rezervasyon yetkiniz yok. Yöneticinizden yetki isteyin.",
         WaiterPermission.LockQr => QrLockDeniedMessage,
+        WaiterPermission.TakePhoneOrders => PhoneOrderDeniedMessage,
         _ => "Bu işlem için yetkiniz yok."
     };
 
@@ -140,11 +154,12 @@ public sealed class StaffAccess
         membership.CanCancelAndDiscount,
         membership.CanTransferAndReserve,
         membership.CanLockQr,
+        membership.CanTakePhoneOrders,
         isCashier ? new CashierRights(membership.CanApplyDiscount, membership.MaxDiscountPercent, membership.CanTransferTables, membership.CanViewDelivery) : null);
 
     // Üyelik bulunamazsa (silinmiş/taşınmış kullanıcı) hiçbir masaya ve ürüne erişemez.
     public static StaffAccess Denied(bool isWaiter, bool isCashier) =>
-        new(WaiterScope.Empty, [], isWaiter, false, false, false, false, false, isCashier ? new CashierRights(false, 100, false, false) : null);
+        new(WaiterScope.Empty, [], isWaiter, false, false, false, false, false, false, isCashier ? new CashierRights(false, 100, false, false) : null);
 }
 
 public static class StaffAccessExtensions

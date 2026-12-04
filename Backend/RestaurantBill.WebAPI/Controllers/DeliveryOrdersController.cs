@@ -141,6 +141,44 @@ public class DeliveryOrdersController : BaseController
     public sealed record HandoverBody(Guid CashRegisterId, List<Guid>? DeliveryOrderIds, decimal? CountedCash = null);
 }
 
+// Telefon siparişi: personel telefonla gelen paket/gel al siparişini girer; sipariş kabul edilmiş olarak mutfağa gider.
+// Garson da çağırabilir (yalnızca "Telefonla paket sipariş" yetkisiyle); yetki ve kasiyerin paket yetkisi handler'da denetlenir.
+[Authorize(Roles = "Owner,Admin,Cashier,Waiter")]
+[Route("api/delivery-orders/phone")]
+[ApiController]
+public class PhoneOrdersController : BaseController
+{
+    private readonly IMediator _mediator;
+
+    public PhoneOrdersController(IMediator mediator)
+    {
+        _mediator = mediator;
+    }
+
+    /// <summary>Formun seçenekleri: aktif bölgeler (ücret, en az tutar, süre), IBAN, önerilen süreler.</summary>
+    [HttpGet("options")]
+    public async Task<IActionResult> GetOptions([FromQuery] Guid? branchId, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new GetPhoneOrderOptionsQuery { BranchId = branchId }, cancellationToken);
+        return HandleResult(result);
+    }
+
+    /// <summary>Numara engelli listede mi (uyarı içindir; sipariş yine girilebilir).</summary>
+    [HttpGet("check")]
+    public async Task<IActionResult> CheckPhone([FromQuery] string? phone, [FromQuery] Guid? branchId, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new CheckPhoneOrderPhoneQuery { BranchId = branchId, Phone = phone ?? string.Empty }, cancellationToken);
+        return HandleResult(result);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] CreatePhoneDeliveryOrderCommand command, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(command, cancellationToken);
+        return HandleResult(result);
+    }
+}
+
 // Online siparişin şube ayarları (Owner/Admin) ve kasanın "Online siparişi durdur" anahtarı.
 [Authorize]
 [Route("api/online-ordering")]

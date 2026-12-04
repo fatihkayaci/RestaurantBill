@@ -215,6 +215,15 @@ export interface SubmitDeliveryOrderInput {
 export interface SubmittedDeliveryOrder {
     token: string;
     number: number;
+    /** "K7QM-2XRP": müşteri siparişini sonradan bu kodla bulur. */
+    trackingCode: string;
+}
+
+/** Takip koduyla bulunan sipariş (GET /delivery-orders/track/{code}). */
+export interface DeliveryTrackingLookup {
+    token: string;
+    number: number;
+    status: DeliveryOrderStatus;
 }
 
 export interface PhoneVerificationSent {
@@ -241,6 +250,8 @@ export interface DeliveryLine {
 
 export interface DeliveryTracking {
     number: number;
+    /** "K7QM-2XRP" */
+    trackingCode: string;
     status: DeliveryOrderStatus;
     statusLabel: string;
     statusDescription: string;
@@ -293,12 +304,16 @@ export interface DeliveryOrder {
     id: string;
     branchId: string;
     number: number;
+    /** "K7QM-2XRP": personel telefondaki müşteriye okur. */
+    trackingCode: string;
     status: DeliveryOrderStatus;
     statusLabel: string;
     /** 2 adrese teslim, 3 gel al. */
     orderType?: 2 | 3;
     /** Gel al: adres, bölge ve kurye yok; müşteri restorandan alır, ödeme kasada alınır. */
     isPickup?: boolean;
+    /** Personel telefonla girdi (müşteri sitesinden gelmedi); oluşturulduğu anda kabul edilmiştir. Eski sunucu: yok. */
+    isPhoneOrder?: boolean;
     customerName: string;
     customerPhone: string;
     address: string;
@@ -334,6 +349,48 @@ export interface DeliveryOrder {
     collectedAmount?: number | null;
     settledAt?: string | null;
     isPhoneBlocked: boolean;
+}
+
+// ── Telefon siparişi (personel girer) ─────────────────────────────────────────────────────────
+
+export interface PhoneOrderZone {
+    id: string;
+    name: string;
+    fee: number;
+    /** Bilgi için: telefon siparişinde en az tutar uygulanmaz. */
+    minOrderAmount: number;
+    estimatedMinutes: number;
+}
+
+export interface PhoneOrderOptions {
+    branchId: string;
+    zones: PhoneOrderZone[];
+    /** Şubede ödeme alınabilir IBAN var. */
+    acceptsIban: boolean;
+    defaultEtaMinutes: number;
+    pickupEtaMinutes: number;
+}
+
+export interface PhoneOrderInput {
+    clientRequestId: string;
+    pickup: boolean;
+    /** Yalnızca adrese teslimde. */
+    zoneId?: string;
+    lines: CartLineInput[];
+    customerName: string;
+    phone: string;
+    address?: string;
+    addressDirections?: string;
+    note?: string;
+    /** Adrese teslimde zorunlu; gel al'da boş (kasada ödenir) ya da IBAN. */
+    paymentMethod?: DoorPaymentMethod | null;
+    estimatedMinutes: number;
+}
+
+export interface PhoneOrderCreated {
+    id: string;
+    number: number;
+    total: number;
 }
 
 /** SignalR "DeliveryOrdersChanged" (kasiyer hub'ı, OnlineOrders grubu). */

@@ -25,7 +25,8 @@ namespace RestaurantBill.WebAPI.Controllers
         /// Returns all categories.
         /// </summary>
         /// <returns>200 OK with category list on success.</returns>
-        [Authorize(Roles = "Owner,Admin,Waiter,Kitchen")]
+        // Kasiyer: telefon siparişinin ürün seçicisi (maliyet bu uçta yok).
+        [Authorize(Roles = "Owner,Admin,Waiter,Kitchen,Cashier")]
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {

@@ -89,6 +89,7 @@ public class GetDeliveryTrackingQueryHandler(IAppDbContext db, ITenantResolver t
             CoverImageUrl = string.IsNullOrWhiteSpace(site.CoverImage) || cdnBaseUrl.Length == 0 ? string.Empty : $"{cdnBaseUrl}/{site.CoverImage}",
             AcceptedAt = order.AcceptedAt,
             Number = order.Number,
+            TrackingCode = TrackingCode.Format(order.TrackingCode),
             Status = order.Status,
             StatusLabel = DeliveryScope.CustomerLabel(order.Status, order.IsPickup),
             StatusDescription = DeliveryScope.CustomerDescription(order),
@@ -119,6 +120,42 @@ public class GetDeliveryTrackingQueryHandler(IAppDbContext db, ITenantResolver t
             BranchName = branch.BranchName,
             RestaurantPhone = branch.Number
         });
+    }
+}
+
+// ── Takip koduyla bulma: müşteri sayfayı kapattıysa SMS/e-postadaki ya da telefonda okunan kodla döner ─────────
+public class FindDeliveryOrderByCodeQuery : IRequest<Result<DeliveryTrackingLookupDto>>
+{
+    public string Code { get; set; } = string.Empty;
+}
+
+public class FindDeliveryOrderByCodeQueryHandler(IAppDbContext db, ITenantResolver tenant, TimeProvider clock)
+    : IRequestHandler<FindDeliveryOrderByCodeQuery, Result<DeliveryTrackingLookupDto>>
+{
+    /// <summary>Kodla yalnızca son günlerin siparişleri bulunur; eski siparişler tahmin denemelerine açık kalmasın.</summary>
+    public const int LookupWindowDays = 30;
+
+    public async Task<Result<DeliveryTrackingLookupDto>> Handle(FindDeliveryOrderByCodeQuery request, CancellationToken cancellationToken)
+    {
+        string code = TrackingCode.Normalize(request.Code);
+        if (code.Length == 0)
+            return Result<DeliveryTrackingLookupDto>.Failure(DeliveryScope.TrackingCodeNotFoundMessage);
+
+        Company? company = await CustomerSiteScope.ResolveCompanyAsync(db, tenant, cancellationToken);
+        if (company is null)
+            return Result<DeliveryTrackingLookupDto>.Failure(DeliveryScope.TrackingCodeNotFoundMessage);
+
+        DateTime since = clock.GetUtcNow().UtcDateTime.AddDays(-LookupWindowDays);
+        // Kod tüm restoranlarda tektir; yine de yalnızca slug'ın restoranının şubelerindeki sipariş döner.
+        DeliveryTrackingLookupDto? found = await db.DeliveryOrders.AsNoTracking()
+            .Where(d => d.TrackingCode == code && !d.IsDeleted && d.CreatedAt >= since)
+            .Where(d => db.Branches.Any(b => b.Id == d.BranchId && b.CompanyId == company.Id && !b.IsDeleted))
+            .Select(d => new DeliveryTrackingLookupDto { Token = d.AccessToken, Number = d.Number, Status = d.Status })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return found is null
+            ? Result<DeliveryTrackingLookupDto>.Failure(DeliveryScope.TrackingCodeNotFoundMessage)
+            : Result<DeliveryTrackingLookupDto>.Success(found);
     }
 }
 

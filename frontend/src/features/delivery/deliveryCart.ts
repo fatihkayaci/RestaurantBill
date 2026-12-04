@@ -216,6 +216,8 @@ export function saveBranchChoice(branchId: string) {
 export interface RecentDeliveryOrder {
     token: string;
     number: number;
+    /** Takip kodu ("K7QM-2XRP"); bu alandan önce kaydedilenlerde yok. */
+    code?: string;
     createdAt: string;
 }
 
@@ -235,7 +237,10 @@ export function loadRecentOrders(): RecentDeliveryOrder[] {
 
 export function rememberOrder(order: RecentDeliveryOrder) {
     try {
-        const next = [order, ...loadRecentOrders().filter(o => o.token !== order.token)].slice(0, MAX_RECENT);
+        const previous = loadRecentOrders();
+        // Takip sayfası her yenilemede yazar: kod yanıtta yoksa eski kayıttaki kod korunur.
+        const code = order.code || previous.find(o => o.token === order.token)?.code;
+        const next = [{ ...order, ...(code ? { code } : {}) }, ...previous.filter(o => o.token !== order.token)].slice(0, MAX_RECENT);
         localStorage.setItem(recentKey(), JSON.stringify(next));
     } catch { /* yok say */ }
 }

@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { isToastTarget } from '@/lib/toastTarget';
 
 interface ModalProps {
     open?: boolean;
@@ -38,7 +39,7 @@ export function Modal({ open = true, onClose, closeOnOverlay = true, dirty = fal
                     <DialogPrimitive.Content
                         asChild
                         aria-describedby={undefined}
-                        onInteractOutside={event => { if (!closeOnOverlay || dirty) event.preventDefault(); }}
+                        onInteractOutside={event => { if (!closeOnOverlay || dirty || isToastTarget(event.target)) event.preventDefault(); }}
                         onEscapeKeyDown={event => { if (dirty) event.preventDefault(); }}
                     >
                         {children}

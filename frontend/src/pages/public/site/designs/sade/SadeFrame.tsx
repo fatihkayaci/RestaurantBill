@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { canReserveOnline, type PublicSite } from '@/features/customerSite/types';
 import { RESERVATION_LOOKUP_PATH } from '@/features/customerSite/reservationCode';
 import { useOnlineOrdering, useOnlineOrderingAvailable } from '@/features/delivery/useOnlineOrderingAvailable';
-import { lastOrderTrackingPath, useSiteCart } from '@/features/delivery/useSiteCart';
+import { orderTrackingLabel, useOrderTrackingLink, useSiteCart } from '@/features/delivery/useSiteCart';
 import { cn } from '@/lib/utils';
 import { RESERVATION_PATH, instagramHandle, sans, serif, siteNav, untilTime } from '../../siteParts';
 import { directionsUrl, telHref, whatsappHref } from '../../siteTheme';
@@ -37,7 +37,7 @@ export function SadeHeader({ site, current, sticky }: DesignHeaderProps) {
     const canReserve = canReserveOnline(site);
     const cart = useSiteCart();
     const canOrder = cart.enabled;
-    const [trackPath] = useState(lastOrderTrackingPath);
+    const trackPath = useOrderTrackingLink();
     const hidden = useHideOnScroll(sticky) && !open;
     const hours = hoursSummary(site);
     const place = placeLine(site);
@@ -57,7 +57,7 @@ export function SadeHeader({ site, current, sticky }: DesignHeaderProps) {
         { key: 'home', to: '/', label: 'Ana sayfa', on: current === 'home' },
         ...nav.map(item => ({ key: item.key, to: item.to, label: item.label, on: current === item.key })),
         ...(canOrder ? [{ key: 'siparis', to: '/siparis', label: 'Paket sipariş', on: current === 'siparis' }] : []),
-        ...(trackPath ? [{ key: 'takip', to: trackPath, label: 'Siparişim', on: false }] : []),
+        ...(trackPath ? [{ key: 'takip', to: trackPath, label: orderTrackingLabel(trackPath), on: false }] : []),
         ...(canReserve ? [{ key: 'sorgula', to: RESERVATION_LOOKUP_PATH, label: 'Rezervasyon sorgula', on: false }] : []),
     ];
 
@@ -83,7 +83,7 @@ export function SadeHeader({ site, current, sticky }: DesignHeaderProps) {
                             {nav.map(item => (
                                 <Link key={item.key} to={item.to} aria-current={current === item.key ? 'page' : undefined} className={navLink(current === item.key)}>{item.label}</Link>
                             ))}
-                            {trackPath && <Link to={trackPath} className={navLink(false)}>Siparişim</Link>}
+                            {trackPath && <Link to={trackPath} className={navLink(false)}>{orderTrackingLabel(trackPath)}</Link>}
                         </div>
                         {canOrder && (
                             <Link to="/siparis" aria-label={`Sepet, ${cart.count} ürün`} aria-current={current === 'siparis' ? 'page' : undefined} {...orderX}
@@ -133,7 +133,7 @@ export function SadeFooter({ site, bottomBar, visit }: DesignFooterProps) {
     const fixedX = editExternal(edit, 'fixed');
     const ordering = useOnlineOrdering();
     const canOrder = useOnlineOrderingAvailable();
-    const [trackPath] = useState(lastOrderTrackingPath);
+    const trackPath = useOrderTrackingLink();
     const name = restaurantName(site);
     const nav = siteNav(site);
     const canReserve = canReserveOnline(site);

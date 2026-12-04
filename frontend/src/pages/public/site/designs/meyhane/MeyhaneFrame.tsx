@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { canReserveOnline } from '@/features/customerSite/types';
 import { RESERVATION_LOOKUP_PATH } from '@/features/customerSite/reservationCode';
 import { useOnlineOrdering, useOnlineOrderingAvailable } from '@/features/delivery/useOnlineOrderingAvailable';
-import { lastOrderTrackingPath, useSiteCart } from '@/features/delivery/useSiteCart';
+import { orderTrackingLabel, useOrderTrackingLink, useSiteCart } from '@/features/delivery/useSiteCart';
 import { cn } from '@/lib/utils';
 import { RESERVATION_PATH, instagramHandle, sans, serif, siteNav, untilTime } from '../../siteParts';
 import { directionsUrl, telHref, whatsappHref } from '../../siteTheme';
@@ -38,7 +38,7 @@ export function MeyhaneHeader({ site, current, sticky }: DesignHeaderProps) {
     const canReserve = canReserveOnline(site);
     const cart = useSiteCart();
     const canOrder = cart.enabled;
-    const [trackPath] = useState(lastOrderTrackingPath);
+    const trackPath = useOrderTrackingLink();
     const hidden = useHideOnScroll(sticky) && !open;
 
     useEffect(() => {
@@ -71,7 +71,7 @@ export function MeyhaneHeader({ site, current, sticky }: DesignHeaderProps) {
                         <span className={cn(serif, 'min-w-0 truncate text-[24px] leading-none sm:text-[28px] lg:text-[32px]')}>{name}</span>
                     </Link>
                     <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-3">
-                        {trackPath && <Link to={trackPath} className={cn(navLink(false), 'hidden xl:inline-flex')}>Siparişim</Link>}
+                        {trackPath && <Link to={trackPath} className={cn(navLink(false), 'hidden xl:inline-flex')}>{orderTrackingLabel(trackPath)}</Link>}
                         {canOrder && (
                             <Link to="/siparis" aria-label={`Sepet, ${cart.count} ürün`} aria-current={current === 'siparis' ? 'page' : undefined} {...orderX}
                                 className={cn('inline-flex h-11 items-center gap-2 rounded-md border border-[var(--site-border-mid)] px-3 text-sm font-bold text-[var(--site-text)] no-underline transition-colors hover:border-[var(--site-accent-text)]', orderX.className)}>
@@ -102,7 +102,7 @@ export function MeyhaneHeader({ site, current, sticky }: DesignHeaderProps) {
                                 </Link>
                             ))}
                             {canOrder && <Link to="/siparis" onClick={close} className={cn(serif, panelLink)}>Paket sipariş</Link>}
-                            {trackPath && <Link to={trackPath} onClick={close} className={cn(serif, panelLink)}>Siparişim</Link>}
+                            {trackPath && <Link to={trackPath} onClick={close} className={cn(serif, panelLink)}>{orderTrackingLabel(trackPath)}</Link>}
                             {canReserve && <Link to={RESERVATION_LOOKUP_PATH} onClick={close} className={cn(serif, panelLink)}>Rezervasyon sorgula</Link>}
                         </div>
                         {canReserve && <Link to={RESERVATION_PATH} onClick={close} className={cn(mhButton.lamp, 'mt-5 w-full')}>Masa ayırt</Link>}
@@ -118,7 +118,7 @@ export function MeyhaneFooter({ site, bottomBar, visit }: DesignFooterProps) {
     const fixedX = editExternal(edit, 'fixed');
     const ordering = useOnlineOrdering();
     const canOrder = useOnlineOrderingAvailable();
-    const [trackPath] = useState(lastOrderTrackingPath);
+    const trackPath = useOrderTrackingLink();
     const name = restaurantName(site);
     const nav = siteNav(site);
     const canReserve = canReserveOnline(site);

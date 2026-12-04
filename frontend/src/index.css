@@ -515,6 +515,9 @@ html.theme-transition *::after {
 
 /* Personel bildirimi (lib/staffAlerts): normal toast'tan büyük, solda kalın renkli şerit. Sonner'ın kendi
    stillerinin önüne geçmek için !important. Renk --alert ile türlere göre değişir. */
+/* Açık panel/pencere (Radix) body'ye pointer-events: none koyar; bildirimler yine tıklanabilsin (kapat, eylem). */
+[data-sonner-toaster] [data-sonner-toast] { pointer-events: auto; }
+
 [data-sonner-toast].staff-alert {
   --alert: var(--rb-gold);
   padding: 16px 18px !important;

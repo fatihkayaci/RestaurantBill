@@ -30,6 +30,8 @@ namespace RestaurantBill.Domain.Entities
         public int Number { get; private set; }
         /// <summary>Takip sayfasının gizli anahtarı (128 bit rastgele).</summary>
         public string AccessToken { get; private set; } = string.Empty;
+        /// <summary>Müşterinin sonradan siparişini bulduğu kısa kod (bkz. <see cref="Shared.TrackingCode"/>); tiresiz saklanır.</summary>
+        public string TrackingCode { get; private set; } = string.Empty;
         /// <summary>İstemcinin ürettiği tekrar gönderim anahtarı; aynı istek iki sipariş açmaz.</summary>
         public Guid ClientRequestId { get; private set; }
         public DeliveryOrderStatus Status { get; private set; } = DeliveryOrderStatus.Received;
@@ -86,6 +88,11 @@ namespace RestaurantBill.Domain.Entities
         public decimal? HandoverCashDifference { get; private set; }
 
         public string ClientIp { get; private set; } = string.Empty;
+        /// <summary>
+        /// Personelin telefonla aldığı sipariş: müşteri sitesinden gelmez, oluşturulduğu anda kabul edilip mutfağa gider
+        /// (bkz. <see cref="MarkPhoneOrder"/>). Panoda ve mutfak biletinde "Telefon" rozetiyle görünür.
+        /// </summary>
+        public bool IsPhoneOrder { get; private set; }
 
         private readonly List<DeliveryOrderLine> _lines = new();
         public IReadOnlyCollection<DeliveryOrderLine> Lines => _lines.AsReadOnly();
@@ -118,6 +125,7 @@ namespace RestaurantBill.Domain.Entities
                 BranchId = branchId,
                 Number = number,
                 AccessToken = Shared.AccessToken.New(),
+                TrackingCode = Shared.TrackingCode.New(),
                 ClientRequestId = clientRequestId,
                 Status = DeliveryOrderStatus.Received,
                 CustomerName = name,
@@ -159,6 +167,7 @@ namespace RestaurantBill.Domain.Entities
                 BranchId = branchId,
                 Number = number,
                 AccessToken = Shared.AccessToken.New(),
+                TrackingCode = Shared.TrackingCode.New(),
                 ClientRequestId = clientRequestId,
                 Status = DeliveryOrderStatus.Received,
                 OrderType = OrderType.Takeaway,
@@ -171,6 +180,13 @@ namespace RestaurantBill.Domain.Entities
             };
             order.RecalculateTotals();
             return order;
+        }
+
+        /// <summary>Telefon siparişi işareti; yalnızca kabul edilmeden önce (oluşturulurken) konur.</summary>
+        public void MarkPhoneOrder()
+        {
+            EnsureStatus("Alınmış sipariş telefon siparişi olarak işaretlenemez.", DeliveryOrderStatus.Received);
+            IsPhoneOrder = true;
         }
 
         /// <summary>Fiyatı sunucu hesaplar (sepet fiyatlandırma); satırlar sipariş alınırken eklenir, sonra değişmez.</summary>

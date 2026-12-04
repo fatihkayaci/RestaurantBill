@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { canReserveOnline, type PublicSite } from '@/features/customerSite/types';
 import { useOnlineOrdering, useOnlineOrderingAvailable } from '@/features/delivery/useOnlineOrderingAvailable';
-import { lastOrderTrackingPath, useSiteCart } from '@/features/delivery/useSiteCart';
+import { orderTrackingLabel, useOrderTrackingLink, useSiteCart } from '@/features/delivery/useSiteCart';
 import { RESERVATION_LOOKUP_PATH } from '@/features/customerSite/reservationCode';
 import { cn } from '@/lib/utils';
 import { RESERVATION_PATH, instagramHandle, siteNav, untilTime, type SitePageKey } from '../siteParts';
@@ -48,7 +48,7 @@ export function EliteHeader({ site, current, overlay, sticky }: { site: PublicSi
     const canReserve = canReserveOnline(site);
     const cart = useSiteCart();
     const canOrder = cart.enabled;
-    const [trackPath] = useState(lastOrderTrackingPath);
+    const trackPath = useOrderTrackingLink();
     // Kapak üstünde saydam başlık yapışıksa: kaydırınca (ya da telefon menüsü açıkken) koyu zemin.
     const scrolled = useScrolled(overlay && sticky);
     const solid = !overlay || scrolled || open;
@@ -86,7 +86,7 @@ export function EliteHeader({ site, current, overlay, sticky }: { site: PublicSi
                 </Link>
                 <div className="flex shrink-0 items-center gap-2 justify-self-end sm:gap-4 lg:gap-[22px]">
                     {trackPath && (
-                        <Link to={trackPath} className="hidden min-h-11 items-center text-xs uppercase tracking-[0.22em] text-[var(--site-on-paper)] no-underline hover:opacity-75 xl:inline-flex">Siparişim</Link>
+                        <Link to={trackPath} className="hidden min-h-11 items-center text-xs uppercase tracking-[0.22em] text-[var(--site-on-paper)] no-underline hover:opacity-75 xl:inline-flex">{orderTrackingLabel(trackPath)}</Link>
                     )}
                     {canOrder && (
                         <Link to="/siparis" aria-label={`Sepet, ${cart.count} ürün`} aria-current={current === 'siparis' ? 'page' : undefined} {...orderX}
@@ -120,7 +120,7 @@ export function EliteHeader({ site, current, overlay, sticky }: { site: PublicSi
                             <Link key={item.key} to={item.to} onClick={close} aria-current={current === item.key ? 'page' : undefined} className={menuLink}>{item.label}</Link>
                         ))}
                         {canOrder && <Link to="/siparis" onClick={close} aria-current={current === 'siparis' ? 'page' : undefined} className={menuLink}>Paket sipariş</Link>}
-                        {trackPath && <Link to={trackPath} onClick={close} className={menuLink}>Siparişim</Link>}
+                        {trackPath && <Link to={trackPath} onClick={close} className={menuLink}>{orderTrackingLabel(trackPath)}</Link>}
                         {canReserve && <Link to={RESERVATION_LOOKUP_PATH} onClick={close} className={menuLink}>Rezervasyon sorgula</Link>}
                         {canReserve && <Link to={RESERVATION_PATH} onClick={close} className={cn(elButton.gold, 'mt-5')}>Rezervasyon</Link>}
                     </div>
@@ -157,7 +157,7 @@ export function EliteFooter({ site, bottomBar, visit }: { site: PublicSite; bott
     const fixedX = editExternal(edit, 'fixed');
     const ordering = useOnlineOrdering();
     const canOrder = useOnlineOrderingAvailable();
-    const [trackPath] = useState(lastOrderTrackingPath);
+    const trackPath = useOrderTrackingLink();
     const name = restaurantName(site);
     const nav = siteNav(site);
     const canReserve = canReserveOnline(site);

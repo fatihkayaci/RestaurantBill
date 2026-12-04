@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { canReserveOnline, type PublicSite } from '@/features/customerSite/types';
 import { RESERVATION_LOOKUP_PATH } from '@/features/customerSite/reservationCode';
 import { useOnlineOrdering, useOnlineOrderingAvailable } from '@/features/delivery/useOnlineOrderingAvailable';
-import { lastOrderTrackingPath, useSiteCart } from '@/features/delivery/useSiteCart';
+import { orderTrackingLabel, useOrderTrackingLink, useSiteCart } from '@/features/delivery/useSiteCart';
 import { cn } from '@/lib/utils';
 import { RESERVATION_PATH, instagramHandle, sans, serif, siteNav, untilTime } from '../../siteParts';
 import { directionsUrl, initials, telHref, whatsappHref } from '../../siteTheme';
@@ -53,7 +53,7 @@ export function RenkliHeader({ site, current, sticky }: DesignHeaderProps) {
     const canReserve = canReserveOnline(site);
     const cart = useSiteCart();
     const canOrder = cart.enabled;
-    const [trackPath] = useState(lastOrderTrackingPath);
+    const trackPath = useOrderTrackingLink();
     const hidden = useHideOnScroll(sticky) && !open;
     const place = [site.district, site.city].filter(Boolean).join(' · ');
 
@@ -74,7 +74,7 @@ export function RenkliHeader({ site, current, sticky }: DesignHeaderProps) {
         ...nav.map(item => ({ key: item.key, label: item.label, to: item.to, on: current === item.key })),
     ];
     if (canOrder) panelItems.push({ key: 'siparis', label: 'Paket sipariş', to: '/siparis', on: current === 'siparis' });
-    if (trackPath) panelItems.push({ key: 'takip', label: 'Siparişim', to: trackPath, on: false });
+    if (trackPath) panelItems.push({ key: 'takip', label: orderTrackingLabel(trackPath), to: trackPath, on: false });
     if (canReserve) panelItems.push({ key: 'sorgula', label: 'Rezervasyon sorgula', to: RESERVATION_LOOKUP_PATH, on: current === 'rezervasyon-sorgula' });
 
     return (
@@ -94,7 +94,7 @@ export function RenkliHeader({ site, current, sticky }: DesignHeaderProps) {
                         {nav.map(item => (
                             <Link key={item.key} to={item.to} aria-current={current === item.key ? 'page' : undefined} className={navLink(current === item.key)}>{item.label}</Link>
                         ))}
-                        {trackPath && <Link to={trackPath} className={navLink(false)}>Siparişim</Link>}
+                        {trackPath && <Link to={trackPath} className={navLink(false)}>{orderTrackingLabel(trackPath)}</Link>}
                     </div>
                     {canOrder && (
                         <Link to="/siparis" aria-label={`Sepet, ${cart.count} ürün`} aria-current={current === 'siparis' ? 'page' : undefined} {...orderX}
@@ -156,7 +156,7 @@ export function RenkliFooter({ site, bottomBar, visit }: DesignFooterProps) {
     const fixedX = editExternal(edit, 'fixed');
     const ordering = useOnlineOrdering();
     const canOrder = useOnlineOrderingAvailable();
-    const [trackPath] = useState(lastOrderTrackingPath);
+    const trackPath = useOrderTrackingLink();
     const name = restaurantName(site);
     const nav = siteNav(site);
     const canReserve = canReserveOnline(site);

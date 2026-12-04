@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, ChevronRight, Minus, Plus } from 'lucide-react';
-import { RbBag, RbClock, RbCourier, RbMapPin, RbPhone, RbPlus, RbReceipt, RbStore, RbWallet } from '@/components/icons';
+import { RbBag, RbClock, RbCourier, RbMapPin, RbPhone, RbPlus, RbStore, RbWallet } from '@/components/icons';
 import { publicService } from '@/features/customerSite/api/publicService';
 import { publicDeliveryService } from '@/features/delivery/api/publicDeliveryService';
 import {
-    addLine, changeQuantity, clearCart, moveLineToEnd, removeOneSetMenu, estimatedSubtotal, itemCount, loadBranchChoice, loadCart, loadOrderSnapshot, loadRecentOrders,
+    addLine, changeQuantity, clearCart, moveLineToEnd, removeOneSetMenu, estimatedSubtotal, itemCount, loadBranchChoice, loadCart, loadOrderSnapshot,
     newClientRequestId, productKey, pruneUnavailable, quantityOf, rememberOrder, saveBranchChoice, saveCart, saveOrderSnapshot,
     selectionNames, setLineNote, setMenuKey, setMenuUnitPrice, type DeliveryCartLine, type OrderSnapshot,
-    type RecentDeliveryOrder,
 } from '@/features/delivery/deliveryCart';
 import type {
     DeliveryQuote, DeliveryZone, OnlineMenuProduct, OnlineOrdering, OnlineSetMenu, SubmittedDeliveryOrder,
@@ -20,6 +19,7 @@ import DeliveryMenu from './delivery/DeliveryMenu';
 import DeliverySetMenuSheet from './delivery/DeliverySetMenuSheet';
 import DeliveryCheckout from './delivery/DeliveryCheckout';
 import Sheet from './delivery/Sheet';
+import OrderTrackingStrip from './delivery/OrderTrackingStrip';
 import { CartTotals, MinimumProgress, ZonePicker } from './delivery/DeliveryOrderParts';
 import { listNames, opensText, pickupEtaText, zoneFacts } from '@/features/delivery/deliveryText';
 import { customerFontsHref, customerRootStyle } from './customerTheme';
@@ -95,7 +95,6 @@ export default function DeliveryOrderPage() {
     const [cartOpen, setCartOpen] = useState(false);
     const [checkoutOpen, setCheckoutOpen] = useState(false);
     const [setMenuOpen, setSetMenuOpen] = useState<OnlineSetMenu | null>(null);
-    const [recent] = useState<RecentDeliveryOrder[]>(() => loadRecentOrders());
 
     // ── Yükleme ──
     // Yalnızca istek sonunda state yazar; yeniden yüklemeden önce ekranı sıfırlamak çağıranın işi (resetForLoad).
@@ -179,7 +178,7 @@ export default function DeliveryOrderPage() {
 
     const onSubmitted = (result: SubmittedDeliveryOrder) => {
         if (!data) return;
-        rememberOrder({ token: result.token, number: result.number, createdAt: new Date().toISOString() });
+        rememberOrder({ token: result.token, number: result.number, code: result.trackingCode, createdAt: new Date().toISOString() });
         saveOrderSnapshot(result.token, data.branchId, lines, zoneId, pickup);
         clearCart(data.branchId);
         setLines([]);
@@ -396,19 +395,9 @@ export default function DeliveryOrderPage() {
                             </p>
                         )}
 
-                        {/* Elit: son siparişler üst menüdeki "Siparişim"de; burada yer kaplamasın. */}
-                        {recent.length > 0 && !cartInPanel && (
-                            <nav aria-label="Son siparişleriniz" className="flex items-center gap-2 overflow-x-auto rounded-2xl bg-[var(--site-raised)] px-3 py-2.5 text-body [scrollbar-width:none]">
-                                <RbReceipt className="h-4 w-4 shrink-0 text-[var(--site-sub)]" aria-hidden="true" />
-                                <span className="shrink-0 font-medium text-[var(--site-sub)]">Siparişleriniz:</span>
-                                {recent.map(o => (
-                                    <Link key={o.token} to={`/siparis/takip/${encodeURIComponent(o.token)}`}
-                                        className="flex h-11 shrink-0 items-center rounded-full border border-[var(--site-border-strong)] bg-[var(--site-card)] px-3 font-semibold text-[var(--site-text)] no-underline hover:border-[var(--site-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">
-                                        #{o.number} takip →
-                                    </Link>
-                                ))}
-                            </nav>
-                        )}
+                        {/* Bitmemiş son sipariş varsa "Son siparişiniz #41 · Takip et", yoksa "Siparişimi takip et" (kodla bulma).
+                            Bu cihazın eski siparişleri o sayfada listelenir. */}
+                        <OrderTrackingStrip />
                     </div>
 
                     {/* Sol alt: menünün kalanı. */}

@@ -4,6 +4,7 @@ import { Dialog as DialogPrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
+import { isToastTarget } from "@/lib/toastTarget"
 
 function Dialog({
   ...props
@@ -68,7 +69,7 @@ function DialogContent({
           className
         )}
         onInteractOutside={event => {
-          if (dirty) event.preventDefault()
+          if (dirty || isToastTarget(event.target)) event.preventDefault()
           onInteractOutside?.(event)
         }}
         onEscapeKeyDown={event => {

@@ -31,6 +31,8 @@ public class UserDto
     public bool CanCancelAndDiscount { get; set; }
     public bool CanTransferAndReserve { get; set; }
     public bool CanLockQr { get; set; }
+    // Telefon siparişi girme: yöneticiler her zaman, kasiyer paket yetkisiyle, garson kendi yetkisiyle; diğerleri hiç.
+    public bool CanTakePhoneOrders { get; set; }
     // Kasiyer yetkileri ve indirim sınırı (100 = sınırsız); diğer rollerde hep açık / 100.
     public bool CanApplyDiscount { get; set; }
     public int MaxDiscountPercent { get; set; }

@@ -192,7 +192,7 @@ export function useOrderSession(): OrderSession {
         branchLoading,
         onSubmitted: result => {
             if (!data) return;
-            rememberOrder({ token: result.token, number: result.number, createdAt: new Date().toISOString() });
+            rememberOrder({ token: result.token, number: result.number, code: result.trackingCode, createdAt: new Date().toISOString() });
             saveOrderSnapshot(result.token, data.branchId, lines, zoneId, isPickup);
             clearCart(data.branchId);
             setLines([]);

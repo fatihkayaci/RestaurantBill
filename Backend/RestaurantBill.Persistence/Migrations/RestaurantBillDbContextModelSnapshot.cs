@@ -680,6 +680,9 @@ namespace RestaurantBill.Persistence.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsPhoneOrder")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Note")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -727,6 +730,11 @@ namespace RestaurantBill.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<string>("TrackingCode")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -743,6 +751,9 @@ namespace RestaurantBill.Persistence.Migrations
                     b.HasIndex("DeliveryZoneId");
 
                     b.HasIndex("OrderId");
+
+                    b.HasIndex("TrackingCode")
+                        .IsUnique();
 
                     b.HasIndex("BranchId", "ClientRequestId")
                         .IsUnique();
@@ -2669,6 +2680,9 @@ namespace RestaurantBill.Persistence.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<bool>("CanTakePayment")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("CanTakePhoneOrders")
                         .HasColumnType("boolean");
 
                     b.Property<bool>("CanTransferAndReserve")

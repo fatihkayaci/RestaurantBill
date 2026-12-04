@@ -80,7 +80,7 @@ public class CourierFlowTests : DeliveryTestBase
     }
 
     private Task<Result> DispatchAsync(DeliveryOrder delivery, ICurrentUserService user)
-        => new DispatchDeliveryOrderCommandHandler(Db, user, CashierNotifications, CourierNotifications, Clock)
+        => new DispatchDeliveryOrderCommandHandler(Db, user, CashierNotifications, CourierNotifications, KitchenNotifications, Clock)
             .Handle(new DispatchDeliveryOrderCommand { Id = delivery.Id }, CancellationToken.None);
 
     private Task<Result> DeliverAsync(DeliveryOrder delivery, ICurrentUserService user, PaymentMethod method)

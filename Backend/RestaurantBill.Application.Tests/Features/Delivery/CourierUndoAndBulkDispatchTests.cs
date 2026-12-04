@@ -52,7 +52,7 @@ public class CourierUndoAndBulkDispatchTests : DeliveryTestBase
     private async Task<DeliveryOrder> DeliveredAsync(User courier, PaymentMethod method = PaymentMethod.Nakit)
     {
         DeliveryOrder delivery = await ReadyForAsync(courier);
-        Result dispatched = await new DispatchDeliveryOrderCommandHandler(Db, As(courier), CashierNotifications, CourierNotifications, Clock)
+        Result dispatched = await new DispatchDeliveryOrderCommandHandler(Db, As(courier), CashierNotifications, CourierNotifications, KitchenNotifications, Clock)
             .Handle(new DispatchDeliveryOrderCommand { Id = delivery.Id }, CancellationToken.None);
         Assert.True(dispatched.IsSuccess, dispatched.Error);
         Result delivered = await new DeliverDeliveryOrderCommandHandler(Db, As(courier), CashierNotifications, CourierNotifications, Clock)
@@ -66,7 +66,7 @@ public class CourierUndoAndBulkDispatchTests : DeliveryTestBase
             .Handle(new UndoDeliverDeliveryOrderCommand { Id = delivery.Id }, CancellationToken.None);
 
     private Task<Result<CourierBulkDispatchResultDto>> DispatchManyAsync(ICurrentUserService user, params DeliveryOrder[] orders)
-        => new DispatchCourierOrdersCommandHandler(Db, user, CashierNotifications, CourierNotifications, Clock)
+        => new DispatchCourierOrdersCommandHandler(Db, user, CashierNotifications, CourierNotifications, KitchenNotifications, Clock)
             .Handle(new DispatchCourierOrdersCommand { Ids = orders.Select(o => o.Id).ToList() }, CancellationToken.None);
 
     // ── Teslimi geri al ─────────────────────────────────────────────────────────────────────────
