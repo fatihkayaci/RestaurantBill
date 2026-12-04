@@ -323,11 +323,6 @@ export default function OnlineOrderingSettingsTab() {
                                             label={<span className="w-12 text-label text-muted-foreground">{draft.requirePhoneVerification ? 'Açık' : 'Kapalı'}</span>} />
                                     </Row>
                                 </Card>
-
-                                <p className="text-label text-muted-foreground">
-                                    Rezervasyon ön siparişinin ayarı:{' '}
-                                    <Link to={settingsPath('rezervasyon')} className="font-semibold text-rb-gold hover:underline">Rezervasyon sekmesi</Link>.
-                                </p>
                             </div>
                         )}
                     </TabsContent>
