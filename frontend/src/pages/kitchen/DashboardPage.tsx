@@ -212,6 +212,13 @@ export default function KitchenDashboardPage() {
 
     const handleToggleItem = (ticket: Ticket, item: OrderItem) =>
         setItemsStatus(ticket, [item], isWaiting(item) ? ItemStatus.Ready : ItemStatus.Pending, 'Ürün güncellenemedi. Tekrar deneyin.');
+    // Menü başlığındaki tik: menünün bekleyen ürünlerinin hepsi hazır; hepsi hazırsa hepsi geri alınır.
+    const handleToggleGroup = (ticket: Ticket, items: OrderItem[]) => {
+        const waiting = items.filter(isWaiting);
+        return waiting.length > 0
+            ? setItemsStatus(ticket, waiting, ItemStatus.Ready, 'Menü güncellenemedi. Tekrar deneyin.')
+            : setItemsStatus(ticket, items, ItemStatus.Pending, 'Menü güncellenemedi. Tekrar deneyin.');
+    };
     const handlePass = (ticket: Ticket) =>
         setItemsStatus(ticket, ticket.items.filter(isWaiting), ItemStatus.Ready, 'Bilet pasaya gönderilemedi. Tekrar deneyin.');
     const handleTaken = (ticket: Ticket) =>
@@ -302,6 +309,7 @@ export default function KitchenDashboardPage() {
                                     now={now}
                                     busy={busyKeys.has(ticket.key)}
                                     onToggleItem={handleToggleItem}
+                                    onToggleGroup={handleToggleGroup}
                                     onPass={handlePass}
                                 />
                             ))}

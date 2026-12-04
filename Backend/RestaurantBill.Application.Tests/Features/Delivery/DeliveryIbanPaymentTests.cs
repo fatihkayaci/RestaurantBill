@@ -242,7 +242,7 @@ public class DeliveryIbanPaymentTests : DeliveryTestBase
         Result assigned = await new AssignCourierCommandHandler(Db, CurrentUser, CashierNotifications, CourierNotifications)
             .Handle(new AssignCourierCommand { Id = delivery.Id, CourierUserId = courier.Id }, CancellationToken.None);
         Assert.True(assigned.IsSuccess, assigned.Error);
-        Result dispatched = await new DispatchDeliveryOrderCommandHandler(Db, CurrentUser, CashierNotifications, CourierNotifications, Clock)
+        Result dispatched = await new DispatchDeliveryOrderCommandHandler(Db, CurrentUser, CashierNotifications, CourierNotifications, KitchenNotifications, Clock)
             .Handle(new DispatchDeliveryOrderCommand { Id = delivery.Id }, CancellationToken.None);
         Assert.True(dispatched.IsSuccess, dispatched.Error);
 

@@ -44,6 +44,35 @@ public static class DeliveryKitchenSync
             await courierNotifications.SendCourierOrdersChangedAsync(advanced.BranchId, courierId, advanced.Id);
     }
 
+    /// <summary>
+    /// Paket sipariş mutfaktan çıktı (yola çıktı ya da gel al müşteriye verildi): pasada bekleyen hazır ürünler servis
+    /// edildi olur, bilet pasadan kalkar. Mutfağın "Alındı"sıyla aynı alan metodu (Order.UpdateItemStatus) kullanılır;
+    /// menü satırı içindeki ürünlerden türer. Hazır olmayan ürünlere dokunulmaz. Kaydetmez; bir şey değiştiyse true —
+    /// kaydettikten sonra mutfağa IKitchenNotificationService.SendOrdersChangedAsync gönderilir.
+    /// Sipariş durumu Served'e geçmez; AdvanceFromKitchen yalnızca Accepted/Preparing'den ilerlettiği için yolda/
+    /// teslim edilmiş paket geri dönmez.
+    /// </summary>
+    public static async Task<bool> ServeReadyKitchenItemsAsync(this IAppDbContext db, DeliveryOrder delivery, CancellationToken cancellationToken)
+    {
+        if (delivery.OrderId is not Guid orderId)
+            return false;
+
+        Order? order = await db.Orders.Include(o => o.OrderItems).FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
+        return order is not null && ServeReadyKitchenItems(order);
+    }
+
+    /// <inheritdoc cref="ServeReadyKitchenItemsAsync"/>
+    public static bool ServeReadyKitchenItems(Order order)
+    {
+        List<Guid> readyIds = order.OrderItems
+            .Where(i => !i.IsSetMenu && i.Status == OrderItemStatus.Ready)
+            .Select(i => i.Id)
+            .ToList();
+        foreach (Guid id in readyIds)
+            order.UpdateItemStatus(id, OrderItemStatus.Served);
+        return readyIds.Count > 0;
+    }
+
     public const string DispatchedAddItemsMessage = "Yola çıkmış paket siparişe ürün eklenemez.";
 
     /// <summary>

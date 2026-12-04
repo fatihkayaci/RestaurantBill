@@ -31,7 +31,8 @@ internal static class DeliveryTransitions
     /// <summary>Basit geçiş: yükle → uygula (DomainException kullanıcı mesajı olur) → denetim kaydı → kaydet → bildir.</summary>
     public static async Task<Result> RunAsync(
         IAppDbContext db, ICurrentUserService currentUser, ICashierNotificationService notifications, Guid id,
-        Func<DeliveryOrder, string?> apply, string action, Func<DeliveryOrder, string, string> describe, CancellationToken cancellationToken)
+        Func<DeliveryOrder, string?> apply, string action, Func<DeliveryOrder, string, string> describe, CancellationToken cancellationToken,
+        Func<DeliveryOrder, Task>? afterApply = null)
     {
         var (order, error) = await LoadAsync(db, currentUser, id, cancellationToken);
         if (order is null)
@@ -42,6 +43,9 @@ internal static class DeliveryTransitions
             string? applyError = apply(order);
             if (applyError is not null)
                 return Result.Failure(applyError);
+            // Geçişle aynı kayıtta yazılacak ek değişiklikler (ör. yola çıkışta mutfak biletinin pasadan kalkması).
+            if (afterApply is not null)
+                await afterApply(order);
         }
         catch (DomainException ex)
         {
@@ -359,13 +363,14 @@ public class DispatchDeliveryOrderCommand : IRequest<Result>
 
 public class DispatchDeliveryOrderCommandHandler(
     IAppDbContext db, ICurrentUserService currentUser, ICashierNotificationService notifications,
-    ICourierNotificationService courierNotifications, TimeProvider clock)
+    ICourierNotificationService courierNotifications, IKitchenNotificationService kitchenNotifications, TimeProvider clock)
     : IRequestHandler<DispatchDeliveryOrderCommand, Result>
 {
     public async Task<Result> Handle(DispatchDeliveryOrderCommand request, CancellationToken cancellationToken)
     {
         Guid branch = Guid.Empty;
         Guid? courierId = null;
+        bool kitchenChanged = false;
         Result result = await DeliveryTransitions.RunAsync(db, currentUser, notifications, request.Id,
             order =>
             {
@@ -378,9 +383,13 @@ public class DispatchDeliveryOrderCommandHandler(
             },
             "DeliveryOrderDispatched",
             (order, actor) => $"{actor} online paket sipariş #{order.Number}'i yola çıkardı.",
-            cancellationToken);
+            cancellationToken,
+            // Kurye aldı: pasadaki bilet "Alındı" basılmış gibi kalkar.
+            async order => kitchenChanged = await db.ServeReadyKitchenItemsAsync(order, cancellationToken));
 
         await CourierOwnership.NotifyAsync(courierNotifications, result, branch, courierId, request.Id);
+        if (result.IsSuccess && kitchenChanged)
+            await kitchenNotifications.SendOrdersChangedAsync(branch);
         return result;
     }
 }

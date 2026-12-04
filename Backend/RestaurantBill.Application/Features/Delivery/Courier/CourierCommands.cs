@@ -69,7 +69,7 @@ public class DispatchCourierOrdersCommandValidator : AbstractValidator<DispatchC
 
 public class DispatchCourierOrdersCommandHandler(
     IAppDbContext db, ICurrentUserService currentUser, ICashierNotificationService notifications,
-    ICourierNotificationService courierNotifications, TimeProvider clock)
+    ICourierNotificationService courierNotifications, IKitchenNotificationService kitchenNotifications, TimeProvider clock)
     : IRequestHandler<DispatchCourierOrdersCommand, Result<CourierBulkDispatchResultDto>>
 {
     public const string NothingReadyMessage = "Yola çıkarılacak hazır sipariş yok.";
@@ -104,6 +104,11 @@ public class DispatchCourierOrdersCommandHandler(
         if (dispatched.Count == 0)
             return Result<CourierBulkDispatchResultDto>.Failure(NothingReadyMessage);
 
+        // Kurye aldı: pasadaki biletler "Alındı" basılmış gibi kalkar.
+        bool kitchenChanged = false;
+        foreach (DeliveryOrder order in dispatched)
+            kitchenChanged |= await db.ServeReadyKitchenItemsAsync(order, cancellationToken);
+
         string actor = await db.ActorNameAsync(currentUser, cancellationToken);
         foreach (DeliveryOrder order in dispatched)
             db.AddAudit(order, actor, "DeliveryOrderDispatched", $"{actor} online paket sipariş #{order.Number}'i yola çıkardı (toplu).");
@@ -112,6 +117,8 @@ public class DispatchCourierOrdersCommandHandler(
         foreach (DeliveryOrder order in dispatched)
             await notifications.SendDeliveryOrdersChangedAsync(order.BranchId, new DeliveryOrdersChangedDto { Id = order.Id, Status = order.Status });
         await courierNotifications.SendCourierOrdersChangedAsync(dispatched[0].BranchId, currentUser.UserId);
+        if (kitchenChanged)
+            await kitchenNotifications.SendOrdersChangedAsync(dispatched[0].BranchId);
 
         return Result<CourierBulkDispatchResultDto>.Success(new CourierBulkDispatchResultDto
         {

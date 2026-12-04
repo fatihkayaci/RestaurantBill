@@ -27,6 +27,8 @@ export interface Ticket {
     prepMinutes: number | null;
     /** Bileti ilk gördüğümüz an (yeni gelen ürünlerde ekrana düştüğü an). */
     seenAt: number;
+    /** Pasa biletinde: aynı siparişin rayda hâlâ hazırlanan ürün adedi (0: masanın hepsi hazır). */
+    pendingCount: number;
 }
 
 export interface TicketTimer {
@@ -59,8 +61,10 @@ export function formatClock(ms: number): string {
 }
 
 // Siparişleri biletlere böler: her sipariş içindeki ürünler eklendikleri tura göre gruplanır.
-// Rayda: en az bir bekleyen ürünü olan biletler (yeniden eskiye: en yeni solda). Pasada: bütün ürünleri hazır olanlar
-// (eskiden yeniye: garsonun en uzun beklettiği tabak solda).
+// Tik konan ürün beklemeden pasaya iner: bir turun bekleyenleri rayda kalır, hazırları pasaya iner.
+// Pasada sipariş (masa) başına tek bilet vardır: bütün turların hazır ürünleri orada birleşir.
+// Menü içeriği bölünmez: menünün bütün ürünleri hazır olana kadar menü rayda kalır (hazırlar üstü çizili).
+// Rayda yeniden eskiye (en yeni solda), pasada eskiden yeniye (garsonun en uzun beklettiği tabak solda).
 export function buildTickets(orders: Order[], seen: Record<string, number>): { rail: Ticket[]; pass: Ticket[] } {
     const rail: Ticket[] = [];
     const pass: Ticket[] = [];
@@ -70,20 +74,39 @@ export function buildTickets(orders: Order[], seen: Record<string, number>): { r
             .filter(isOnKitchenScreen)
             .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
 
+        const make = (list: OrderItem[], ticketKey: string, startedAt: number, pendingCount: number): Ticket => {
+            const prepValues = list.map(i => i.prepMinutes).filter((p): p is number => p != null && p > 0);
+            return {
+                key: ticketKey,
+                order,
+                items: list,
+                startedAt,
+                prepMinutes: prepValues.length > 0 ? Math.max(...prepValues) : null,
+                seenAt: Math.min(...list.map(i => seen[String(i.id)] ?? 0)),
+                pendingCount,
+            };
+        };
+
+        // Pasada masa başına tek bilet: siparişin bütün turlarındaki hazır ürünler birleşir.
+        const orderPassItems: OrderItem[] = [];
+        let orderPassStart = Infinity;
+        let orderWaitingCount = 0;
+
         let current: OrderItem[] = [];
         let roundStart = 0;
         const flush = () => {
             if (current.length === 0) return;
-            const prepValues = current.map(i => i.prepMinutes).filter((p): p is number => p != null && p > 0);
-            const ticket: Ticket = {
-                key: `${order.id}:${current[0].id}`,
-                order,
-                items: current,
-                startedAt: roundStart,
-                prepMinutes: prepValues.length > 0 ? Math.max(...prepValues) : null,
-                seenAt: Math.min(...current.map(i => seen[String(i.id)] ?? 0)),
-            };
-            (current.some(isWaiting) ? rail : pass).push(ticket);
+            // Bekleyen ürünü olan menüler rayda kalır.
+            const openSets = new Set(current.filter(i => i.parentOrderItemId != null && isWaiting(i)).map(i => String(i.parentOrderItemId)));
+            const onRail = (i: OrderItem) => isWaiting(i) || (i.parentOrderItemId != null && openSets.has(String(i.parentOrderItemId)));
+            const railItems = current.filter(onRail);
+            const passItems = current.filter(i => !onRail(i));
+            if (railItems.length > 0) rail.push(make(railItems, `${order.id}:${current[0].id}`, roundStart, 0));
+            if (passItems.length > 0) {
+                orderPassItems.push(...passItems);
+                orderPassStart = Math.min(orderPassStart, roundStart);
+            }
+            orderWaitingCount += railItems.filter(isWaiting).reduce((s, i) => s + i.quantity, 0);
             current = [];
         };
 
@@ -94,6 +117,8 @@ export function buildTickets(orders: Order[], seen: Record<string, number>): { r
             current.push(item);
         }
         flush();
+
+        if (orderPassItems.length > 0) pass.push(make(orderPassItems, `${order.id}:pass`, orderPassStart, orderWaitingCount));
     }
 
     const oldestFirst = (a: Ticket, b: Ticket) => a.startedAt - b.startedAt;

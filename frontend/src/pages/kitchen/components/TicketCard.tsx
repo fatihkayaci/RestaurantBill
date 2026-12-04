@@ -12,12 +12,14 @@ interface TicketCardProps {
     now: number;
     busy: boolean;
     onToggleItem: (ticket: Ticket, item: OrderItem) => void;
+    /** Menü başlığındaki tik: menünün bütün ürünleri birden. */
+    onToggleGroup: (ticket: Ticket, items: OrderItem[]) => void;
     onPass: (ticket: Ticket) => void;
 }
 
 // Raydaki tek bilet: açık "kâğıt" kart (koyu temada da). Üstte masa + geçen süre, hedef süre çubuğu,
 // ürünler (dokunarak tek tek hazır), altta büyük PASAYA.
-export default function TicketCard({ ticket, now, busy, onToggleItem, onPass }: TicketCardProps) {
+export default function TicketCard({ ticket, now, busy, onToggleItem, onToggleGroup, onPass }: TicketCardProps) {
     const { order, items } = ticket;
     const timer = ticketTimer(ticket, now);
     const late = timer?.state === 'late';
@@ -65,6 +67,9 @@ export default function TicketCard({ ticket, now, busy, onToggleItem, onPass }: 
                         {order.orderType === 3 && (
                             <Badge variant="brand" size="lg" className="mr-1.5 align-middle">Gel al</Badge>
                         )}
+                        {order.isPhoneOrder && (
+                            <Badge variant="neutral" size="lg" className="mr-1.5 align-middle">Telefon</Badge>
+                        )}
                         {[order.createdByUserName, itemCountText(items)].filter(Boolean).join(' · ')}
                     </p>
                 </header>
@@ -97,13 +102,24 @@ export default function TicketCard({ ticket, now, busy, onToggleItem, onPass }: 
                     <ul>
                         {groupTicketItems(items).map(group => group.setMenuName === null ? renderItem(group.items[0]) : (
                             <li key={group.key} className="border-b-2 border-dashed border-border py-2 last:border-b-0">
-                                <p className="text-label font-bold text-muted-foreground">
-                                    {group.setMenuName}
-                                    {group.setMenuNote && (
-                                        <span className="ml-2 rounded-md bg-foreground px-1.5 py-0.5 text-rb-gold">{group.setMenuNote}</span>
+                                {/* Set menü başlığı: aşçı uzaktan "bu ürünler bir menünün" diye görsün; ürün adına yakın boy.
+                                    Sağdaki tik menünün bütün ürünlerini birden hazır yapar (hepsi hazırsa geri alır). */}
+                                <div className="flex items-center gap-3 pb-1">
+                                    <p className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-title font-bold leading-tight text-foreground">
+                                        <span className="rounded-md bg-foreground px-1.5 py-0.5 text-label font-bold tracking-wide text-card">MENÜ</span>
+                                        <span className="min-w-0">{group.setMenuName}</span>
+                                        {group.setMenuNote && (
+                                            <span className="rounded-md bg-foreground px-1.5 py-0.5 text-label text-rb-gold">{group.setMenuNote}</span>
+                                        )}
+                                    </p>
+                                    {checkButton(
+                                        !group.items.some(isWaiting),
+                                        () => onToggleGroup(ticket, group.items),
+                                        `${group.setMenuName}: menünün tamamı`,
+                                        'Menünün tamamı hazır',
                                     )}
-                                </p>
-                                <ul className="border-l-2 border-border pl-3">
+                                </div>
+                                <ul className="border-l-4 border-foreground/25 pl-3">
                                     {group.items.map(renderItem)}
                                 </ul>
                             </li>
@@ -149,24 +165,31 @@ export default function TicketCard({ ticket, now, busy, onToggleItem, onPass }: 
                         </span>
                     )}
                 </div>
-                <Button
-                    variant="ghost"
-                    size="icon-touch"
-                    disabled={busy}
-                    onClick={() => onToggleItem(ticket, item)}
-                    aria-pressed={ready}
-                    aria-label={ready ? `${item.productName}: hazır işaretini geri al` : `${item.productName} hazır`}
-                    title={ready ? 'Geri al' : 'Bu ürün hazır'}
-                    className={cn(
-                        'size-12 rounded-full border-2',
-                        ready
-                            ? 'border-(--kitchen-ok) bg-(--kitchen-ok) text-card hover:bg-(--kitchen-ok)/90 hover:text-card dark:hover:bg-(--kitchen-ok)/90'
-                            : 'border-(--kitchen-ok)/50 text-(--kitchen-ok) hover:bg-(--kitchen-ok-soft) hover:text-(--kitchen-ok) dark:hover:bg-(--kitchen-ok-soft)'
-                    )}
-                >
-                    <Check className="size-6" strokeWidth={3} aria-hidden="true" />
-                </Button>
+                {checkButton(ready, () => onToggleItem(ticket, item), item.productName, 'Bu ürün hazır')}
             </li>
+        );
+    }
+
+    // Yeşil yuvarlak tik: ürün satırında ve menü başlığında aynı.
+    function checkButton(ready: boolean, onClick: () => void, name: string, readyTitle: string) {
+        return (
+            <Button
+                variant="ghost"
+                size="icon-touch"
+                disabled={busy}
+                onClick={onClick}
+                aria-pressed={ready}
+                aria-label={ready ? `${name}: hazır işaretini geri al` : `${name} hazır`}
+                title={ready ? 'Geri al' : readyTitle}
+                className={cn(
+                    'size-12 shrink-0 rounded-full border-2',
+                    ready
+                        ? 'border-(--kitchen-ok) bg-(--kitchen-ok) text-card hover:bg-(--kitchen-ok)/90 hover:text-card dark:hover:bg-(--kitchen-ok)/90'
+                        : 'border-(--kitchen-ok)/50 text-(--kitchen-ok) hover:bg-(--kitchen-ok-soft) hover:text-(--kitchen-ok) dark:hover:bg-(--kitchen-ok-soft)'
+                )}
+            >
+                <Check className="size-6" strokeWidth={3} aria-hidden="true" />
+            </Button>
         );
     }
 }

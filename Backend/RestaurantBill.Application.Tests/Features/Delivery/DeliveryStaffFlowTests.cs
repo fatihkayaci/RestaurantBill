@@ -250,7 +250,7 @@ public class DeliveryStaffFlowTests : DeliveryTestBase
         Assert.Equal("PAKET #1 · Moda", payload.TableName);
         Assert.Equal(1, payload.DeliveryNumber);
 
-        var dispatch = new DispatchDeliveryOrderCommandHandler(Db, CurrentUser, CashierNotifications, CourierNotifications, Clock);
+        var dispatch = new DispatchDeliveryOrderCommandHandler(Db, CurrentUser, CashierNotifications, CourierNotifications, KitchenNotifications, Clock);
         Assert.True((await dispatch.Handle(new DispatchDeliveryOrderCommand { Id = delivery.Id }, CancellationToken.None)).IsFailure);
         Assert.True((await AssignAsync(delivery, courier.Id)).IsSuccess);
         Result dispatched = await dispatch.Handle(new DispatchDeliveryOrderCommand { Id = delivery.Id }, CancellationToken.None);
