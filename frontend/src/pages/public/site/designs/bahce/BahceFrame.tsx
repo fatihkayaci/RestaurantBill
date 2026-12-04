@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { canReserveOnline } from '@/features/customerSite/types';
 import { RESERVATION_LOOKUP_PATH } from '@/features/customerSite/reservationCode';
 import { useOnlineOrdering, useOnlineOrderingAvailable } from '@/features/delivery/useOnlineOrderingAvailable';
-import { lastOrderTrackingPath, useSiteCart } from '@/features/delivery/useSiteCart';
+import { orderTrackingLabel, useOrderTrackingLink, useSiteCart } from '@/features/delivery/useSiteCart';
 import { cn } from '@/lib/utils';
 import { RESERVATION_PATH, instagramHandle, sans, serif, siteNav, untilTime } from '../../siteParts';
 import { directionsUrl, telHref, whatsappHref } from '../../siteTheme';
@@ -40,7 +40,7 @@ export function BahceHeader({ site, current, sticky }: DesignHeaderProps) {
     const canReserve = canReserveOnline(site);
     const cart = useSiteCart();
     const canOrder = cart.enabled;
-    const [trackPath] = useState(lastOrderTrackingPath);
+    const trackPath = useOrderTrackingLink();
     const hidden = useHideOnScroll(sticky) && !open;
 
     useEffect(() => {
@@ -72,7 +72,7 @@ export function BahceHeader({ site, current, sticky }: DesignHeaderProps) {
                         {nav.map(item => (
                             <Link key={item.key} to={item.to} aria-current={current === item.key ? 'page' : undefined} className={navLink(current === item.key)}>{item.label}</Link>
                         ))}
-                        {trackPath && <Link to={trackPath} className={navLink(false)}>Siparişim</Link>}
+                        {trackPath && <Link to={trackPath} className={navLink(false)}>{orderTrackingLabel(trackPath)}</Link>}
                     </div>
                     <div className="ml-auto flex shrink-0 items-center gap-2 lg:ml-2">
                         {canOrder && (
@@ -106,7 +106,7 @@ export function BahceHeader({ site, current, sticky }: DesignHeaderProps) {
                                 </Link>
                             ))}
                             {canOrder && <Link to="/siparis" onClick={close} className={cn(serif, panelLink)}>Paket sipariş</Link>}
-                            {trackPath && <Link to={trackPath} onClick={close} className={cn(serif, panelLink)}>Siparişim</Link>}
+                            {trackPath && <Link to={trackPath} onClick={close} className={cn(serif, panelLink)}>{orderTrackingLabel(trackPath)}</Link>}
                             {canReserve && <Link to={RESERVATION_LOOKUP_PATH} onClick={close} className={cn(serif, panelLink)}>Rezervasyon sorgula</Link>}
                         </div>
                         {canReserve && <Link to={RESERVATION_PATH} onClick={close} className={cn(bhButton.accent, 'mt-4 w-full')}>Masa ayırt</Link>}
@@ -136,7 +136,7 @@ export function BahceFooter({ site, bottomBar, visit }: DesignFooterProps) {
     const fixedX = editExternal(edit, 'fixed');
     const ordering = useOnlineOrdering();
     const canOrder = useOnlineOrderingAvailable();
-    const [trackPath] = useState(lastOrderTrackingPath);
+    const trackPath = useOrderTrackingLink();
     const name = restaurantName(site);
     const nav = siteNav(site);
     const canReserve = canReserveOnline(site);

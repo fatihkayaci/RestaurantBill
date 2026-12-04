@@ -6,6 +6,7 @@ import {
     moveLineToEnd, productKey, pruneUnavailable, removeOneSetMenu, saveBranchChoice, saveCart, selectionNames, setMenuKey, setMenuUnitPrice, type DeliveryCartLine,
 } from './deliveryCart';
 import { isFinalStatus } from './deliveryStatus';
+import { ORDER_LOOKUP_PATH, trackingPath } from './trackingCode';
 import type { DeliveryTracking, OnlineMenuProduct, OnlineOrdering, OnlineSetMenu } from './types';
 import { isOnlineOrderingAvailable, useOnlineOrdering } from './useOnlineOrderingAvailable';
 
@@ -144,7 +145,8 @@ export function useSiteCart(): SiteCart {
 
 // ── Bu cihazın son paket siparişi ────────────────────────────────────────────────────────────
 
-const ACTIVE_WINDOW_MS = 24 * 60 * 60 * 1000;
+// Son sipariş şeridi en fazla 2 gün gösterilir (ileri tarihli/unutulmuş açık siparişler sonsuza dek kalmasın).
+const ACTIVE_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
 
 export interface ActiveDeliveryOrder {
     token: string;
@@ -152,7 +154,7 @@ export interface ActiveDeliveryOrder {
     tracking: DeliveryTracking;
 }
 
-/** Bu cihazdan son 24 saatte verilmiş ve henüz bitmemiş (teslim, ret, iptal değil) paket sipariş; yoksa null. */
+/** Bu cihazdan son 2 günde verilmiş ve henüz bitmemiş (teslim, ret, iptal değil) paket sipariş; yoksa null. */
 export function useActiveDeliveryOrder(enabled: boolean): ActiveDeliveryOrder | null {
     const [active, setActive] = useState<ActiveDeliveryOrder | null>(null);
     useEffect(() => {
@@ -170,8 +172,24 @@ export function useActiveDeliveryOrder(enabled: boolean): ActiveDeliveryOrder | 
     return active;
 }
 
-/** Başlıktaki "Siparişim" bağlantısı: bu cihazdan verilen son siparişin takip sayfası (yoksa null). */
+/** Bu cihazdan verilen son siparişin takip sayfası (yoksa null). */
 export function lastOrderTrackingPath(): string | null {
     const recent = loadRecentOrders()[0];
-    return recent ? `/siparis/takip/${encodeURIComponent(recent.token)}` : null;
+    return recent ? trackingPath(recent.token) : null;
+}
+
+/**
+ * Başlıktaki ve alt bilgideki sipariş takibi: bu cihazın son siparişi varsa onun takip sayfası, yoksa restoran online
+ * sipariş alıyorsa takip koduyla bulma sayfası (/siparis/takip); ikisi de yoksa null (bağlantı çizilmez).
+ */
+export function useOrderTrackingLink(): string | null {
+    const [last] = useState(lastOrderTrackingPath);
+    const ordering = useOnlineOrdering();
+    if (last) return last;
+    return isOnlineOrderingAvailable(ordering) ? ORDER_LOOKUP_PATH : null;
+}
+
+/** Başlıktaki takip bağlantısının adı: son sipariş varsa "Siparişim", yoksa (kodla bulma sayfası) "Sipariş takip". */
+export function orderTrackingLabel(path: string): string {
+    return path === ORDER_LOOKUP_PATH ? 'Sipariş takip' : 'Siparişim';
 }

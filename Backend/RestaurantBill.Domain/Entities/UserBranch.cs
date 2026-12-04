@@ -31,6 +31,9 @@ namespace RestaurantBill.Domain.Entities
         public bool CanTransferAndReserve { get; private set; }
         // Masada QR'dan siparişi kilitleyip açabilir ("QR siparişini kilitleme"). Yeni ve mevcut garsonlarda kapalı.
         public bool CanLockQr { get; private set; }
+        // Telefonla gelen paket/gel al siparişini girip mutfağa gönderebilir ("Telefonla paket sipariş"). Yeni ve mevcut
+        // garsonlarda kapalı; garson paket panosunu yine göremez, yalnızca siparişi girer.
+        public bool CanTakePhoneOrders { get; private set; }
         // Kasiyer yetkileri; diğer rollerde yok sayılır. Kasiyer bugüne kadar bunların hepsini yapabiliyordu,
         // varsayılan bu yüzden açık ve indirim sınırı %100 (sınırsız).
         public bool CanApplyDiscount { get; private set; } = true;
@@ -114,6 +117,11 @@ namespace RestaurantBill.Domain.Entities
             CanTakePayment = canTakePayment;
             CanCancelAndDiscount = canCancelAndDiscount;
             CanTransferAndReserve = canTransferAndReserve;
+        }
+
+        public void SetPhoneOrderPermission(bool canTakePhoneOrders)
+        {
+            CanTakePhoneOrders = canTakePhoneOrders;
         }
 
         public void SetCashierPermissions(bool canApplyDiscount, int maxDiscountPercent, bool canTransferTables, bool canViewDelivery)

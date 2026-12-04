@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { canReserveOnline } from '@/features/customerSite/types';
 import { RESERVATION_LOOKUP_PATH } from '@/features/customerSite/reservationCode';
 import { useOnlineOrdering, useOnlineOrderingAvailable } from '@/features/delivery/useOnlineOrderingAvailable';
-import { lastOrderTrackingPath, useSiteCart } from '@/features/delivery/useSiteCart';
+import { orderTrackingLabel, useOrderTrackingLink, useSiteCart } from '@/features/delivery/useSiteCart';
 import { cn } from '@/lib/utils';
 import { RESERVATION_PATH, instagramHandle, sans, serif, siteNav, untilTime } from '../../siteParts';
 import { directionsUrl, telHref, whatsappHref } from '../../siteTheme';
@@ -46,7 +46,7 @@ export function EsnafHeader({ site, current, sticky }: DesignHeaderProps) {
     const canReserve = canReserveOnline(site);
     const cart = useSiteCart();
     const canOrder = cart.enabled;
-    const [trackPath] = useState(lastOrderTrackingPath);
+    const trackPath = useOrderTrackingLink();
     const hidden = useHideOnScroll(sticky) && !open;
     const place = [site.district, site.city].filter(Boolean).join(' / ');
 
@@ -104,7 +104,7 @@ export function EsnafHeader({ site, current, sticky }: DesignHeaderProps) {
                         {nav.map(item => (
                             <Link key={item.key} to={item.to} aria-current={current === item.key ? 'page' : undefined} className={navLink(current === item.key)}>{item.label}</Link>
                         ))}
-                        {trackPath && <Link to={trackPath} className={navLink(false)}>Siparişim</Link>}
+                        {trackPath && <Link to={trackPath} className={navLink(false)}>{orderTrackingLabel(trackPath)}</Link>}
                     </nav>
                     <OpenLine site={site} className="shrink-0 text-sm" />
                     {canReserve && (
@@ -124,7 +124,7 @@ export function EsnafHeader({ site, current, sticky }: DesignHeaderProps) {
                             </Link>
                         ))}
                         {canOrder && <Link to="/siparis" onClick={close} className={panelLink}>Paket sipariş</Link>}
-                        {trackPath && <Link to={trackPath} onClick={close} className={panelLink}>Siparişim</Link>}
+                        {trackPath && <Link to={trackPath} onClick={close} className={panelLink}>{orderTrackingLabel(trackPath)}</Link>}
                         {canReserve && <Link to={RESERVATION_LOOKUP_PATH} onClick={close} className={panelLink}>Rezervasyon sorgula</Link>}
                         <OpenLine site={site} className="mt-5 text-[15px]" />
                         <div className="mt-4 flex flex-col gap-3">
@@ -143,7 +143,7 @@ export function EsnafFooter({ site, bottomBar, visit }: DesignFooterProps) {
     const fixedX = editExternal(edit, 'fixed');
     const ordering = useOnlineOrdering();
     const canOrder = useOnlineOrderingAvailable();
-    const [trackPath] = useState(lastOrderTrackingPath);
+    const trackPath = useOrderTrackingLink();
     const name = restaurantName(site);
     const nav = siteNav(site);
     const canReserve = canReserveOnline(site);

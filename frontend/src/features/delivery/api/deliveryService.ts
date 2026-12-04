@@ -2,6 +2,7 @@ import { api } from '@/lib/axiosInstance';
 import type { CourierCashSummary } from '@/features/courier/types';
 import type {
     BlockedPhone, DeliveryOrder, DeliveryZone, DoorPaymentMethod, DeliveryZoneInput, OnlineOrderSettings, OnlineOrderSettingsInput,
+    PhoneOrderCreated, PhoneOrderInput, PhoneOrderOptions,
 } from '../types';
 
 export interface OnlineOrderingStatus {
@@ -35,12 +36,9 @@ export const deliveryService = {
     assignCourier: async (id: string, courierUserId: string | null) => {
         await api.post(`/delivery-orders/${id}/assign-courier`, { courierUserId });
     },
-    /**
-     * Mutfak "Hazır": paket siparişin mutfak siparişi (orderId) Hazır'a alınır; teslim durumu sunucuda kendiliğinden
-     * Hazır olur (DeliveryKitchenSync). Uç yalnız Owner/Admin/Mutfak/Garson'a açık; kasiyerde çağrılmaz.
-     */
-    markReady: async (orderId: string) => {
-        await api.post(`/order/${orderId}/status`, { status: 4 });
+    /** "Kurye aldı · Yola çıkar": hazır ve kuryesi atanmış siparişi personel yola çıkarır (kuryenin "Yola çıktım"ı ile aynı). */
+    dispatch: async (id: string) => {
+        await api.post(`/delivery-orders/${id}/dispatch`);
     },
     /** Yoldaki siparişi personel teslim edildi sayar; tahsilat yöntemi kaydedilir (kurye ekranındaki teslimle aynı). */
     deliver: async (id: string, method: DoorPaymentMethod) => {
@@ -64,6 +62,24 @@ export const deliveryService = {
     },
     setPaused: async (paused: boolean) => {
         const response = await api.post<OnlineOrderingStatus>('/online-ordering/pause', { paused });
+        return response.data;
+    },
+};
+
+// Telefon siparişi: yönetici, paket yetkili kasiyer ve "Telefonla paket sipariş" yetkili garson. Sipariş onaylanmış
+// olarak mutfağa gider; fiyatlar sunucuda hesaplanır.
+export const phoneOrderService = {
+    getOptions: async () => {
+        const response = await api.get<PhoneOrderOptions>('/delivery-orders/phone/options');
+        return response.data;
+    },
+    /** Numara engelli listede mi (uyarı; sipariş yine girilebilir). */
+    checkPhone: async (phone: string) => {
+        const response = await api.get<{ isBlocked: boolean; blockReason: string }>('/delivery-orders/phone/check', { params: { phone } });
+        return response.data;
+    },
+    create: async (input: PhoneOrderInput) => {
+        const response = await api.post<PhoneOrderCreated>('/delivery-orders/phone', input);
         return response.data;
     },
 };

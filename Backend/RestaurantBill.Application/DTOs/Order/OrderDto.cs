@@ -13,6 +13,8 @@ public class OrderDto
     public int? DeliveryNumber { get; set; }
     /// <summary>Paket siparişin teslimat bölgesi (mahalle); masa siparişinde null.</summary>
     public string? ZoneName { get; set; }
+    /// <summary>Paket sipariş personelce telefonla girildi; masa siparişinde false.</summary>
+    public bool IsPhoneOrder { get; set; }
     public string Note { get; set; } = string.Empty;
     public decimal TotalPrice { get; set; }
     /// <summary>Tutar girerek (ürün seçmeden) alınmış, henüz kapanmamış ödemelerin toplamı.</summary>

@@ -43,6 +43,8 @@ export interface Order {
     deliveryNumber?: number | null;
     /** Paket siparişin teslimat bölgesi; masa siparişinde null. */
     zoneName?: string | null;
+    /** Paket sipariş personelce telefonla girildi; eski sunucu: yok. */
+    isPhoneOrder?: boolean;
     note: string;
     totalPrice: number;
     /** Tutar girerek (ürün seçmeden) alınmış ödemeler; ürünler masada kalır. */

@@ -4,7 +4,7 @@ import { canReserveOnline, type PublicSite } from '@/features/customerSite/types
 import { formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useOnlineOrdering, useOnlineOrderingAvailable } from '@/features/delivery/useOnlineOrderingAvailable';
-import { lastOrderTrackingPath, useSiteCart } from '@/features/delivery/useSiteCart';
+import { orderTrackingLabel, useOrderTrackingLink, useSiteCart } from '@/features/delivery/useSiteCart';
 import { RESERVATION_LOOKUP_PATH } from '@/features/customerSite/reservationCode';
 import { StockImageLabel } from '../components/StockImageLabel';
 import { SiteShell } from './SiteChrome';
@@ -68,7 +68,7 @@ const focusFooter = 'focus-visible:outline-2 focus-visible:outline-offset-2 focu
 /**
  * Sitenin başlığı. Sade tasarımda (Tema 2 · kutulu) krem sayfanın üstünde beyaz yuvarlak kutu: solda ad ve küçük konum
  * satırı, ortada krem hap grubunda sayfalar (açık sayfa beyaz hap), krem Sepet. Renkli tasarımda ("Renkli" üst menü) kum zeminde; solda kapak renginde yuvarlak içinde alev ve ad + konum,
- * ortada krem hap grubunda sayfalar (açık sayfa koyu hap), sağda "Siparişim" (bu cihazdan sipariş verildiyse), koyu
+ * ortada krem hap grubunda sayfalar (açık sayfa koyu hap), sağda "Siparişim" (bu cihazdan sipariş verildiyse; yoksa online sipariş açıkken "Sipariş takip"), koyu
  * "Sepet" (online sipariş açıkken; hardal adet rozeti) ve "Masa ayırt". Dar ekranda ad + Sepet + menü düğmesi. Üstte
  * yapışık kalır (kaydırınca arkası buzlanır); `sticky={false}` ise (akış sayfaları) sayfayla kayar.
  */
@@ -93,7 +93,7 @@ function ClassicHeader({ site, current, sticky }: { site: PublicSite; current: S
     const canReserve = canReserveOnline(site);
     const cart = useSiteCart();
     const canOrder = cart.enabled;
-    const [trackPath] = useState(lastOrderTrackingPath);
+    const trackPath = useOrderTrackingLink();
     const place = placeLine(site);
     // Site verisinden (SiteShell dışındaki akış sayfalarında da doğru tasarım).
     const sade = resolveDesign(site.site.design) === 'sade';
@@ -155,7 +155,7 @@ function ClassicHeader({ site, current, sticky }: { site: PublicSite; current: S
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                         {trackPath && (
-                            <Link to={trackPath} className={cn(creamPill, 'hidden md:inline-flex')}><TruckIcon />Siparişim</Link>
+                            <Link to={trackPath} className={cn(creamPill, 'hidden md:inline-flex')}><TruckIcon />{orderTrackingLabel(trackPath)}</Link>
                         )}
                         {canOrder && (
                             <Link to="/siparis" aria-label={`Sepet, ${cart.count} ürün`} aria-current={current === 'siparis' ? 'page' : undefined} {...orderX}
@@ -188,7 +188,7 @@ function ClassicHeader({ site, current, sticky }: { site: PublicSite; current: S
                                 <Link key={item.key} to={item.to} onClick={close} aria-current={current === item.key ? 'page' : undefined} className={menuLink}>{item.label}</Link>
                             ))}
                             {canOrder && <Link to="/siparis" onClick={close} aria-current={current === 'siparis' ? 'page' : undefined} className={menuLink}>Paket sipariş</Link>}
-                            {trackPath && <Link to={trackPath} onClick={close} className={menuLink}>Siparişim</Link>}
+                            {trackPath && <Link to={trackPath} onClick={close} className={menuLink}>{orderTrackingLabel(trackPath)}</Link>}
                             {canReserve && (
                                 <Link to={RESERVATION_LOOKUP_PATH} onClick={close} aria-current={current === 'rezervasyon-sorgula' ? 'page' : undefined} className={menuLink}>Rezervasyon sorgula</Link>
                             )}
@@ -376,7 +376,7 @@ function ClassicFooter({ site, bottomBar, visit }: { site: PublicSite; bottomBar
     const fixedX = editExternal(edit, 'fixed');
     const ordering = useOnlineOrdering();
     const canOrder = useOnlineOrderingAvailable();
-    const [trackPath] = useState(lastOrderTrackingPath);
+    const trackPath = useOrderTrackingLink();
     const name = restaurantName(site);
     const nav = siteNav(site);
     const canReserve = canReserveOnline(site);

@@ -80,6 +80,8 @@ namespace RestaurantBill.Application.DTOs.Delivery
     {
         public string Token { get; set; } = string.Empty;
         public int Number { get; set; }
+        /// <summary>"K7QM-2XRP": müşteri siparişini sonradan bu kodla bulur.</summary>
+        public string TrackingCode { get; set; } = string.Empty;
         public bool PriceChanged { get; set; }
         public DeliveryQuoteDto? Quote { get; set; }
     }
@@ -227,6 +229,8 @@ namespace RestaurantBill.Application.DTOs.Delivery
     public class DeliveryTrackingDto
     {
         public int Number { get; set; }
+        /// <summary>"K7QM-2XRP": müşteri siparişini sonradan bu kodla bulur.</summary>
+        public string TrackingCode { get; set; } = string.Empty;
         public DeliveryOrderStatus Status { get; set; }
         public string StatusLabel { get; set; } = string.Empty;
         public string StatusDescription { get; set; } = string.Empty;
@@ -307,6 +311,14 @@ namespace RestaurantBill.Application.DTOs.Delivery
         public int ExpiresInSeconds { get; set; }
     }
 
+    /// <summary>Takip koduyla bulunan sipariş: istemci takip sayfasını Token ile açar.</summary>
+    public class DeliveryTrackingLookupDto
+    {
+        public string Token { get; set; } = string.Empty;
+        public int Number { get; set; }
+        public DeliveryOrderStatus Status { get; set; }
+    }
+
     // ── Personel ────────────────────────────────────────────────────────────────────────────────────
 
     public class DeliveryOrderDto
@@ -314,11 +326,15 @@ namespace RestaurantBill.Application.DTOs.Delivery
         public Guid Id { get; set; }
         public Guid BranchId { get; set; }
         public int Number { get; set; }
+        /// <summary>"K7QM-2XRP": personel telefondaki müşteriye okur.</summary>
+        public string TrackingCode { get; set; } = string.Empty;
         public DeliveryOrderStatus Status { get; set; }
         public string StatusLabel { get; set; } = string.Empty;
         /// <summary>Delivery: adrese teslim; Takeaway: gel al (adres, bölge, kurye yok).</summary>
         public OrderType OrderType { get; set; } = OrderType.Delivery;
         public bool IsPickup { get; set; }
+        /// <summary>Personel telefonla girdi (müşteri sitesinden gelmedi); oluşturulduğu anda kabul edilmiştir.</summary>
+        public bool IsPhoneOrder { get; set; }
         public string CustomerName { get; set; } = string.Empty;
         public string CustomerPhone { get; set; } = string.Empty;
         public string Address { get; set; } = string.Empty;
@@ -455,5 +471,40 @@ namespace RestaurantBill.Application.DTOs.Delivery
         /// <summary>Engel panodaki bir siparişten konduysa o siparişin Id'si ve numarası.</summary>
         public Guid? SourceDeliveryOrderId { get; set; }
         public int? SourceDeliveryOrderNumber { get; set; }
+    }
+
+    // ── Telefon siparişi (personel girer) ───────────────────────────────────────────────────────────
+
+    public class PhoneOrderOptionsDto
+    {
+        public Guid BranchId { get; set; }
+        public List<PhoneOrderZoneDto> Zones { get; set; } = [];
+        /// <summary>Şubede ödeme alınabilir IBAN var: "IBAN" seçeneği gösterilir.</summary>
+        public bool AcceptsIban { get; set; }
+        public int DefaultEtaMinutes { get; set; }
+        public int PickupEtaMinutes { get; set; }
+    }
+
+    public class PhoneOrderZoneDto
+    {
+        public Guid Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public decimal Fee { get; set; }
+        /// <summary>Bilgi için: telefon siparişinde en az tutar uygulanmaz.</summary>
+        public decimal MinOrderAmount { get; set; }
+        public int EstimatedMinutes { get; set; }
+    }
+
+    public class PhoneOrderPhoneCheckDto
+    {
+        public bool IsBlocked { get; set; }
+        public string BlockReason { get; set; } = string.Empty;
+    }
+
+    public class PhoneOrderCreatedDto
+    {
+        public Guid Id { get; set; }
+        public int Number { get; set; }
+        public decimal Total { get; set; }
     }
 }

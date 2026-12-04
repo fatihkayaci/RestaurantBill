@@ -6,12 +6,14 @@ import { isAxiosError } from 'axios';
 import { publicDeliveryService } from '@/features/delivery/api/publicDeliveryService';
 import { forgetOrder, rememberOrder } from '@/features/delivery/deliveryCart';
 import { isFinalStatus, trackingStepIndex, trackingSteps } from '@/features/delivery/deliveryStatus';
+import { ORDER_LOOKUP_PATH } from '@/features/delivery/trackingCode';
 import { DeliveryStatus, DoorPayment, type DeliveryTracking } from '@/features/delivery/types';
 import { getApiErrorMessage } from '@/lib/apiError';
 import { formatPrice, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { customerFontsHref, customerRootStyle } from './customerTheme';
 import DeliveryIbanCard from './delivery/DeliveryIbanCard';
+import TrackingCodeCard from './delivery/TrackingCodeCard';
 import { ImageSlot } from './site/SiteChrome';
 import { FlowSiteHeader, SiteFooter } from './site/SiteFrame';
 import { serif } from './site/siteParts';
@@ -77,7 +79,7 @@ export default function DeliveryTrackingPage() {
             .then(data => {
                 setOrder(data);
                 setError(null);
-                rememberOrder({ token, number: data.number, createdAt: data.createdAt });
+                rememberOrder({ token, number: data.number, code: data.trackingCode, createdAt: data.createdAt });
             })
             .catch(err => {
                 if (isAxiosError(err) && err.response?.status === 400) {
@@ -174,6 +176,7 @@ export default function DeliveryTrackingPage() {
                     <div className="mt-10 text-center">
                         <h1 className={cn(serif, 'm-0 text-hero font-extrabold leading-none')}>{notFound ? <>Sipariş <em className="font-semibold italic text-[var(--site-terracotta-text)]">bulunamadı.</em></> : <>Durum <em className="font-semibold italic text-[var(--site-terracotta-text)]">alınamadı.</em></>}</h1>
                         <p className="mt-3 text-body text-[var(--site-sub)]">{error}</p>
+                        {notFound && <Link to={ORDER_LOOKUP_PATH} className="mt-6 inline-flex h-12 items-center rounded-full bg-[var(--site-paper)] px-6 font-extrabold text-[var(--site-on-paper)] no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">Takip koduyla bul</Link>}
                         {!notFound && <button type="button" onClick={load} className="mt-6 h-12 rounded-full bg-[var(--site-paper)] px-6 font-extrabold text-[var(--site-on-paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--site-bg)]">Tekrar dene</button>}
                     </div>
                 ) : (
@@ -308,6 +311,8 @@ export default function DeliveryTrackingPage() {
                         </div>
                     )}
                 </section>
+
+                {order.trackingCode && <TrackingCodeCard code={order.trackingCode} />}
 
                 {ibanPayment && (
                     <section aria-labelledby="takip-iban" className="flex flex-col gap-4 rounded-[24px] bg-[var(--site-card)] p-5 sm:p-8 md:flex-row md:items-start md:gap-10 md:rounded-[36px] md:p-11">

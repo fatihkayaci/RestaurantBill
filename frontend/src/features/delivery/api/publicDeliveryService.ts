@@ -1,6 +1,6 @@
 import { publicApi } from '@/features/customerSite/api/publicService';
 import type {
-    CartLineInput, DeliveryQuote, DeliveryTracking, OnlineOrdering, PhoneVerificationSent, PhoneVerified,
+    CartLineInput, DeliveryQuote, DeliveryTracking, DeliveryTrackingLookup, OnlineOrdering, PhoneVerificationSent, PhoneVerified,
     SubmitDeliveryOrderInput, SubmittedDeliveryOrder,
 } from '../types';
 
@@ -22,6 +22,11 @@ export const publicDeliveryService = {
     },
     getTracking: async (token: string) => {
         const response = await publicApi.get<DeliveryTracking>(`/delivery-orders/${encodeURIComponent(token)}`);
+        return response.data;
+    },
+    /** Takip koduyla sipariş bulma; bulunamazsa 404 { error }, çok denemede 429. */
+    findByCode: async (code: string) => {
+        const response = await publicApi.get<DeliveryTrackingLookup>(`/delivery-orders/track/${encodeURIComponent(code)}`);
         return response.data;
     },
     cancel: async (token: string) => {

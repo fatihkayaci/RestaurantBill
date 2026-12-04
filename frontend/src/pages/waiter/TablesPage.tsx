@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { RbCalendar, RbQrCode, RbTable, RbUser } from '@/components/icons';
+import { RbCalendar, RbPhone, RbQrCode, RbTable, RbUser } from '@/components/icons';
+import { Button } from '@/components/ui/button';
+import PhoneOrderSheet from '@/features/delivery/components/PhoneOrderSheet';
 import { tableService } from '@/features/tables/api/tableService';
 import type { Table } from '@/features/tables/types';
 import type { ItemsReadyEvent } from '@/features/orders/types';
@@ -78,6 +80,8 @@ export default function WaiterTablesPage() {
     const [readyAt, setReadyAt] = useState<Map<string, number>>(() => new Map());
     // QR'dan garson çağıran / hesap isteyen masalar: tableId → tür ve an.
     const [tableAlerts, setTableAlerts] = useState<Map<string, { kind: TableAlertKind; at: number }>>(() => new Map());
+    // "Telefon siparişi" penceresi (yalnızca yetkili garson).
+    const [phoneOrderOpen, setPhoneOrderOpen] = useState(false);
 
     const loadTables = useCallback(() => {
         tableService.getTables()
@@ -311,6 +315,15 @@ export default function WaiterTablesPage() {
     );
 
     // Özet kutuları nötr kart; yalnız gecikme varken kırmızı uyarı tonu.
+    // Telefonla gelen paket/gel al siparişi: yetkili garsonda masalar ekranının üstünde. Paket panosunu göremez;
+    // sipariş girilince mutfağa gider, sonrasını kasa/yönetici izler.
+    const phoneOrderButton = permissions.canTakePhoneOrders ? (
+        <Button variant="secondary" size="touch" className="h-11" onClick={() => setPhoneOrderOpen(true)}>
+            <RbPhone aria-hidden="true" />Telefon siparişi
+        </Button>
+    ) : null;
+    const phoneOrderSheet = phoneOrderOpen ? <PhoneOrderSheet onClose={() => setPhoneOrderOpen(false)} /> : null;
+
     const summaryTiles = !tablesReady ? (
         <div role="status" aria-label="Özet yükleniyor" className="grid grid-cols-3 gap-2">
             {[0, 1, 2].map(i => <Skeleton key={i} className="h-15 rounded-xl" />)}
@@ -473,6 +486,7 @@ export default function WaiterTablesPage() {
                             <span className={overdueCount > 0 ? 'text-rb-red' : ''}><strong className="text-body tabular-nums">{overdueCount}</strong> gecikme</span>
                         </div>
                     ) : <Skeleton className="ml-auto h-5 w-72" />}
+                    {tab === 'tables' && phoneOrderButton}
                 </div>
                 {tab === 'tables' ? (
                     <div className="flex min-h-0 flex-1">
@@ -509,6 +523,7 @@ export default function WaiterTablesPage() {
                         </aside>
                     </div>
                 ) : otherTab}
+                {phoneOrderSheet}
             </div>
         );
     }
@@ -519,6 +534,7 @@ export default function WaiterTablesPage() {
             {tab === 'tables' ? (
                 <div className="flex min-h-0 flex-1 flex-col">
                     <header className="flex shrink-0 flex-col gap-2.5 px-4 pt-3 pb-2">
+                        {phoneOrderButton && <div className="flex justify-end">{phoneOrderButton}</div>}
                         {summaryTiles}
                         {regionTabs}
                         {filterChips}
@@ -571,6 +587,7 @@ export default function WaiterTablesPage() {
                     />
                 </div>
             )}
+            {phoneOrderSheet}
         </div>
     );
 }

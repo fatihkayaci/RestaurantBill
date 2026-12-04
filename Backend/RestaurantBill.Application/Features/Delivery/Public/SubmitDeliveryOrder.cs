@@ -312,7 +312,12 @@ public class SubmitDeliveryOrderCommandHandler(
         => db.DeliveryOrders.AsNoTracking().FirstOrDefaultAsync(d => d.BranchId == branchId && d.ClientRequestId == clientRequestId, cancellationToken);
 
     private static Result<SubmitDeliveryOrderResultDto> Ok(DeliveryOrder order)
-        => Result<SubmitDeliveryOrderResultDto>.Success(new SubmitDeliveryOrderResultDto { Token = order.AccessToken, Number = order.Number });
+        => Result<SubmitDeliveryOrderResultDto>.Success(new SubmitDeliveryOrderResultDto
+        {
+            Token = order.AccessToken,
+            Number = order.Number,
+            TrackingCode = TrackingCode.Format(order.TrackingCode)
+        });
 
     private static Result<SubmitDeliveryOrderResultDto> Fail(string message) => Result<SubmitDeliveryOrderResultDto>.Failure(message);
 }
